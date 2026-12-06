@@ -1,6 +1,6 @@
 ---
 name: draft-pane
-description: Open a text file in a tuios pane beside the conversation, rendered by leaf and reloaded on every save, where the user can also press Ctrl+E to edit it in Neovim. Use whenever you write text the user should review or edit before it is sent, posted or committed (a PR description, Jira or GitHub comment, a commit message the user wants to see first, Slack message, release notes, a README section), when the user asks to preview, render, view, watch, open or edit a draft or markdown file, or asks to "open it in nvim" or "let me edit it". Invoked as /draft-pane <file>. Needs TUIOS_ENV=1; outside tuios it only prints the leaf command to run. Not for shareable documents (the docs skill) or for reviewing diffs (hunk-review, tuicr).
+description: Show a draft rendered in a pane beside the conversation, reloaded on save and editable by the user. Use whenever you write text the user should review before it is sent, posted or committed (PR description, Jira, GitHub or Slack comment, release notes), or when they ask to preview, open or edit a draft or markdown file, or to edit it in nvim. Not for shareable documents (docs skill) or diffs (hunk-review, tuicr).
 argument-hint: "<file>"
 ---
 
@@ -84,8 +84,9 @@ to open.
    (reuse, editing hand-off, closing) stays the same; `close-window` may also
    answer `forbidden`, and then the user closes it with `q`.
 
-5. **Tell the user** the pane is open, that it reloads on save, and that
-   `Ctrl+E` edits it in Neovim and `q` closes it.
+5. **Tell the user** in one line: the pane is open, it reloads on save,
+   `Ctrl+E` edits it in Neovim and `q` closes it. Don't repeat the draft's
+   text in the conversation; the pane shows it.
 
 ## Editing hand-off
 
