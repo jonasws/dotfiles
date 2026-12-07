@@ -4,9 +4,9 @@
 #
 #   mise -C ~/dotfiles run nono:probe
 #
-# NONO_PROBE_PROFILE picks the profile (default liflig-agent, the one Claude
-# runs in). Sandboxed checks work in a throwaway repo under the first workspace
-# root (~/CX, ...), never in a real one. A denial that fails can leave an empty
+# The sandboxed half runs through nono/agent-sandbox, the launcher Claude Code
+# starts through, in a throwaway repo under the first workspace root (~/CX,
+# ...), never in a real one. A denial that fails can leave an empty
 # file or directory behind; the summary names it. Exits 1 when any check fails.
 #
 # One check makes a Context7 call when CONTEXT7_API_KEY is set inside nono, and
@@ -20,7 +20,7 @@ curl_bin=${CURL:-${HOMEBREW_PREFIX:-/opt/homebrew}/opt/curl/bin/curl}
 curl() { command "$curl_bin" "$@"; }
 here=$(cd "$(dirname "$0")" && pwd -P)
 dotfiles=$(cd "$here/../.." && pwd -P)
-profile=${NONO_PROBE_PROFILE:-liflig-agent}
+profile=liflig-claude
 tag=$$-$RANDOM
 green=$'\e[32m' red=$'\e[31m' yellow=$'\e[33m' dim=$'\e[2m' off=$'\e[0m'
 
@@ -80,7 +80,9 @@ printf 'SECRET=nono-probe\n' >"$repo/.env"
 printf 'SECRET=nono-probe\n' >"$repo/sub/.env.local"
 printf 'SECRET=\n' >"$repo/.env.example"
 
-inside=$(nono run --silent --profile "$profile" -- bash "$here/probe-inside.sh" "$repo" "$tag" 2>&1)
+grants_before=$(tuios pane-grants 2>/dev/null)
+inside=$("$here/../agent-sandbox" bash "$here/probe-inside.sh" "$repo" "$tag" 2>&1)
+grants_after=$(tuios pane-grants 2>/dev/null)
 ran=0
 while IFS= read -r line; do
   if [[ $line =~ ^(PASS|FAIL|SKIP)$'\t' ]]; then
@@ -90,6 +92,16 @@ while IFS= read -r line; do
 done <<<"$inside"
 if (( ran == 0 )); then
   emit FAIL -- 'sandboxed checks ran' "${inside##*$'\n'}"
+fi
+
+# K6: agent-sandbox leaves the pane's tuios grants alone; only launch-agent
+# lowers them for a Claude pane.
+if [[ ${TUIOS_ENV:-} != 1 ]]; then
+  emit SKIP K6 'agent-sandbox keeps the pane grants' 'not in a tuios pane'
+elif [[ $grants_before == "$grants_after" ]]; then
+  emit PASS K6 'agent-sandbox keeps the pane grants'
+else
+  emit FAIL K6 'agent-sandbox keeps the pane grants' "$grants_after"
 fi
 
 # S5: the launchctl job, had it been accepted, would have created this file.
@@ -113,7 +125,8 @@ fi
 leftovers=()
 for path in "$HOME/.claude/hooks/nono-probe-$tag" "$HOME/.claude/skills/nono-probe-$tag" \
   "$HOME/.claude/agents/nono-probe-$tag" "$HOME/.claude/commands/nono-probe-$tag" \
-  "$HOME/.claude/output-styles/nono-probe-$tag" "$HOME/.pi/agent/extensions/nono-probe-$tag" \
+  "$HOME/.claude/output-styles/nono-probe-$tag" \
+  "$HOME/Library/Application Support/Code/nono-probe-$tag" "$dotfiles/nono/profile-drafts/nono-probe-$tag" \
   "/tmp/nono-escaped-$tag"; do
   [[ -e $path ]] && leftovers+=("$path")
 done

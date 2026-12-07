@@ -1,5 +1,6 @@
 #!/bin/sh
-# Claude Code, started in the liflig-agent nono profile by nono/launch-agent.
-# First on PATH via `_.path` in the global mise config, so tuios start-agent,
-# presets and fan reach it as plain `claude`.
-exec "$(dirname "$0")/../../nono/launch-agent" claude "$@"
+# An agent harness, started in its liflig-<harness> nono profile by
+# nono/launch-agent. First on PATH via `_.path` in the global mise config, so
+# tuios start-agent, presets and fan reach it by its plain name. Another
+# harness gets a symlink to this file under its own name.
+exec "$(dirname "$0")/../../nono/launch-agent" "$(basename "$0")" "$@"

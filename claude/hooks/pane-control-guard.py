@@ -40,7 +40,7 @@ only that viewer's listed flags. Flags that change what the pane may do
 An agent launch typed directly (`tuios start-agent`, `delegate`, `fan`, and
 the MCP `delegate` and `fan` tools) without `--grants` is denied, not asked:
 under `[agents.permissions] mode = "open"` the new agent would inherit this
-pane's `admin`. The reason tells the agent to pass `--grants read,write,task`
+pane's `admin`. The reason tells the agent to pass `--grants read,write,mail,task`
 (or `read`). `delegate --role review|research` passes, since tuios gives those
 `read` by default. Launches inside script files are only asked about, because
 a script's flags can sit on continued lines this scan does not join.
@@ -262,7 +262,7 @@ READ_ROLES = {"review", "research"}
 UNGRANTED = (
     "Pane control: `{name}` starts an agent without `--grants`, so it would get this "
     "pane's own grants (admin while tuios runs in open mode). Pass `--grants "
-    "read,write,task` for a worker, or `--grants read` for a read-only job; name wider "
+    "read,write,mail,task` for a worker, or `--grants read` for a read-only job; name wider "
     "grants only when the user asked for them."
 )
 
@@ -734,12 +734,12 @@ DENY = [
     "tuios -s s ship pr --yes",
 ]
 NO_DENY = [
-    "tuios start-agent claude --grants read,write,task --prompt 'x'",
+    "tuios start-agent claude --grants read,write,mail,task --prompt 'x'",
     "tuios start-agent claude --grants=read -- --model x",
     "tuios delegate --role review 'look'",
     "tuios delegate --role=research 'find it'",
-    "tuios delegate --role implementation --grants read,write,task 'x'",
-    "tuios fan 2 --agent claude --grants read,write,task 'x'",
+    "tuios delegate --role implementation --grants read,write,mail,task 'x'",
+    "tuios fan 2 --agent claude --grants read,write,mail,task 'x'",
     "tuios delegate --help",
     "tuios new-window x -- make",
     "tuios worktree new feat/x --agent claude",

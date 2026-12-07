@@ -77,8 +77,14 @@ Every profile has its own daemon and its own sync blob, so each profile read col
 costs a Secure Enclave decrypt and a Touch ID. The secrets read most often —
 mise's GitHub token, Maven's, the Jira values — are therefore top-level, sharing
 the default daemon and one blob. Agents read none of them: they run in nono,
-which holds its own copies in the keychain (`mise run nono:keychain` copies them
-there once).
+which holds its own copies in the host-secrets keychain (`mise run nono:keychain`
+copies them there once).
+
+The keychain's own password is the one secret kept apart from the sync blob:
+`~/.config/fnox/host-secrets.toml` (untracked; `host-secrets-keychain setup`
+writes it) holds it under profile `host-secrets`, encrypted to the same
+Secure Enclave key with `daemon_cache = false`, so each read costs a Touch ID.
+`mise run sync-secrets` neither rebuilds nor shadows that file.
 
 After adding or rotating a top-level secret, `mise run sync-secrets` re-encrypts
 them all into one blob.

@@ -1,17 +1,25 @@
 {
   "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/refs/heads/main/crates/nono-cli/data/nono-profile.schema.json",
   "extends": [
-    "liflig-aws",
-    "liflig-github"
+    "default",
+    "liflig-aws"
   ],
   "meta": {
     "name": "liflig-base",
-    "description": "Shared agent sandbox for the Liflig/Vy repos, any harness: workspaces, mise, Maven, Docker (Lima), tuios, and brokered GitHub, Nexus, Context7, Exa and read-only AWS. No credential of yours inside; unknown hosts are asked in tuios."
+    "description": "Shared agent sandbox for the Liflig/Vy repos: workspaces, mise, Maven, Docker (Lima), tuios, and brokered GitHub, Nexus, Context7, Exa and read-only AWS, and twg (an API token) brokered from fnox. No credential of yours inside except Claude Code's own login, which it keeps in ~/.claude/.credentials.json; unknown hosts are asked in tuios."
   },
   "security": {
     "signal_mode": "allow_same_sandbox",
     "process_info_mode": "allow_same_sandbox",
-    "ipc_mode": "full"
+    "ipc_mode": "full",
+    "capability_elevation": false
+  },
+  "groups": {
+    "include": [
+      "user_caches_macos",
+      "git_config",
+      "unlink_protection"
+    ]
   },
   "filesystem": {
     "allow": [
@@ -30,6 +38,8 @@
       "~/.cache/agents",
       "~/.local/share/mise-agents",
       "~/.local/state/mise-agents",
+      "~/.local/state/agents",
+      "~/agent-vault",
       "~/Library/Application Support/kotlin"
     ],
     "read": [
@@ -38,18 +48,23 @@
       "~/.local/bin",
       "~/.local/share/mise",
       "~/.local/state/mise",
+      "~/.local/share/nvim",
       "~/.config/mise",
       "~/.local/share/tuios-nightly",
+      "~/.local/share/docs-library",
       "~/.config/git",
       "~/.config/agent-signing",
       "~/catppuccin",
       "~/.config/herdr",
       "~/.config/tuicr",
       "~/.config/hunk",
+      "~/.hunk/hunk-mcp",
       "~/.config/bat",
       "~/.config/gh",
       "~/.config/presenterm",
       "~/.config/twg/skills",
+      "~/Screenshots",
+      "~/.local/state/collie/uploads",
       "~/.atuin",
       "~/.local/share/atuin",
       "~/.m2/repository",
@@ -57,6 +72,7 @@
       "~/.cargo",
       "~/.cdk",
       "~/.agents/skills",
+      "~/.codex/skills",
       "~/Library/Caches/ms-playwright",
       "~/.local/state/nono-agent",
       "~/.local/share/nono-agent",
@@ -64,17 +80,22 @@
     ],
     "read_file": [
       "~/.m2/settings.xml",
+      "~/.cdk.json",
       "~/.gitignore",
       "~/.rgignore",
       "~/.ripgreprc",
-      "~/.config/starship.toml"
+      "~/.config/starship.toml",
+      "~/.config/otree.toml",
+      "~/.config/nushell/plugin.msgpackz"
     ],
     "unix_socket_dir": [
-      "/private/tmp/tuios-$UID",
       "~/.lima/agents/sock"
     ],
     "unix_socket": [
-      "~/.local/share/atuin/atuin.sock"
+      "/private/tmp/tuios-$UID/tuios.sock",
+      "/private/tmp/tuios-$UID/tuios.sock.herdr",
+      "~/.local/share/atuin/atuin.sock",
+      "~/.local/state/collie/walky/sock"
     ],
     "bypass_protection": [
       "~/.docker/cli-plugins"
@@ -82,9 +103,10 @@
     "deny": [
       "~/.config/fnox",
       "~/.local/state/fnox",
-      "~/.local/share/atuin/key",
       "~/.m2/settings-security*.xml",
       "~/.testcontainers.properties",
+      "~/.config/twg/auth.conf",
+      "~/.config/twg/auth-storage",
       "~/.config/twg/auth-profiles.json",
       "~/.config/twg/consent.json",
       "~/.config/twg/install.json",
@@ -92,11 +114,15 @@
       "~/.config/twg/tenant-contexts",
       "~/Library/Caches/twg",
       "~/.config/herdr/herdr.sock",
-      "~/.local/state/rex/herdr.sock",
-      "~/dotfiles/aws"
+      "~/dotfiles/aws",
+      "~/Library/Keychains/host-secrets.keychain-db",
+      "~/dotfiles/fnox/age-se.txt",
+      "~/.cache/qmd",
+      "~/.config/qmd"
     ]
   },
   "network": {
+    "block": false,
     "allow_domain": [
       "codeload.github.com",
       "objects.githubusercontent.com",
@@ -106,6 +132,8 @@
       "pkg-containers.githubusercontent.com",
       "repo.maven.apache.org",
       "repo1.maven.org",
+      "repo.eclipse.org",
+      "repo.gradle.org",
       "registry.npmjs.org",
       "pypi.org",
       "files.pythonhosted.org",
@@ -116,12 +144,26 @@
       "mise.jdx.dev",
       "api.adoptium.net",
       "knowledge-mcp.global.api.aws",
+      "docs.aws.amazon.com",
+      "cli.cdk.dev-tools.aws.dev",
+      "design.vy.no",
+      "docs.github.com",
+      "modelcontextprotocol.io",
+      "playwright.dev",
+      "tuios.dev",
       "www.superlogical.com",
       "ruteplan-mcp.trafficinfo.vydev.io",
+      "auth.stasjon-mcp.common-services.vydev.io",
       "code.claude.com",
       "proxy.golang.org",
       "sum.golang.org",
-      "release.files.ghostty.org"
+      "dl.google.com",
+      "release.files.ghostty.org",
+      "api.media.atlassian.com",
+      "vygruppen.atlassian.net",
+      "tdp-os.services.atlassian.com",
+      "api.anthropic.com",
+      "platform.claude.com"
     ],
     "approval_backends": {
       "tuios": {
@@ -143,12 +185,13 @@
       "github_raw",
       "maven_github",
       "nexus",
-      "context7"
+      "context7",
+      "twg_gateway"
     ],
     "custom_credentials": {
       "github_git": {
         "upstream": "https://github.com",
-        "credential_key": "github_pat_basic",
+        "credential_key": "cmd://github_pat_basic",
         "inject_mode": "basic_auth",
         "env_var": "GITHUB_GIT_TOKEN",
         "phantom_format": "ghp_{}",
@@ -182,10 +225,10 @@
       },
       "github_api": {
         "upstream": "https://api.github.com",
-        "credential_key": "github_public",
+        "credential_key": "cmd://github_public",
         "inject_header": "Authorization",
         "credential_format": "token {}",
-        "env_var": "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "env_var": "GH_TOKEN",
         "phantom_format": "ghp_{}",
         "endpoint_policy": {
           "default": { "decision": "deny" },
@@ -207,7 +250,7 @@
       },
       "github_raw": {
         "upstream": "https://raw.githubusercontent.com",
-        "credential_key": "github_public",
+        "credential_key": "cmd://github_public",
         "inject_header": "Authorization",
         "credential_format": "token {}",
         "env_var": "GITHUB_API_TOKEN",
@@ -228,7 +271,7 @@
       },
       "maven_github": {
         "upstream": "https://maven.pkg.github.com",
-        "credential_key": "github_pat_basic",
+        "credential_key": "cmd://github_pat_basic",
         "inject_mode": "basic_auth",
         "env_var": "LIFLIG_GITHUB_PAT",
         "endpoint_policy": {
@@ -247,7 +290,7 @@
       },
       "nexus": {
         "upstream": "https://nexus.common-services.vydev.io",
-        "credential_key": "nexus_basic",
+        "credential_key": "cmd://nexus_basic",
         "inject_mode": "basic_auth",
         "env_var": "NEXUS_PASSWORD",
         "endpoint_policy": {
@@ -266,7 +309,7 @@
       },
       "context7": {
         "upstream": "https://context7.com",
-        "credential_key": "context7",
+        "credential_key": "cmd://context7",
         "inject_header": "Authorization",
         "credential_format": "Bearer {}",
         "env_var": "CONTEXT7_API_KEY",
@@ -283,6 +326,27 @@
             }
           ]
         }
+      },
+      "twg_gateway": {
+        "upstream": "https://api.atlassian.com",
+        "credential_key": "cmd://twg_basic",
+        "inject_mode": "basic_auth",
+        "env_var": "TWG_TOKEN",
+        "phantom_format": "ATATT3xFfGF0{}",
+        "endpoint_policy": {
+          "default": { "decision": "deny" },
+          "allow": [
+            { "method": "POST", "path": "/graphql" },
+            { "method": "GET", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "PUT", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "GET", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "POST", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "PUT", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "GET", "path": "/gateway/api/**" },
+            { "method": "POST", "path": "/gateway/api/**" }
+          ]
+        }
       }
     },
     "open_port": [
@@ -296,7 +360,11 @@
     ],
     "deny_domain": [
       "api.exa.ai",
-      "mcp.exa.ai"
+      "mcp.exa.ai",
+      "teamwork-graph.atlassian.com",
+      "as.atlassian.com",
+      "4d0b7a5f-7504-4e76-9078-270d49da62aa.atlassian.net",
+      "*.datadoghq.com"
     ]
   },
   "environment": {
@@ -313,8 +381,12 @@
       "MISE_STATE_DIR": "$HOME/.local/state/mise-agents",
       "MISE_CACHE_DIR": "$HOME/.cache/agents/mise",
       "MISE_SYSTEM_DATA_DIR": "$HOME/.local/share/mise",
+      "MISE_TASK_RUN_AUTO_INSTALL": "false",
+      "MISE_EXEC_AUTO_INSTALL": "false",
       "MISE_TRUSTED_CONFIG_PATHS": "$HOME/CX:$HOME/CNOPS:$HOME/CN-TERMINAL:$HOME/LIFLIG:$HOME/NSBNO:$HOME/dev:$HOME/dotfiles",
       "XDG_CACHE_HOME": "$HOME/.cache/agents",
+      "EDITOR": "$HOME/dotfiles/nvim-lite/nvim-lite",
+      "VISUAL": "$HOME/dotfiles/nvim-lite/nvim-lite",
       "npm_config_cache": "$HOME/.cache/agents/npm",
       "CARGO_HOME": "$HOME/.cache/agents/cargo",
       "GOPATH": "$HOME/.cache/agents/go",
@@ -353,13 +425,60 @@
       "GIT_CONFIG_KEY_10": "credential.https://github.com.helper",
       "GIT_CONFIG_VALUE_10": "$HOME/.config/nono/git-credential-github",
       "EXA_API_BASE_URL": "http://127.0.0.1:47811",
-      "EXA_API_KEY": "via-exa-gate"
+      "EXA_API_KEY": "via-exa-gate",
+      "DO_NOT_TRACK": "1",
+      "CDK_DISABLE_CLI_TELEMETRY": "true",
+      "CDK_HOME": "$HOME/.cache/agents/cdk",
+      "QMD_DOCS_URL": "http://127.0.0.1:47812",
+      "TWG_USER": "agent@nono.invalid",
+      "TWG_SITE": "4d0b7a5f-7504-4e76-9078-270d49da62aa",
+      "TWG_CONFIG_DIR": "$HOME/.cache/agents/twg/config",
+      "TWG_CACHE_DIR": "$HOME/.cache/agents/twg/cache",
+      "TWG_SKILLS_DIR": "$HOME/.config/twg/skills",
+      "LC_MESSAGES": "C"
+    }
+  },
+  "credential_capture": {
+    "github_pat_basic": {
+      "command": [
+        "$HOME/dotfiles/bin/nono-token",
+        "github_pat_basic"
+      ],
+      "timeout_secs": 60
+    },
+    "github_public": {
+      "command": [
+        "$HOME/dotfiles/bin/nono-token",
+        "github_public"
+      ],
+      "timeout_secs": 60
+    },
+    "nexus_basic": {
+      "command": [
+        "$HOME/dotfiles/bin/nono-token",
+        "nexus_basic"
+      ],
+      "timeout_secs": 60
+    },
+    "context7": {
+      "command": [
+        "$HOME/dotfiles/bin/nono-token",
+        "context7"
+      ],
+      "timeout_secs": 60
+    },
+    "twg_basic": {
+      "command": [
+        "$HOME/dotfiles/bin/nono-token",
+        "twg_basic"
+      ],
+      "timeout_secs": 60
     }
   },
   "session_hooks": {
     "before": {
       "script": "$HOME/dotfiles/nono/hooks/agent-before.sh",
-      "timeout_secs": 20
+      "timeout_secs": 90
     }
   },
   "unsafe_macos_seatbelt_rules": [
@@ -368,8 +487,29 @@
     "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?(\\.claude/settings(\\.local)?\\.json|\\.mcp\\.json|\\.?mise\\.local\\.toml)$\"))",
     "(deny file-write* (regex #\"^/Users/jonasws/\\.claude/(settings(\\.local)?\\.json|hooks(/|$))\"))",
     "(deny file-write* (regex #\"^/Users/jonasws/\\.claude/(CLAUDE\\.md|agents|skills|commands|output-styles)(/|$)\"))",
-    "(deny file-write* (regex #\"^/Users/jonasws/\\.pi/agent/(AGENTS\\.md|SYSTEM\\.md|APPEND_SYSTEM\\.md|extensions|skills|prompts)(/|$)\"))",
-    "(deny file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env(\\.[^/]+)?$\"))",
-    "(allow file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env\\.(example|sample|template|dist|defaults)$\"))"
-  ]
+    "(deny file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env((\\.|-|_)[^/]+)?$\"))",
+    "(allow file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env(\\.|-|_)(example|sample|template|dist|defaults)$\"))",
+    "(allow user-preference-read (preference-domain \"kCFPreferencesAnyApplication\"))",
+    "(deny mach-lookup (global-name \"1PASSWORD_SDK_INTEGRATIONS_PORT\"))"
+  ],
+  "diagnostics": {
+    "suppress_system_services": [
+      "forbidden-exec-sugid"
+    ]
+  },
+  "allow_launch_services": false,
+  "workdir": {
+    "access": "read"
+  },
+  "rollback": {
+    "exclude_patterns": [
+      "node_modules",
+      ".next",
+      "__pycache__",
+      "target"
+    ],
+    "exclude_globs": [
+      "*.tmp.[0-9]*.[0-9a-f]*"
+    ]
+  }
 }

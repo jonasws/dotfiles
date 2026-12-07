@@ -285,36 +285,38 @@ description = "Battle test AWS inside the agent sandbox: [PROFILE] [BUCKET] [--i
 # go to the script. Then `nono audit show <id>` lists each proxy decision.
 run = "nono run --silent --profile liflig-base -- bash {{config_root}}/nono/battle/aws.sh"
 
-[tasks."nono:gen-github"]
-description = "Regenerate the agents' gh access from nono/github-repos.txt"
-run = "python3 -I {{config_root}}/nono/tools/gen-github.py"
-
 [tasks."nono:probe"]
 description = "Run the sandbox and docs probes that need no human; PASS/FAIL per probe ID"
 run = "bash {{config_root}}/nono/battle/probe.sh"
 
 [tasks."nono:keychain"]
-description = "Copy the agents' brokered credentials from fnox into the keychain items nono reads"
-# nono resolves credential_key names from the login keychain, service "nono",
-# on the host when a session starts; the sandbox never reads the keychain. Run
-# again after rotating a token. github_packages is the classic PAT with
+description = "Copy the Exa key and the GHCR pull token into the host-secrets keychain items their readers use"
+# The exa gate and nono/hooks/agent-before.sh read these from the host-secrets
+# keychain, service "nono"; the sandbox cannot open that file. nono's proxy
+# tokens (GitHub, Nexus, Context7) come from fnox through bin/nono-token instead.
+# Run again after rotating a token. github_packages is the classic PAT with
 # read:packages only, which fnox does not hold; pass it as NONO_GITHUB_PACKAGES.
-run = """
+# Values reach security through its stdin, hex-encoded, never through argv.
+run = '''
 set -eu
-put() { security add-generic-password -U -s nono -a "$1" -w "$2"; echo "nono/$1 stored"; }
-pat="$(fnox get GITHUB_PERSONAL_ACCESS_TOKEN)"
-put github_pat_basic "x-access-token:$pat"
-put github_pat "$pat"
-put github_public "$(fnox get MISE_GITHUB_TOKEN)"
-put nexus_basic "$(id -un):$(fnox get NEXUS_PASSWORD)"
-put context7 "$(fnox get CONTEXT7_API_KEY)"
-put exa "$(fnox get EXA_API_KEY)"
+kc="$HOME/Library/Keychains/host-secrets.keychain-db"
+"$HOME/dotfiles/bin/host-secrets-keychain" unlock
+put() {
+  printf 'add-generic-password -U -s nono -a %s -X %s "%s"\n' "$1" \
+    "$(printf '%s' "$2" | xxd -p | tr -d '\n')" "$kc" | security -i >/dev/null
+  security find-generic-password -s nono -a "$1" "$kc" >/dev/null 2>&1 || { echo "nono/$1 NOT stored" >&2; exit 1; }
+  echo "nono/$1 stored"
+}
+# One batch read, so a cold fnox daemon costs one Touch ID instead of one per secret.
+all="$(fnox export --format json EXA_API_KEY)"
+v() { printf '%s' "$all" | jq -er --arg k "$1" '.secrets[$k]'; }
+put exa "$(v EXA_API_KEY)"
 if [ -n "${NONO_GITHUB_PACKAGES:-}" ]; then
   put github_packages "$NONO_GITHUB_PACKAGES"
 else
   echo "nono/github_packages not changed: set NONO_GITHUB_PACKAGES to a read:packages PAT"
 fi
-"""
+'''
 
 [tasks."nono:java-truststore"]
 description = "Build the JDK truststore that lets Maven in nono trust nono's CA"
@@ -529,12 +531,6 @@ exclude = ["mcp-servers.json"]
 "~/.claude/skills/systematic-debugging" = { mode = "symlink" }
 "~/.claude/skills/tasks" = { mode = "symlink" }
 "~/.claude/skills/test-driven-development" = { mode = "symlink" }
-
-[dotfile_groups.colima]
-root = "colima"
-target = "~/.config/colima"
-# colima rewrites default/colima.yaml on every start; only the template is ours.
-exclude = ["default", "sh.brew.colima.plist"]
 
 [dotfile_groups.fish]
 root = "fish"

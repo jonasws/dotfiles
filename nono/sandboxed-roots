@@ -1,0 +1,8 @@
+# Folders whose agents start inside nono (read by nono/launch-agent), one root
+# per line. Everything else, ~/dotfiles included, runs unsandboxed.
+~/CX
+~/CNOPS
+~/CN-TERMINAL
+~/LIFLIG
+~/NSBNO
+~/dev

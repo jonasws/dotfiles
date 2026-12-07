@@ -1,0 +1,29 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/refs/heads/main/crates/nono-cli/data/nono-profile.schema.json",
+  "extends": [
+    "default"
+  ],
+  "meta": {
+    "name": "liflig-editor",
+    "description": "nvim-lite, the EDITOR for fish's Ctrl+O, Claude Code's prompt and tuios scrollback. Reads its config, Neovim and LazyVim's installed plugins; writes only its own state and cache and the file it was given (nvim-lite grants that one file per run). No network, no sockets, no tuios."
+  },
+  "filesystem": {
+    "allow": [
+      "~/.local/state/nvim-lite",
+      "~/.cache/nvim-lite"
+    ],
+    "read": [
+      "~/.local/share/mise/installs/neovim",
+      "~/.local/share/nvim/lazy",
+      "~/.local/share/nvim/site",
+      "~/dotfiles/nvim-lite",
+      "~/dotfiles/lazyvim/lua"
+    ]
+  },
+  "network": {
+    "block": true
+  },
+  "workdir": {
+    "access": "none"
+  }
+}

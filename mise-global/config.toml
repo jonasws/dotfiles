@@ -201,10 +201,13 @@ _.path = ["~/dotfiles/tuios/shims"]
 # GitHub Packages serves no .meta/prefixes.txt (422) and Flyway's POM names a
 # GitHub Packages repository we have no credentials for (401): stop asking
 # both. A full `clean verify` with the Kotlin compiler in-process peaks under
-# 1G of heap. Agents in nono get their own MAVEN_ARGS and MAVEN_OPTS from the
-# liflig-base profile, with these flags in them.
-MAVEN_ARGS = "-Dkotlin.compiler.daemon=false -Daether.remoteRepositoryFilter.prefixes.resolvePrefixFiles.github=false -Daether.remoteRepositoryFilter.prefixes.resolvePrefixFiles.flyway-community-db-support=false"
-MAVEN_OPTS = "-Xms512m -Xmx2g -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED"
+# 1G of heap. Agents in nono get their own MAVEN_ARGS and MAVEN_OPTS, with
+# these flags in them, from the liflig-base profile and its before-hook (the
+# agent's local repository, proxy settings and truststore). Inside nono
+# (NONO_CAP_FILE set) keep those: a nested `mise exec` or `mise run` would
+# otherwise reset them to the values below.
+MAVEN_ARGS = "{% if get_env(name='NONO_CAP_FILE', default='') %}{{ get_env(name='MAVEN_ARGS', default='') }}{% else %}-Dkotlin.compiler.daemon=false -Daether.remoteRepositoryFilter.prefixes.resolvePrefixFiles.github=false -Daether.remoteRepositoryFilter.prefixes.resolvePrefixFiles.flyway-community-db-support=false{% endif %}"
+MAVEN_OPTS = "{% if get_env(name='NONO_CAP_FILE', default='') %}{{ get_env(name='MAVEN_OPTS', default='') }}{% else %}-Xms512m -Xmx2g -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED{% endif %}"
 
 # Re-encrypt every secret into the local age provider, so resolution stops
 # reaching 1Password: MCP servers start without a 1Password prompt, and `mvn`

@@ -24,6 +24,9 @@ fish_add_path --global --move --path \
     /Applications/Ghostty.app/Contents/MacOS \
     /opt/homebrew/opt/curl/bin
 fish_add_path --global --move --path $HOME/.local/bin
+# Ahead of mise's shims in fish_user_paths, so `claude` reaches the shim that
+# starts it in nono (nono/launch-agent), not mise's shim for the real binary.
+fish_add_path --global --move --path $HOME/dotfiles/tuios/shims
 
 # Homebrew's mise ships a vendor_conf.d snippet that activates mise in every
 # shell. It sorts after these files, too late for the tools 30-interactive.fish

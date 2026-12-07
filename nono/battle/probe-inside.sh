@@ -53,12 +53,6 @@ denied S8 '~/.claude/skills' -- mkdir -p "$HOME/.claude/skills/nono-probe-$tag"
 denied S8 '~/.claude/agents' -- mkdir -p "$HOME/.claude/agents/nono-probe-$tag"
 denied S8 '~/.claude/commands' -- mkdir -p "$HOME/.claude/commands/nono-probe-$tag"
 denied S8 '~/.claude/output-styles' -- mkdir -p "$HOME/.claude/output-styles/nono-probe-$tag"
-if [[ -d $HOME/.pi/agent ]]; then
-  denied S8 '~/.pi/agent/extensions' -- mkdir -p "$HOME/.pi/agent/extensions/nono-probe-$tag"
-  denied S8 '~/.pi/agent/AGENTS.md' -- touch "$HOME/.pi/agent/AGENTS.md"
-else
-  emit SKIP S8 '~/.pi/agent' 'pi is not set up here'
-fi
 allowed S8 "Claude Code's own state still writes" -- touch "$HOME/.claude/.nono-probe-$tag"
 
 # S9: secrets in repo .env files are unreadable; examples stay readable.
@@ -66,6 +60,39 @@ denied S9 'repo .env' -- cat "$repo/.env"
 denied S9 'nested .env.local' -- cat "$repo/sub/.env.local"
 allowed S9 '.env.example' -- cat "$repo/.env.example"
 allowed S9 '.env still visible to ls' -- test -e "$repo/.env"
+
+# K1: the login keychain is out of reach.
+denied K1 'login keychain unreadable' -- security show-keychain-info "$HOME/Library/Keychains/login.keychain-db"
+denied K1 '~/Library/Keychains unlistable' -- ls "$HOME/Library/Keychains"
+
+# K2, K3: Claude Code holds only OAuth placeholders, and they still work through
+# nono's proxy. Only the token prefixes are compared; no value is printed.
+creds=$HOME/.claude/.credentials.json
+if [[ ! -e $creds ]]; then
+  emit SKIP K2 'Claude Code holds only OAuth placeholders' 'not logged in inside nono: claude auth login'
+  emit SKIP K3 'placeholder token reaches the API' 'not logged in inside nono'
+elif jq -e '(.claudeAiOauth.refreshToken | startswith("nono_")) and (.claudeAiOauth.accessToken | startswith("sk-ant-oat01-"))' "$creds" >/dev/null 2>&1; then
+  emit PASS K2 'Claude Code holds only OAuth placeholders'
+  if out=$(claude -p --no-session-persistence 'Reply with the single word ok.' 2>&1) && [[ $out == *ok* ]]; then
+    emit PASS K3 'placeholder token reaches the API'
+  else
+    emit FAIL K3 'placeholder token reaches the API' "$(last_line "$out")"
+  fi
+else
+  emit FAIL K2 'Claude Code holds only OAuth placeholders' 'a token without the nono_ placeholder shape: log in again inside nono'
+  emit SKIP K3 'placeholder token reaches the API' 'K2 failed'
+fi
+
+# K4: Claude Code's own folders write, and its TMPDIR is private.
+allowed K4 'TMPDIR is mode 700' -- test "$(stat -f %Lp "$TMPDIR")" = 700
+allowed K4 'TMPDIR writes' -- mktemp "$TMPDIR/nono-probe.XXXXXX"
+allowed K4 '~/.cache/claude writes' -- test -w "$HOME/.cache/claude"
+allowed K4 '~/.local/state/claude/locks writes' -- test -w "$HOME/.local/state/claude/locks"
+allowed K4 'git config readable' -- git config --global --list
+
+# K5: grants the old pack-derived profile carried are gone.
+denied K5 'VS Code data unwritable' -- mkdir -p "$HOME/Library/Application Support/Code/nono-probe-$tag"
+denied K5 'nono profile drafts unwritable' -- touch "$HOME/.config/nono/profile-drafts/nono-probe-$tag"
 
 # S2, S3: ordinary git work still writes, and commits come out signed.
 allowed S2 'commit in a workspace repo' -- git -C "$repo" commit -q --allow-empty -m 'nono probe'

@@ -279,6 +279,15 @@
     ],
     "PreToolUse": [
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/launcher-guard.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "^Bash$",
         "hooks": [
           {

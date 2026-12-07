@@ -3,20 +3,20 @@
     {
       "creds": [
         {"cred": "nono/github_pat_basic", "scope": "classic PAT: repo, SSO", "inside": "placeholder", "use": "git fetch, GitHub Packages (Maven)", "limit": "nono: fetch and GET only"},
-        {"cred": "nono/github_public", "scope": "fine-grained, public read", "inside": "placeholder", "use": "find-docs github.sh, mise", "limit": "scope: public read; GET + GraphQL"},
+        {"cred": "nono/github_public", "scope": "fine-grained, public read", "inside": "placeholder", "use": "gh, find-docs github.sh, mise", "limit": "scope: public read; GET + GraphQL"},
         {"cred": "nono/nexus_basic", "scope": "your Nexus login", "inside": "placeholder", "use": "Maven via Nexus", "limit": "nono: GET/HEAD only"},
         {"cred": "nono/context7", "scope": "API key", "inside": "placeholder", "use": "find-docs (context7.sh)", "limit": "nono route"},
         {"cred": "nono/exa", "scope": "API key", "inside": "never (dummy EXA_API_KEY)", "use": "exa MCP, via the Exa gate", "limit": "gate: search; cached pages; live fetch after your yes"},
         {"cred": "nono/github_packages", "scope": "classic PAT: read:packages", "inside": "real value", "use": "GHCR pulls (docker, Testcontainers)", "limit": "scope: pull only"},
-        {"cred": "AWS -readonly profiles", "scope": "scoped host profiles, 12", "inside": "placeholder keys", "use": "aws CLI, SDKs, AWS MCP", "limit": "IAM session policy + read operations"},
+        {"cred": "AWS -readonly profiles", "scope": "scoped host profiles, 12", "inside": "placeholder keys", "use": "aws CLI, boto3", "limit": "IAM scope-down policy + read operations"},
         {"cred": "Agent signing key", "scope": "SSH signing key", "inside": "readable file", "use": "signed commits", "limit": "can sign, not push"}
       ],
       "profile": [
-        {"k": "Profiles", "v": "liflig-agent (claude): liflig-claude, a copy of the nolabs-ai/claude pack's profile, plus liflig-base; liflig-pi (pi): the nolabs-ai/pi pack plus liflig-base"},
+        {"k": "Profiles", "v": "liflig-claude (claude): liflig-base plus Claude Code's own state; OAuth capture for every harness is in liflig-base"},
         {"k": "liflig-base extends", "v": "liflig-aws (generated)"},
         {"k": "Writable", "v": "repo roots, ~/.tsk, ~/.m2/repository-agents, ~/.cache/agents, agents' mise dirs"},
         {"k": "Read-only", "v": "~/dotfiles, ~/.m2/repository, your mise installs, atuin history"},
-        {"k": "Read-only by Seatbelt rule", "v": "what runs outside the sandbox unasked: .git/config, .git/hooks, project .claude settings, .mcp.json, mise.local.toml, ~/.claude/settings*.json and hooks; what later sessions load: ~/.claude CLAUDE.md, skills, agents, commands, output-styles, pi's extensions, skills, prompts, AGENTS.md"},
+        {"k": "Read-only by Seatbelt rule", "v": "what runs outside the sandbox unasked: .git/config, .git/hooks, project .claude settings, .mcp.json, mise.local.toml, ~/.claude/settings*.json and hooks; what later sessions load: ~/.claude CLAUDE.md, skills, agents, commands, output-styles"},
         {"k": "Denied", "v": "fnox config and state, atuin key, twg auth, herdr and Rex sockets"},
         {"k": "Unreadable by Seatbelt rule", "v": "repo .env and .env.* (still listed); .env.example, .sample, .template, .dist, .defaults allowed back"},
         {"k": "Git", "v": "set_vars GIT_CONFIG_*: agent signing key, ssh remotes to https, no upstream guessing (branch.autoSetupMerge, checkout.guess off)"},
@@ -24,12 +24,6 @@
         {"k": "Network", "v": "allowlist (registries, GitHub, docs MCPs); api.exa.ai and mcp.exa.ai denied (Exa gate on localhost instead); other hosts asked in tuios"},
         {"k": "Caches", "v": "XDG_CACHE_HOME, npm, uv, pip, Go, cargo, Gradle under ~/.cache/agents"},
         {"k": "Before hook", "v": "agent DOCKER_CONFIG; records which pane the session belongs to"}
-      ],
-      "mcp": [
-        {"opt": "Hosted MCP, proxy inside, nono signs", "creds": "none", "profiles": "yes", "extra": "none (IAM)", "verdict": "chosen for run_script"},
-        {"opt": "Hosted MCP, proxy on the host", "creds": "none", "profiles": "yes", "extra": "none", "verdict": "fallback; shared host bridge"},
-        {"opt": "Local aws-api-mcp-server on the host", "creds": "none", "profiles": "one per server", "extra": "READ_OPERATIONS_ONLY", "verdict": "no; superseded"},
-        {"opt": "No MCP: aws through nono", "creds": "none", "profiles": "yes", "extra": "operation allow-lists", "verdict": "base"}
       ],
       "dockerPaths": [
         {"way": "Host files via bind mounts", "rootful": "all repos, writable", "here": "read-only mounts; repos readable"},
@@ -54,7 +48,7 @@
       ],
       "decisions": [
         {"q": "Outer sandbox", "chosen": "nono", "why": "Unix sockets, SigV4 re-signing, operation policies"},
-        {"q": "Secret store", "chosen": "keychain via nono", "why": "no 1Password socket, no Touch ID per agent"},
+        {"q": "Secret store", "chosen": "host-secrets keychain via nono", "why": "no 1Password socket, no Touch ID per agent"},
         {"q": "Maven credentials", "chosen": "placeholders in your settings.xml", "why": "real URLs, hidden tokens, deploy blocked; mvnenc gives the JVM plaintext"},
         {"q": "Web egress", "chosen": "allowlist + ask in tuios", "why": "docs come through Context7, aws-knowledge and the Exa gate; other hosts wait for you"},
         {"q": "Exa", "chosen": "a gate on the host, not a nono route", "why": "a route would pass any URL to Exa's live crawler; the gate keeps fetches cache-only and asks before a live one"},
@@ -64,7 +58,7 @@
         {"q": "Cross-session messages", "chosen": "hold outside nono, accept inside", "why": "a sandboxed agent cannot steer an unsandboxed session without you"},
         {"q": "Wrappers", "chosen": "none", "why": "each route sets the variable its tool already reads"},
         {"q": "AWS delivery", "chosen": "nono aws_auth + profiles", "why": "several profiles, nothing usable inside"},
-        {"q": "AWS scoping", "chosen": "AssumeRole + session policy", "why": "the developer role's own trust; no grant needed; own session name"},
+        {"q": "AWS scoping", "chosen": "GetScopedCredentials on the developer session", "why": "works for any temporary credential source (Identity Center too); no 1h chaining cap; layers up to 3 policies"},
         {"q": "Docker", "chosen": "one rootless Lima VM", "why": "VM is the boundary; firewall stays enforceable"},
         {"q": "Ryuk", "chosen": "on", "why": "one variable; inside the VM boundary"},
         {"q": "git push", "chosen": "left out", "why": "you push from your own window"}
@@ -77,7 +71,7 @@
         {"what": "Classic PATs rotated by hand", "note": "short expiry plus a keychain update"},
         {"what": "Long run_script tasks", "note": "behaviour at session expiry is undocumented"},
         {"what": "Unknown hosts wait for you", "note": "WebFetch and direct fetches ask in tuios; refusal is final"},
-        {"what": "gh on private repos", "note": "gh uses the public-read token; git fetch reaches private repos"},
+        {"what": "gh on private repos", "note": "gh has the public-read token only; git fetch reaches private repos"},
         {"what": "twg (Jira, Confluence)", "note": "not brokered yet; its auth files stay denied"},
         {"what": "~/dotfiles is read-only", "note": "dotfiles work happens unsandboxed or via you"},
         {"what": "A .env read fails inside", "note": "a dev server or test that loads .env runs outside the sandbox"},
@@ -87,25 +81,25 @@
         {"gap": "Containers in the Lima VM reach the internet", "note": "the allowlist does not yet hold for container egress"},
         {"gap": "Allow this session opens a blind tunnel", "note": "an approved unknown host gets no endpoint policy for the rest of the session"},
         {"gap": "S3 reads reach other accounts' buckets", "note": "needs a bucket-owner condition or an endpoint policy"},
-        {"gap": "~/.claude/plugins and pi's settings.json stay writable", "note": "Claude Code updates plugins and pi saves model changes there"},
+        {"gap": "~/.claude/plugins stays writable", "note": "Claude Code updates plugins there"},
         {"gap": "Secrets outside .env files stay readable", "note": "application-local.yml, .envrc and the like"},
-        {"gap": "qmd index has no agent route yet", "note": "daemon outside or qmd inside, and whether to index agent-written answers (probes Q5, Q6)"}
+        {"gap": "qmd index answers through a daemon", "note": "lex search only by default; context7-agents holds agent-written answers, labelled untrusted (probes Q7, Q8)"}
       ],
       "gaps": [
         {"where": "tuios", "gap": "A caller outside any pane counts as you", "fix": "no grants for unplaced sandboxed callers (sandbox_check)"},
-        {"where": "tuios", "gap": "a sandboxed pane holds read,write,task only, so it cannot fan or start agents", "fix": "fan from your own pane: its agents land in nono through the claude and pi shims"},
+        {"where": "tuios", "gap": "a sandboxed pane holds read,write,mail,task only, so it cannot fan, start agents or type into other sessions", "fix": "fan from your own pane: its agents land in nono through the claude shim"},
         {"where": "herdr, Rex", "gap": "no grants model", "fix": "their sockets stay out of the sandbox"}
       ],
       "verify": [
-        {"area": "Launch", "check": "command -v claude and pi resolve to tuios/shims; tuios start-agent claude from your pane shows harness claude-code and grants read,write,task"},
+        {"area": "Launch", "check": "command -v claude resolves to tuios/shims; tuios start-agent claude from your pane shows harness claude-code and grants read,write,mail,task"},
         {"area": "Launch", "check": "tuios explain-agent-detect names a sandboxed pane via TUIOS_AGENT; herdr recognises it via HERDR_AGENT"},
-        {"area": "Launch", "check": "claude --setting-sources project,local loads the launcher's settings copy"},
+        {"area": "Launch", "check": "a sandboxed claude lists the skills in ~/.claude/skills and loads ~/.claude/CLAUDE.md; outside the roots in nono/sandboxed-roots (~/dotfiles included) claude runs unsandboxed"},
         {"area": "Launch", "check": "Signed out of Claude, nono refuses to start rather than turn on LaunchServices"},
         {"area": "Probes", "check": "mise run nono:probe: the probes marked (auto) in docs/unverified-probes.md, PASS or FAIL per ID; the rest are listed there with what passing looks like"},
         {"area": "Boundary", "check": "bootstrap of a harmless job from inside nono is refused (submit is probe S5); if it runs, raise it with nono"},
         {"area": "Boundary", "check": "open -a from inside nono is refused"},
         {"area": "Boundary", "check": "With the tuios daemon stopped, a tuios call from inside fails instead of starting a daemon"},
-        {"area": "Boundary", "check": "fff, kotlin-lsp, semble write only where granted"},
+        {"area": "Boundary", "check": "fff, semble write only where granted"},
         {"area": "Network", "check": "git through nono: 401 challenge, placeholder accepted"},
         {"area": "Network", "check": "mise and gh trust nono's trusted CA"},
         {"area": "Network", "check": "A host off the allowlist asks in the agent's pane through the approvals bridge"},
@@ -116,7 +110,6 @@
         {"area": "Builds", "check": "MISE_SYSTEM_DATA_DIR reuse of your installs"},
         {"area": "AWS", "check": "mise run nono:battle-aws -- PROFILE BUCKET --interactive: every check passes; nono audit show lists each decision"},
         {"area": "AWS", "check": "aws CLI and boto3 trust AWS_CA_BUNDLE; one call per profile"},
-        {"area": "AWS", "check": "MCP proxy signs via aws-mcp route; s3:GetObject denied"},
         {"area": "tuios", "check": "mail from one repo's agent to another's arrives; across sessions, --attach, --from and queue stay refused"},
         {"area": "Keys", "check": "tuios keybinds doctor: prefix+alt+e is not shadowed; it opens the agent's draft in leaf; a symlinked draft is refused"}
       ]
@@ -151,7 +144,6 @@
     GH["github.com"]
     NX["Nexus"]
     AW["AWS APIs"]
-    MC["AWS MCP Server"]
     RG["GHCR, registries"]
     EX["api.exa.ai"]
   end
@@ -163,7 +155,6 @@
   P -- real credentials --&gt; GH
   P -- real credentials --&gt; NX
   P -- re-signed --&gt; AW
-  P -- re-signed --&gt; MC
   R -- pulls --&gt; RG
   C -- localhost --&gt; EG
   K -.-&gt; EG
@@ -187,29 +178,29 @@
   participant N as nono supervisor
   participant K as Keychain
   participant C as claude (sandboxed)
-  S-&gt;&gt;S: settings copy without gh/aws denies, Claude's sandbox and GIT_CONFIG_*, crossSessionInbound accept
-  S-&gt;&gt;T: set-pane-grants read,write,task
-  S-&gt;&gt;N: exec nono run --profile liflig-agent --proxy-port PORT, TUIOS_AGENT=HERDR_AGENT=claude
+  S-&gt;&gt;S: a root in nono/sandboxed-roots? else exec claude unsandboxed
+  S-&gt;&gt;T: set-pane-grants read,write,mail,task
+  S-&gt;&gt;N: nono/agent-sandbox: proxy port, exec nono run --profile liflig-claude, TUIOS_AGENT=HERDR_AGENT=claude
   N-&gt;&gt;K: read credentials, service nono
   N-&gt;&gt;N: before-hook: agent DOCKER_CONFIG
   N-&gt;&gt;N: start proxy, CA, placeholders
-  N-&gt;&gt;C: apply Seatbelt, start claude --setting-sources project,local
+  N-&gt;&gt;C: apply Seatbelt, start claude with your own settings
   C-&gt;&gt;T: agent-hook and MCP over the socket, grants checked</mermaid>
         <code lang="fish">claude                    # tuios/shims/claude, first on PATH: nono/launch-agent
-pi                        # tuios/shims/pi: the liflig-pi profile
 tuios start-agent claude  # the same shim; tuios still sees Claude Code
+agent-sandbox             # a fish shell in the same sandbox; agent-sandbox CMD runs one command
 # one-time: mise run nono:keychain, mise run lima:agents</code>
         <table rows="state.profile">
           <column field="k" title="Profile"/>
           <column field="v" title="What it adds"/>
         </table>
-        <text role="warning"><b>Plain claude and pi are sandboxed.</b> A shell, a preset, start-agent and fan all reach the shim by name. Outside nono only on purpose: command (mise which claude).</text>
+        <text role="warning"><b>Plain claude is sandboxed.</b> A shell, a preset, start-agent and fan all reach the shim by name. Outside nono only on purpose: command (mise which claude).</text>
         <text role="dim">! commands run inside the sandbox too. Push from another window.</text>
       </col>
     </tab>
     <tab id="creds" title="Credentials">
       <col pad="1" gap="1">
-        <text>No 1Password, no fnox on the agent path. nono reads the macOS keychain on the host. nsbno requires SSO and allows no fine-grained PATs, so both tokens are classic.</text>
+        <text>No 1Password, no fnox on the agent path. nono reads the host-secrets keychain (a file the sandbox cannot open) on the host. nsbno requires SSO and allows no fine-grained PATs, so both tokens are classic.</text>
         <table rows="state.creds">
           <column field="cred" title="Credential"/>
           <column field="scope" title="Scope"/>
@@ -217,7 +208,7 @@ tuios start-agent claude  # the same shim; tuios still sees Claude Code
           <column field="use" title="Used for"/>
           <column field="limit" title="Limited by"/>
         </table>
-        <text role="dim">No wrappers: each route sets the variable its tool already reads (GH_TOKEN for gh only, GITHUB_GIT_TOKEN through git's credential helper, GITHUB_PERSONAL_ACCESS_TOKEN, GITHUB_API_TOKEN, LIFLIG_GITHUB_PAT, NEXUS_PASSWORD, CONTEXT7_API_KEY). Exa is the exception: EXA_API_BASE_URL points find-docs' exa.sh at the Exa gate on 127.0.0.1:47811, which reads the key from the keychain itself, and EXA_API_KEY inside is a dummy. nono's CA is trusted in your macOS trust store for a year; nono also sets SSL_CERT_FILE, GIT_SSL_CAINFO, CURL_CA_BUNDLE, NODE_EXTRA_CA_CERTS, AWS_CA_BUNDLE.</text>
+        <text role="dim">No wrappers: each route sets the variable its tool already reads (GITHUB_GIT_TOKEN through git's credential helper, GH_TOKEN for gh and find-docs' github.sh, GITHUB_API_TOKEN, LIFLIG_GITHUB_PAT, NEXUS_PASSWORD, CONTEXT7_API_KEY). Exa is the exception: EXA_API_BASE_URL points find-docs' exa.sh at the Exa gate on 127.0.0.1:47811, which reads the key from the keychain itself, and EXA_API_KEY inside is a dummy. nono's CA is trusted in your macOS trust store for a year; nono also sets SSL_CERT_FILE, GIT_SSL_CAINFO, CURL_CA_BUNDLE, NODE_EXTRA_CA_CERTS, AWS_CA_BUNDLE.</text>
       </col>
     </tab>
     <tab id="github" title="GitHub">
@@ -296,33 +287,8 @@ tuios start-agent claude  # the same shim; tuios still sees Claude Code
           <item k="Routes" v="one wildcard per service, concrete for iam, route53, cloudfront"/>
           <item k="Operations" v="Describe*, List*, Get*; default deny; Unknown denied"/>
           <item k="Never allow" v="sts:AssumeRole*, GetSessionToken, ecr:GetAuthorizationToken" role="error"/>
-          <item k="Two limits" v="IAM session policy and nono operation lists"/>
+          <item k="Two limits" v="IAM scope-down policy and nono operation lists"/>
         </kv>
-      </col>
-    </tab>
-    <tab id="mcp" title="AWS MCP">
-      <col pad="1" gap="1">
-        <mermaid>sequenceDiagram
-  participant P as mcp-proxy-for-aws (sandbox)
-  participant N as nono proxy
-  participant M as AWS MCP Server
-  participant X as Python sandbox (AWS)
-  participant S as Target service
-  P-&gt;&gt;N: run_script, signed with placeholder
-  N-&gt;&gt;M: re-signed as the scoped host profile
-  M-&gt;&gt;X: run the script, no credentials
-  X-&gt;&gt;M: call_boto3 logs DescribeLogGroups
-  M-&gt;&gt;S: API call as the signing identity, MCP context keys
-  S--&gt;&gt;M: IAM: identity, session policy, SCPs
-  M--&gt;&gt;P: script output</mermaid>
-        <text role="warning">nono never sees the script's own calls. IAM is the only control on run_script, so the profiles behind this route must be scoped.</text>
-        <table rows="state.mcp">
-          <column field="opt" title="Option"/>
-          <column field="creds" title="Creds inside"/>
-          <column field="profiles" title="Several profiles"/>
-          <column field="extra" title="Beyond IAM"/>
-          <column field="verdict" title="Verdict"/>
-        </table>
       </col>
     </tab>
     <tab id="docker" title="Docker">
@@ -387,7 +353,7 @@ tuios start-agent claude  # the same shim; tuios still sees Claude Code
   participant T as tuios
   actor You
   E-&gt;&gt;G: POST /contents, EXA_API_BASE_URL=127.0.0.1:47811
-  G-&gt;&gt;X: same body, maxAgeHours -1 (cache only), key from the keychain
+  G-&gt;&gt;X: same body, maxAgeHours -1 (cache only), key from the host-secrets keychain
   X--&gt;&gt;G: cached pages; a miss comes back as an error status
   G-&gt;&gt;T: ask-human in the caller's pane: fetch this URL live?
   T-&gt;&gt;You: question in the pane and the Inbox
@@ -400,7 +366,7 @@ tuios start-agent claude  # the same shim; tuios still sees Claude Code
           <item k="Dependency source" v="mise run forge:maven fetches sources jars into ~/.m2 outside the sandbox; find-docs reads them (LSP, unzip) before going online"/>
           <item k="Context7 cache" v="context7.sh keeps answers 72 h under XDG_CACHE_HOME/context7, shared by every agent; an expired answer is served when Context7 fails or rate-limits"/>
           <item k="No ETag" v="Context7 sends max-age=0 and no validator, so the cache is a fixed lifetime"/>
-          <item k="qmd index" v="context7.sh also writes each answer as markdown; mise run forge:docs-index embeds them with qmd outside the sandbox. Unverified; no agent route yet" role="warning"/>
+          <item k="qmd index" v="context7.sh also writes each answer as markdown; mise run forge:docs-index embeds them with qmd outside the sandbox. Agents search it through a loopback daemon (docs-search.sh); the index is denied to them. Daemon unverified (Q7, Q8)" role="warning"/>
         </kv>
       </col>
     </tab>
@@ -414,10 +380,10 @@ tuios start-agent claude  # the same shim; tuios still sees Claude Code
   G -- no --&gt; F["forbidden"]</mermaid>
         <kv>
           <item k="Your panes" v="admin"/>
-          <item k="Agent panes" v="read,write,task, dropped before nono starts"/>
+          <item k="Agent panes" v="read,write,mail,task, dropped before nono starts"/>
           <item k="write" v="only panes that hold nothing more than the agent's"/>
           <item k="No fan" v="start-agent and fan panes start outside nono" role="warning"/>
-          <item k="Other sessions" v="mail, allowed by tuios itself"/>
+          <item k="Other sessions" v="mail only, through the mail grant: no typing, no reading"/>
           <item k="Across sessions, never" v="queue, ask-agent, send-text: typing runs with the target's authority"/>
           <item k="herdr, Rex" v="no grants model; sockets stay out" role="warning"/>
         </kv>

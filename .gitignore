@@ -41,5 +41,7 @@ tuios/config.d/notify.toml
 tuios/.apply-config
 tuios/.reload-themes
 __pycache__/
+# Probe checklist for this machine, kept local
+docs/unverified-probes.md
 # mise's per-install lock directories, written beside the global config it reads
 mise-global/.mise/

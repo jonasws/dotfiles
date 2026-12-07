@@ -26,9 +26,9 @@ worktree create`, and Claude Code's `EnterWorktree` — because all of them shel
 out to real git, which runs `post-checkout` inside the new worktree.
 
 `hooks/verify-signed-push` refuses a push that carries commits of mine without
-a signature that verifies against `allowed_signers`. Commits made where
-1Password is out of reach, such as Claude Code's sandbox, come out unsigned,
-and `resign-commits` can only fix them before they are pushed.
+a signature that verifies against `allowed_signers`. A commit that failed to
+sign comes out unsigned, and `resign-commits` can only fix it before it is
+pushed.
 
 It checks only commits that are new to the remote and committed by
 `user.email`. Unsigned commits already on the remote never block a push, and

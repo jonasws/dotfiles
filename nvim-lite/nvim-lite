@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# The editor for fish's Ctrl+O, Claude Code's prompt and tuios's scrollback:
+# Neovim with ./init.lua, inside the liflig-editor nono profile. The profile
+# grants no file to edit; each file named here is granted on its own, so the
+# editor can change that file and nothing else.
+#
+# Inside the agent sandbox, which a second sandbox cannot nest in, Neovim
+# runs under the agent's profile, with state in an agent-only folder: the
+# host's state folders hold files its own editors trust.
+set -euo pipefail
+
+nvim=(nvim -u "$HOME/dotfiles/nvim-lite/init.lua")
+
+if [[ -n ${NONO_CAP_FILE:-} ]]; then
+  XDG_STATE_HOME=$HOME/.local/state/agents exec "${nvim[@]}" "$@"
+fi
+
+grants=()
+for arg in "$@"; do
+  [[ $arg != -* && -f $arg ]] && grants+=(--allow-file "$(realpath "$arg")")
+done
+
+mkdir -p "$HOME/.local/state/nvim-lite" "$HOME/.cache/nvim-lite"
+# nono keeps its own state under XDG_STATE_HOME, so Neovim's folders are set
+# inside. The cache holds catppuccin's compiled theme, which Neovim runs.
+exec mise exec -- nono run --silent --profile liflig-editor "${grants[@]}" -- \
+  /usr/bin/env XDG_STATE_HOME="$HOME/.local/state/nvim-lite" XDG_CACHE_HOME="$HOME/.cache/nvim-lite" \
+  "$(mise which nvim)" "${nvim[@]:1}" "$@"

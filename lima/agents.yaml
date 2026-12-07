@@ -1,4 +1,4 @@
-# Docker for sandboxed agents: a Lima VM of its own, separate from colima.
+# Docker for sandboxed agents and the user alike: a Lima VM of its own.
 #
 #   mise run lima:agents          # create or start it
 #   DOCKER_HOST=unix://$HOME/.lima/agents/sock/docker.sock docker info
@@ -28,6 +28,14 @@ base:
 cpus: 6
 memory: 10GiB
 disk: 100GiB
+
+# amd64 builds through Rosetta, registered in the VM's binfmt_misc so the
+# rootless daemon can use it without root.
+vmOpts:
+  vz:
+    rosetta:
+      enabled: true
+      binfmt: true
 
 mounts:
 - location: "~/CX"

@@ -1,0 +1,55 @@
+#!/bin/sh
+# Runs a command in the liflig-<harness> nono profile (AGENT_HARNESS, claude
+# unless launch-agent set it), set up as nono/launch-agent sets up an agent: its own proxy port, the folders the profile grants, and
+# the same before-hook. Any folder works; the one you start in is read-only
+# unless a workspace root in liflig-base already grants more.
+#
+#   agent-sandbox                 # a fish shell inside the sandbox
+#   agent-sandbox CMD [ARGS...]   # one command, e.g. agent-sandbox gh auth status
+#
+# fish starts without config (the profile denies ~/.config/fish) and without
+# history.
+
+set -eu
+
+if [ $# -eq 0 ]; then
+  set -- fish --no-config --private
+fi
+
+# Inside nono already, there is nothing more to do.
+if [ -n "${NONO_CAP_FILE:-}" ]; then
+  exec mise exec -- "$@"
+fi
+
+# A fixed proxy port, so Maven's global settings can name it
+# (nono/hooks/agent-before.sh writes it into them).
+port=
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  candidate=$((40000 + $(od -An -N2 -tu2 /dev/urandom) % 9000))
+  if ! nc -z 127.0.0.1 "$candidate" 2>/dev/null; then
+    port=$candidate
+    break
+  fi
+done
+if [ -z "$port" ]; then
+  echo "agent-sandbox: no free proxy port in 40000-48999" >&2
+  exit 1
+fi
+export NONO_AGENT_PROXY_PORT="$port"
+
+# nono grants only paths that exist when it resolves the profile, which is
+# before its before-hook runs, so they are made here. The profile points mise's
+# data and state and Maven's agent repository at these.
+mkdir -p "$HOME/.local/share/mise-agents" "$HOME/.local/state/mise-agents" "$HOME/.local/state/agents" "$HOME/.m2/repository-agents" "$HOME/Screenshots"
+# The profile's fallback TMPDIR, for when the before-hook cannot make the
+# session's own; Claude Code refuses it unless private. Outside ~/.claude so the
+# Edit(~/.claude/**) ask rule does not hold scratchpad writes.
+mkdir -p -m 700 "$HOME/.cache/claude/tmp" "$HOME/.cache/claude/tmp/claude-$(id -u)"
+# Collie's phone uploads; it keeps its state folder owner-only.
+mkdir -p -m 700 "$HOME/.local/state/collie" "$HOME/.local/state/collie/uploads"
+mkdir -p "$HOME/.cache/claude" "$HOME/.local/state/claude/locks"
+
+# --allow-cwd: the folder it starts in is read-only unless a workspace
+# root already grants more (workdir.access in the profile). Without it nono
+# would stop to ask, which it cannot do in a pane.
+exec mise exec -- nono run --silent --allow-cwd --profile "liflig-${AGENT_HARNESS:-claude}" --proxy-port "$port" -- "$@"

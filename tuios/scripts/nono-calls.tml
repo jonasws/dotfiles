@@ -1,0 +1,54 @@
+<tml version="1" title="Calls">
+  <state>{"agent": "", "session": "", "since": "", "updated": "", "note": "",
+    "calls": 0, "service_count": 0, "refused_count": 0, "approved": 0,
+    "timeline": [], "timeline_total": 0, "packages": {"calls": 0, "registries": ""}, "services": [], "recent": [], "refused": [], "loading": true}</state>
+  <col pad="1" gap="1">
+    <col>
+      <heading level="2">Who {state.agent} is calling</heading>
+      <text role="dim">nono session {state.session} · since {state.since} · updated {state.updated}</text>
+      <text role="warning" if="state.note != ''">{state.note}</text>
+    </col>
+    <row gap="2">
+      <stat label="Services" value="{state.service_count}"/>
+      <stat label="Calls" value="{state.calls}"/>
+      <stat label="Refused" value="{state.refused_count}" role="error"/>
+      <stat label="Approved" value="{state.approved}" role="success"/>
+    </row>
+    <text role="dim" if="state.packages.calls > 0">Packages: {state.packages.calls} downloads · {state.packages.registries}</text>
+    <sparkline title="Calls a minute, last 30 minutes (packages left out)" values="state.timeline" role="accent" h="3" if="state.timeline_total > 0"/>
+    <text role="dim" if="state.timeline_total == 0">No calls in the last 30 minutes.</text>
+    <tabs h="fill">
+      <tab id="services" title="Services">
+        <table rows="state.services" skeleton="{state.loading}" h="fill">
+          <column field="service" title="Service"/>
+          <column field="calls" title="Calls" align="right"/>
+          <column field="refused" title="Refused" align="right"/>
+          <column field="last" title="Last"/>
+          <column field="via" title="Credential route"/>
+          <column field="host" title="Host"/>
+        </table>
+      </tab>
+      <tab id="recent" title="Recent">
+        <table rows="state.recent" skeleton="{state.loading}" h="fill">
+          <column field="time" title="Time"/>
+          <column field="service" title="Service"/>
+          <column field="what" title="What"/>
+          <column field="result" title="Result"/>
+        </table>
+      </tab>
+      <tab id="refused" title="Refused">
+        <text role="dim" if="state.refused_count == 0">Nothing refused in this session.</text>
+        <table rows="state.refused" h="fill" if="state.refused_count > 0">
+          <column field="time" title="Time"/>
+          <column field="service" title="Service"/>
+          <column field="host" title="Host"/>
+          <column field="reason" title="Reason"/>
+        </table>
+      </tab>
+    </tabs>
+    <row gap="2">
+      <button key="r" on-press="emit('refresh')">Refresh</button>
+      <button key="q" on-press="close(null)">Close</button>
+    </row>
+  </col>
+</tml>

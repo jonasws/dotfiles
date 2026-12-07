@@ -1,0 +1,3 @@
+#!/bin/sh
+# nono/agent-sandbox on PATH: a shell or one command in the agents' sandbox.
+exec "$(dirname "$0")/../../nono/agent-sandbox" "$@"

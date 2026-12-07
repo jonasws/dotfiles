@@ -4,9 +4,10 @@ if status is-interactive
         mise activate fish | source
     end
 
-    # Ctrl-O: open current prompt in nvim
+    # Ctrl-O: open the command line in nvim-lite, the sandboxed editor that
+    # Claude Code and tuios use too. EDITOR stays the full Neovim.
     for mode in default insert
-        bind --mode $mode ctrl-o edit_command_buffer
+        bind --mode $mode ctrl-o 'VISUAL=$HOME/dotfiles/nvim-lite/nvim-lite edit_command_buffer'
     end
 
     # AWS completions

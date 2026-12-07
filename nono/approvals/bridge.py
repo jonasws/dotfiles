@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""nono approval webhook -> tuios Inbox.
+"""nono approval webhook -> tuios Inbox and Rex.
 
 nono asks this service before an agent reaches a host that is not on the
-profile's allowlist (and for any endpoint rule set to "approve"). It turns the
-request into `tuios ask-human` on the agent's own pane, so the question shows in
-that pane's tuios client and in the Inbox, and reaches your phone when you are
-away. Your answer goes back to nono:
+profile's allowlist (and for any endpoint rule set to "approve"). It asks in
+each backend of NONO_APPROVAL_BACKENDS (default "tuios,rex") at once and takes
+the first answer:
+
+  tuios  `tuios ask-human` on the agent's own pane: its tuios client and the
+         Inbox.
+  rex    `rex do nono_approval` (rex/nono_approvals.lua): a question in every
+         connected Rex app, the iOS app included.
+
+The question the losing backend showed stays until it times out or someone
+answers it; that late answer changes nothing. Your answer goes back to nono:
 
   Allow once          -> granted        (this connection only)
   Allow this session  -> allow_session  (same host and port until the agent exits)
@@ -24,9 +31,12 @@ each nono session belongs to, since the request carries no process id.
 import json
 import os
 import pathlib
+import queue
 import socketserver
 import subprocess
 import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler
 
 HOME = pathlib.Path.home()
@@ -35,9 +45,12 @@ SOCKET = SOCKET_DIR / "approval.sock"
 SESSIONS = HOME / ".local/state/nono-agent/sessions"
 NONO_SESSIONS = HOME / ".local/state/nono/sessions"
 TUIOS = os.environ.get("TUIOS_BIN", str(HOME / ".local/bin/tuios"))
+REX = os.environ.get("REX_BIN", str(HOME / ".local/bin/rex"))
+BACKENDS = [b.strip() for b in os.environ.get("NONO_APPROVAL_BACKENDS", "tuios,rex").split(",") if b.strip()]
 
 ALLOW_ONCE, ALLOW_SESSION, DENY = "Allow once", "Allow this session", "Deny"
 DECISIONS = {ALLOW_ONCE: "granted", ALLOW_SESSION: "allow_session", DENY: "denied"}
+REX_ANSWERS = {"once": ALLOW_ONCE, "session": ALLOW_SESSION, "deny": DENY}
 
 
 def session_info(session_id):
@@ -70,28 +83,92 @@ def describe(request, where):
     return encoded[:157].decode(errors="ignore") + "..." if len(encoded) > 160 else question
 
 
-def ask(request, timeout_secs):
-    info = session_info(request.get("session_id", ""))
-    where = info.get("repo") or info.get("tuios_session") or ""
-    argv = [TUIOS, "ask-human", "--json", "--timeout", str(max(5, timeout_secs - 5) * 1000)]
+def tuios_argv(info, question, wait_secs):
+    argv = [TUIOS, "ask-human", "--json", "--timeout", str(wait_secs * 1000)]
     if info.get("pane"):
         argv += ["-w", info["pane"]]
     if info.get("tuios_session"):
         argv += ["-s", info["tuios_session"]]
     for option in (ALLOW_ONCE, ALLOW_SESSION, DENY):
         argv += ["-o", option]
-    argv.append(describe(request, where))
-    try:
-        out = subprocess.run(argv, capture_output=True, text=True, timeout=timeout_secs)
-        answer = json.loads(out.stdout or "{}").get("answer", "")
-    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-        return {"decision": "denied", "reason": f"tuios ask-human failed: {type(e).__name__}"}
+    return argv + [question]
+
+
+def tuios_answer(stdout):
+    return json.loads(stdout or "{}").get("answer", "")
+
+
+def rex_argv(question, wait_secs):
+    return [REX, "--timeout", f"{wait_secs + 5}s", "do", "nono_approval", "--json",
+            "--args", json.dumps({"question": question, "timeout": wait_secs})]
+
+
+def rex_answer(stdout):
+    # A reason (no_client, busy, ...) instead of an answer means Rex cannot
+    # ask right now; the other backends still can.
+    return REX_ANSWERS.get(json.loads(stdout or "{}").get("answer", ""), "")
+
+
+def race(askers, timeout_secs):
+    """Run every asker at once; return (backend, answer) for the first answer.
+
+    Every asker is killed by timeout_secs, so the reply reaches nono before it
+    stops waiting."""
+    answers, procs, lock = queue.Queue(), [], threading.Lock()
+
+    def run(name, argv, parse):
+        answer = ""
+        try:
+            proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            with lock:
+                procs.append(proc)
+            out, _ = proc.communicate(timeout=timeout_secs)
+            answer = parse(out)
+        except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+            sys.stderr.write(f"nono-approvals: {name}: {type(e).__name__}\n")
+        answers.put((name, answer))
+
+    for name, argv, parse in askers:
+        threading.Thread(target=run, args=(name, argv, parse), daemon=True).start()
+    winner = (None, "")
+    deadline = time.monotonic() + timeout_secs
+    for _ in askers:
+        try:
+            name, answer = answers.get(timeout=max(0.1, deadline - time.monotonic()))
+        except queue.Empty:
+            break
+        if answer in DECISIONS:
+            winner = (name, answer)
+            break
+    with lock:
+        for proc in procs:
+            if proc.poll() is None:
+                proc.kill()
+    return winner
+
+
+def ask(request, timeout_secs):
+    info = session_info(request.get("session_id", ""))
+    where = info.get("repo") or info.get("tuios_session") or ""
+    question = describe(request, where)
+    # nono stops waiting at X-Nono-Timeout-Secs: the askers get a few seconds
+    # less, and the race ends before nono does.
+    wait_secs = max(5, timeout_secs - 8)
+    askers = []
+    if "tuios" in BACKENDS:
+        askers.append(("tuios", tuios_argv(info, question, wait_secs), tuios_answer))
+    if "rex" in BACKENDS:
+        askers.append(("rex", rex_argv(question, wait_secs), rex_answer))
+    if not askers:
+        return {"decision": "denied", "reason": "no approval backend configured"}
+    name, answer = race(askers, max(6, timeout_secs - 3))
     if answer in DECISIONS:
         decision = {"decision": DECISIONS[answer]}
         if answer == DENY:
-            decision["reason"] = "denied in tuios"
-        return decision
-    return {"decision": "timeout"}
+            decision["reason"] = f"denied in {name}"
+    else:
+        decision = {"decision": "timeout"}
+    return decision, name, question
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -104,19 +181,28 @@ class Handler(BaseHTTPRequestHandler):
         sys.stderr.write("nono-approvals: " + (fmt % args) + "\n")
 
     def do_POST(self):
+        started = time.monotonic()
+        record = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
             request = body.get("request") or {}
             timeout = int(self.headers.get("X-Nono-Timeout-Secs", "60"))
-            reply = ask(request, timeout)
+            record.update(timeout=timeout, session=request.get("session_id"), kind=request.get("capability_type"))
+            reply, record["backend"], record["question"] = ask(request, timeout)
         except (ValueError, TypeError) as e:
             reply = {"decision": "denied", "reason": f"bad request: {e}"}
+        record["decision"] = reply.get("decision")
         data = json.dumps(reply).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            record["delivered"] = False
+        record["secs"] = round(time.monotonic() - started, 1)
+        sys.stderr.write("nono-approvals: " + json.dumps(record) + "\n")
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
