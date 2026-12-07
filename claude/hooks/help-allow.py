@@ -14,10 +14,20 @@ Commands in ASK_COMMANDS get an ask decision instead whenever they are not
 help-only. They stand in for a settings ask rule such as `Bash(twg:*)`,
 which would also catch `twg --help` and outrank the allow above.
 
+`twg help describe <target>...` is allowed too (twg_describe): it prints a
+command's or skill's reference and takes the quoted targets help_only.py
+rejects (`twg help describe "jira workitem get"`, `"skill:twg-jira"`).
+These twg forms may start with the opt-in that twg's own docs tell agents to
+add, `TWG_AGENT_DEFAULTS=1 twg ...` or `export TWG_AGENT_DEFAULTS=1; twg ...`
+(the REPL's `.env()` form), or carry `--mode agent` right after `twg`; only that
+variable with the value 1, and only that mode, are stripped.
+
 atuin is split by form (atuin_decision): plain reads such as `atuin search
 <query>` are allowed, and every other atuin call, `search --delete` among
 them, gets ask. A settings rule cannot do this, since `Bash(atuin search *)`
 also matches `atuin search --delete`.
+A read may end in one `>` or `>>` to an absolute path that resolves inside
+REDIRECT_ROOTS (the agents' scratchpads); any other redirect gets ask.
 
 It fails open for the allow: with no decision the call just goes through the
 usual prompt. A command naming an ASK_COMMANDS entry or running atuin still
@@ -33,6 +43,7 @@ import os
 import re
 import shlex
 import sys
+import tempfile
 
 # twg writes to Jira and Confluence; its read commands are not told apart here.
 ASK_COMMANDS = {"twg": "twg can write to Jira and Confluence"}
@@ -62,6 +73,22 @@ ATUIN_CMD_RE = re.compile(r"(^|[;&|(\n]\s*)(\S*/)?atuin\s")
 DEVNULL_RE = re.compile(r"\s2>/dev/null(?=\s|\||$)")
 OPERATOR_RE = re.compile(r"^[;&|<>()]+$")
 ATUIN_ASK = "atuin call that may change or send history"
+# A redirect may end an atuin read only into these: agents' scratch space, which
+# nothing runs or loads. Matched after realpath, so `..` and symlinks cannot leave.
+REDIRECT_ROOTS = ("~/.cache/agents/tmp", f"/private/tmp/claude-{os.getuid()}")
+FD_REDIRECT_RE = re.compile(r"\d>")
+
+
+def redirect_target_ok(path, roots=REDIRECT_ROOTS):
+    """True when path is absolute and resolves inside one of roots."""
+    if not path.startswith("/"):
+        return False
+    target = os.path.realpath(path)
+    for root in roots:
+        root = os.path.realpath(os.path.expanduser(root))
+        if target.startswith(root + os.sep):
+            return True
+    return False
 
 
 def _expands(command):
@@ -86,6 +113,24 @@ def _tokens(command):
     return list(lexer)
 
 
+TWG_TARGET_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 :_-]*$")
+TWG_OPT_IN_RE = re.compile(
+    r"^(?:export\s+TWG_AGENT_DEFAULTS=(?:1|'1'|\"1\")\s*;|TWG_AGENT_DEFAULTS=(?:1|'1'|\"1\"))\s+(?=twg(?:\s|$))")
+TWG_MODE_RE = re.compile(r"^twg\s+--mode(?:\s+|=)agent(?=\s)")
+
+
+def twg_describe(command):
+    """True for one `twg help describe <target>...` call with plain targets and nothing else."""
+    if "\n" in command or _expands(command):
+        return False
+    try:
+        tokens = _tokens(command)
+    except ValueError:
+        return False
+    return (len(tokens) > 3 and tokens[:3] == ["twg", "help", "describe"]
+            and all(TWG_TARGET_RE.match(t) for t in tokens[3:]))
+
+
 def atuin_decision(command):
     """allow for a read-only atuin call, ask for any other atuin call, None otherwise."""
     try:
@@ -105,6 +150,12 @@ def atuin_decision(command):
         return None
     if "\n" in command or _expands(command):
         return "ask"
+    if len(segments) > 1 and segments[-2][1] in (">", ">>"):
+        target = segments[-1][0]
+        if len(target) != 1 or FD_REDIRECT_RE.search(DEVNULL_RE.sub("", command)) \
+                or not redirect_target_ok(target[0]):
+            return "ask"
+        segments = segments[:-2] + [(segments[-2][0], None)]
     if any(op not in (None, "|") for _, op in segments):
         return "ask"
     first = segments[0][0]
@@ -123,10 +174,13 @@ def atuin_decision(command):
 
 
 def decide(help_only, command):
-    if help_only.is_help_only(command):
+    bare = TWG_MODE_RE.sub("twg", TWG_OPT_IN_RE.sub("", command, count=1), count=1)
+    if help_only.is_help_only(bare):
         return "allow", "help/version query only"
-    if help_only.is_reference_query(command):
+    if help_only.is_reference_query(bare):
         return "allow", "help or skill reference query only"
+    if twg_describe(bare):
+        return "allow", "twg command reference only"
     atuin = atuin_decision(command)
     if atuin == "allow":
         return "allow", "read-only atuin query"
@@ -151,9 +205,24 @@ ASK = [
     "cd x && twg jira space list", "twg --help; twg jira space list",
     "mise exec -- twg confluence page get 1", "twg jira space --help > out",
     "twg skill install x", "twg skill install", "twg --skill > out", "twg --skill; twg jira space list",
+    "twg help describe jira > out", "twg help describe jira; twg jira space list",
+    "twg help describe \"$(id)\"", "twg help describe 'jira; rm x'", "twg help describe x | sh",
+    "twg help describe --refresh-cache jira", "cd x && twg help describe jira",
+    "TWG_AGENT_DEFAULTS=1 twg jira space list", "export TWG_AGENT_DEFAULTS='1'; twg jira space list",
+    "export TWG_AGENT_DEFAULTS=1; twg help describe jira; rm x", "TWG_AGENT_DEFAULTS=2 twg help describe jira",
+    "PATH=/tmp TWG_AGENT_DEFAULTS=1 twg help describe jira", "export PATH=/tmp; twg help describe jira",
+    "export TWG_AGENT_DEFAULTS=1; export PATH=/tmp; twg --help", "TWG_AGENT_DEFAULTS=\"$(id)\" twg --help",
+    "twg --mode agent jira space list", "twg --mode user help describe jira", "twg --mode agent help describe jira; rm x",
 ]
 ALLOW = ["twg --help", "twg -h", "twg jira space --help", "twg jira workitem create -h",
-         "twg --skill", "twg --skill jira", "tuios --skill tml", "mise --help; twg --skill"]
+         "twg --skill", "twg --skill jira", "tuios --skill tml", "mise --help; twg --skill",
+         "twg help describe bitbucket", "twg help describe \"jira workitem get\"",
+         "twg help describe 'skill:twg-status-rollups'", "twg help describe jira workitem get",
+         "export TWG_AGENT_DEFAULTS='1'; twg help describe \"jira workitem search\"",
+         "export TWG_AGENT_DEFAULTS=1; twg help describe jira", "TWG_AGENT_DEFAULTS=1 twg help describe 'jira workitem get'",
+         "TWG_AGENT_DEFAULTS=1 twg --help", "export TWG_AGENT_DEFAULTS=\"1\"; twg jira space --help",
+         "TWG_AGENT_DEFAULTS=1 twg --skill jira", "twg --mode agent help describe \"jira workitem search\"",
+         "twg --mode=agent --help", "TWG_AGENT_DEFAULTS=1 twg --mode agent help describe jira"]
 NONE = ["cat ~/.config/twg/consent.json", "ls ~/Library/Caches/twg", "rg twg-jira x", "echo hi",
         "rm skill", "git commit skill"]
 
@@ -164,6 +233,9 @@ ATUIN_ALLOW = [
     "atuin threads list --style ndjson | jq -r '.title'",
     "atuin history list --cmd-only | tail -5", "atuin stats", "atuin threads show latest",
     "atuin output search ENOSPC", "atuin kv get foo", "atuin info", "atuin --help",
+    "atuin threads show x --style ndjson > /private/tmp/claude-%d/p/s/scratchpad/t.ndjson" % os.getuid(),
+    "atuin threads show x > '/tmp/claude-%d/p/s/scratchpad/t.ndjson'" % os.getuid(),
+    "atuin search x 2>/dev/null | jq . >> ~/.cache/agents/tmp/1/scratchpad/f".replace("~", os.path.expanduser("~")),
 ]
 ATUIN_ASK_CASES = [
     "atuin search foo --delete", "atuin search --delete-it-all", "atuin search -- --delete",
@@ -173,6 +245,16 @@ ATUIN_ASK_CASES = [
     "atuin search \"$(id)\"", "atuin search --author \"$USER\" x", "atuin search x | jq . | tee f",
     "atuin search x && atuin history dedup", "cd x && atuin search y", "atuin", "atuin search 'x",
     "atuin search x &",
+    "atuin threads show x > pom.xml", "atuin threads show x > ~/.cache/agents/tmp/f",
+    "atuin threads show x > /private/tmp/claude-%d/../evil" % os.getuid(),
+    "atuin threads show x > /private/tmp/claude-%d" % os.getuid(),
+    "atuin threads show x > /private/tmp/claude-%d/f > /etc/x" % os.getuid(),
+    "atuin threads show x > /private/tmp/claude-%d/f | jq ." % os.getuid(),
+    "atuin threads show x > /private/tmp/claude-%d/f extra" % os.getuid(),
+    "atuin threads show x &> /private/tmp/claude-%d/f" % os.getuid(),
+    "atuin threads show x >| /private/tmp/claude-%d/f" % os.getuid(),
+    "atuin threads show x 2> /private/tmp/claude-%d/f" % os.getuid(),
+    "atuin history prune > /private/tmp/claude-%d/f" % os.getuid(),
 ]
 ATUIN_NONE = [
     "rg atuin ~/dotfiles", "cat ~/.atuin/config.toml", "ls ~/.local/share/atuin",
@@ -184,6 +266,12 @@ def self_test(help_only):
     expected = [(c, "allow") for c in ALLOW + ATUIN_ALLOW] + [(c, "ask") for c in ASK + ATUIN_ASK_CASES]
     expected += [(c, None) for c in NONE + ATUIN_NONE]
     bad = [(c, want) for c, want in expected if decide(help_only, c)[0] != want]
+    with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+        os.symlink(outside, os.path.join(root, "link"))
+        for path, want in [(os.path.join(root, "f"), True), (os.path.join(root, "link", "f"), False)]:
+            if redirect_target_ok(path, (root,)) != want:
+                bad.append((path, want))
+                print(f"FAIL help-allow: redirect to {path!r} should be {'allowed' if want else 'refused'}")
     for c, want in bad:
         print(f"FAIL help-allow: {c!r} should be {want}")
     print(f"help-allow: {len(ALLOW) + len(ATUIN_ALLOW)} allow, {len(ASK) + len(ATUIN_ASK_CASES)} ask, "
