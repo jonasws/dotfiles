@@ -279,6 +279,15 @@ description = "Index fetched docs (Context7 answers, plus any NAME=DIR) with qmd
 dir = "{{ cwd }}"
 run = "bash {{config_root}}/forge/docs-index.sh"
 
+[tasks."forge:docs-harvest"]
+description = "Harvest the public docs agents looked up (atuin + transcripts) into ~/.local/share/docs-library/manifest.jsonl: [--since YYYY-MM-DD]"
+dir = "{{ cwd }}"
+run = "python3 -I {{config_root}}/forge/docs-harvest.py"
+
+[tasks."forge:docs-fetch"]
+description = "Fetch the most-used public doc URLs from the docs-harvest manifest into the docs library: [-n N] [--max-age DAYS]"
+run = "bash {{config_root}}/forge/docs-fetch.sh"
+
 [tasks."nono:battle-aws"]
 description = "Battle test AWS inside the agent sandbox: [PROFILE] [BUCKET] [--interactive]"
 # Read-only: writes are aimed at resources that do not exist. Extra arguments
@@ -364,6 +373,17 @@ set -euo pipefail
 plist="$HOME/Library/LaunchAgents/com.jonasws.nono-exa-gate.plist"
 [[ -e $plist ]] || { echo "$plist is missing: run 'mise dotfiles apply' first" >&2; exit 1; }
 mkdir -p "$HOME/.local/state/nono-exa-gate"
+launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+"""
+
+[tasks."sync:nono-qmd-docs"]
+description = "(Re)load the LaunchAgent that serves the qmd docs index to agents in nono"
+run = """
+set -euo pipefail
+plist="$HOME/Library/LaunchAgents/com.jonasws.nono-qmd-docs.plist"
+[[ -e $plist ]] || { echo "$plist is missing: run 'mise dotfiles apply' first" >&2; exit 1; }
+mkdir -p "$HOME/.local/state/nono-qmd-docs"
 launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$plist"
 """
@@ -516,11 +536,13 @@ exclude = ["mcp-servers.json"]
 "~/.claude/themes" = { mode = "symlink" }
 "~/.claude/hooks/decision-recorder" = { mode = "symlink" }
 "~/.claude/skills/brainstorming" = { mode = "symlink" }
+"~/.claude/skills/cargonet-artifact" = { mode = "symlink" }
 "~/.claude/skills/dispatching-parallel-agents" = { mode = "symlink" }
 "~/.claude/skills/draft-pane" = { mode = "symlink" }
 "~/.claude/skills/find-docs" = { mode = "symlink" }
 "~/.claude/skills/maven-kotlin-builds" = { mode = "symlink" }
 "~/.claude/skills/sibling-api-docs" = { mode = "symlink" }
+"~/.claude/skills/request-review" = { mode = "symlink" }
 "~/.claude/skills/slide-show" = { mode = "symlink" }
 "~/.claude/skills/systematic-debugging" = { mode = "symlink" }
 "~/.claude/skills/tasks" = { mode = "symlink" }
@@ -666,6 +688,11 @@ exclude = ["bridge.py"]
 root = "nono/exa-gate"
 target = "~/Library/LaunchAgents"
 exclude = ["gate.py"]
+
+# qmd's docs index for agents; see nono/qmd-docs.
+[dotfile_groups.nono-qmd-docs-launchd]
+root = "nono/qmd-docs"
+target = "~/Library/LaunchAgents"
 
 [dotfile_groups.ripgrep]
 root = "ripgrep"

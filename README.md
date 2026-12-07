@@ -19,7 +19,7 @@ fnox keeps credentials out of the shell.
 | Multiplexer | [`tuios/`](tuios/) | [tuios/README.md](tuios/README.md) |
 | Editor | [`lazyvim/`](lazyvim/) → `~/.config/nvim` | [lazyvim/README.md](lazyvim/README.md) |
 | Shell | [`fish/`](fish/) | [fish/README.md](fish/README.md), plus the to-do list [fish-improvements.md](fish-improvements.md) |
-| Agents | [`claude/`](claude/) | Claude Code settings, hooks, status line and the global [`CLAUDE.md`](claude/CLAUDE.md) |
+| Agents | [`agents/`](agents/), [`claude/`](claude/) | [`AGENTS.md`](agents/AGENTS.md), the instructions every harness shares; Claude Code settings, hooks, status line and the [`CLAUDE.md`](claude/CLAUDE.md) that imports it |
 | Git | [`git/`](git/) | [git/README.md](git/README.md): config, hooks and template |
 | Pickers | [`television/`](television/) | tv channels behind most tuios popups; the agent session picker is described in [television/scripts/agent-sessions/README.md](television/scripts/agent-sessions/README.md) |
 

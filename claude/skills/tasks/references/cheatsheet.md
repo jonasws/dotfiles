@@ -3,7 +3,7 @@
 The flags agents most often look up or guess wrong. tsk 0.14, tuios nightly.
 `tsk help <command>` and `tuios <command> --help` remain the reference.
 
-Agents run in nono, and their pane holds `read,write,task`
+Agents run in nono, and their pane holds `read,write,mail,task`
 (`tuios pane-grants` shows it). That decides most of what follows: an agent
 reads and types in its own session, mails any session, keeps its session's
 task cards, and starts nothing. Starting agents, worktrees, merging and
@@ -68,9 +68,9 @@ and `worktree new` need the `fan` or `admin` grant. Two ways instead:
 
   ```sh
   tuios delegate --isolation worktree --role implementation --name 'short-name' \
-    --grants read,write,task --agent 'claude --model sonnet' \
+    --grants read,write,mail,task --agent 'claude --model sonnet' \
     'Brief: repo, files, decisions, acceptance, commands to run. Commit on your branch when done.'
-  tuios fan 3 --grants read,write,task --agent claude 'The same prompt for three attempts'
+  tuios fan 3 --grants read,write,mail,task --agent claude 'The same prompt for three attempts'
   ```
 
   - The worktree starts at the commit of the user's checkout, without
@@ -82,13 +82,18 @@ and `worktree new` need the `fan` or `admin` grant. Two ways instead:
 
 ```sh
 tuios list-agents --all-sessions                        # ID and NAME columns are what -w takes
-tuios send-agent-message -s <session> -w <ID> 'text'    # full window ID from list-agents
-tuios send-agent-message --reply-to <msg-id> -w <ID> 'answer'   # keeps the thread
-tuios read-agent-messages                               # your inbox; --thread <id> reads one thread
+tuios send-agent-message -s <session> -w <ID> --from "$TUIOS_PANE_ID" 'text'
+tuios send-agent-message -s <session> -w <ID> --from "$TUIOS_PANE_ID" --reply-to <msg-id> 'answer'
+tuios read-agent-messages -w "$TUIOS_PANE_ID" --unread  # your inbox; --thread <id> reads one thread
+tuios read-agent-messages --sent -w "$TUIOS_PANE_ID"    # whether what you sent was read
 ```
 
-- Mail never types into the other pane. `ask-agent` and `queue` do, and work
-  only in your own session.
+- The `mail` grant reaches every session, as yourself only. It types into
+  nothing: `ask-agent` and `queue` do, and work only in your own session.
+  Rows of other sessions show only session, ID, name, harness and state.
+- An attachment to another session must sit in your own folder or come from
+  `tuios stash put`.
+- Use the CLI: the tuios MCP tools stay in your own session.
 - Across repos, `--select 'session:<repo> harness:claude-code'` lists the panes
   and prints a `--confirm` token; send only when the set is the one agent you
   meant.

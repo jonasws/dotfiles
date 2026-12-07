@@ -147,14 +147,36 @@ elif [ "$cache_warm" = "false" ] && [ "$cols" -ge 80 ]; then
   parts+=("${DIM}"$'\U000f0717'" cache cold${RESET}")
 fi
 
-# Artifacts published in this session, each title an OSC 8 link to its page.
-# The transcript is the only record of them; a republish keeps the newest title.
+# Artifacts published in this session, each title an OSC 8 link to its page:
+# claude.ai Artifacts in lavender, Atlassian Artifacts (twg artifacts file
+# create|update) in sapphire. The transcript is the only record of them; a
+# republish keeps the newest title.
+artifact_link() { # colour title url
+  parts+=("$(fg "$1")"$'\U000f0339 \e]8;;'"$3"$'\e\\'"$2"$'\e]8;;\e\\'"$RESET")
+}
 if [ -r "$transcript" ]; then
   while IFS=$'\t' read -r title url; do
-    parts+=("$(fg "$LAVENDER")"$'\U000f0339 \e]8;;'"$url"$'\e\\'"$title"$'\e]8;;\e\\'"$RESET")
+    artifact_link "$LAVENDER" "$title" "$url"
   done < <(rg -F '"artifact_id"' "$transcript" 2>/dev/null |
     jq -rs '[.[] | .toolUseResult? | objects | select(.artifact_id and .url)]
       | group_by(.artifact_id) | map(last) | .[] | [.title, .url] | @tsv')
+  # twg prints "Name: …" as text and "name": "…" with -o json. Only results of
+  # calls that create or update count, so a get or list does not show here.
+  while IFS=$'\t' read -r title url; do
+    artifact_link "$SAPPHIRE" "$title" "$url"
+  done < <(rg -F 'artifacts' "$transcript" 2>/dev/null |
+    jq -rs '
+      [.[] | .message.content? | arrays | .[] | objects
+        | select(.type == "tool_use")
+        | select(.input | tostring | test("twg\\s+artifacts\\s+file\\s+(create|update)"))
+        | .id] as $ids
+      | [.[] | .message.content? | arrays | .[] | objects
+        | select(.type == "tool_result" and (.tool_use_id as $i | $ids | index($i)))
+        | (.content | if type == "array" then map(.text? // "") | join("\n") else tostring end)
+        | [scan("https://[A-Za-z0-9.-]+\\.atlassian\\.net/artifacts/[0-9a-f-]{36}")] as $urls
+        | [scan("(?m)^Name: (.+)$|\"name\":\\s*\"((?:[^\"\\\\]|\\\\.)*)\"") | map(select(.)) | .[0]] as $names
+        | range($urls | length) as $n | {url: $urls[$n], title: ($names[$n] // "Atlassian artifact")}]
+      | group_by(.url | capture("(?<id>[0-9a-f-]{36})$").id) | map(last) | .[] | [.title, .url] | @tsv')
 fi
 
 row2=""

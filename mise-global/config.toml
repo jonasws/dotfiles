@@ -41,6 +41,8 @@ node = "24"
 "npm:@pb33f/openapi-changes" = "latest"
 "npm:defuddle" = "latest"
 "npm:@tobilu/qmd" = "latest"
+"npm:ctx7" = "latest"
+"npm:@vygruppen/spor-mcp-server" = { version = "latest", allow_low_downloads = true }
 "npm:typescript-language-server" = "6"
 "npm:typescript" = "6"
 "pipx:awslogs" = "latest"
@@ -60,7 +62,6 @@ neovim = "latest"
 "github:docker/buildx" = "latest"
 superfile = "latest"
 uv = "latest"
-"npm:@earendil-works/pi-coding-agent" = "latest"
 mitmproxy = "latest"
 "github:mfontanini/presenterm" = "latest"
 "github:riii111/sabiql" = "latest"
@@ -112,7 +113,7 @@ pre-commit = "latest"
 hwatch = "latest"
 "github:thiagokokada/gh-gfm-preview" = "latest"
 usage = "6.9.0"
-# The task board (claude/CLAUDE.md "Task board"). After an upgrade, refresh the
+# The task board (agents/AGENTS.md "Task board"). After an upgrade, refresh the
 # Claude skill: tsk's own `tsk update` only manages installer copies. `|| true`
 # because an unchanged skill exits 1.
 # The herdr plugin pins the binary path it was registered from. Register it
@@ -160,7 +161,6 @@ minimum_release_age_excludes = [
   "github:always-further/nono",
   "aqua:anthropics/claude-code",
   "go:github.com/isaacphi/mcp-language-server",
-  "npm:@earendil-works/pi-coding-agent",
   "github:BurntSushi/bttf",
   "github:huseyinbabal/taws",
   "github:riii111/sabiql",
@@ -190,7 +190,7 @@ RIP_GRAVEYARD = "{{env.HOME}}/.local/share/graveyard"
 
 # tuios/shims holds personal stand-ins, ahead of tool directories: its tml
 # opens documents as tuios panes inside tuios, even from a project task that
-# pins tml in its own `tools`. Its claude and pi start the agent inside nono
+# pins tml in its own `tools`. Its claude starts the agent inside nono
 # (nono/launch-agent), so every way of launching one by name is sandboxed: a
 # shell, tuios start-agent, presets and fan.
 _.path = ["~/dotfiles/tuios/shims"]

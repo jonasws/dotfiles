@@ -1,0 +1,75 @@
+# Public documentation and source hosts the docs harvest keeps.
+# One host glob per line; host/path-prefix limits a host to a path.
+# The private-org and private-host denies in docs-harvest.py win over this list.
+
+# Source
+github.com
+raw.githubusercontent.com
+api.github.com
+docs.github.com
+cli.github.com
+github.blog
+
+# AWS
+docs.aws.amazon.com
+aws.amazon.com/blogs
+
+# Claude / Anthropic
+code.claude.com
+docs.claude.com
+platform.claude.com
+
+# Tools (vendor docs)
+mise.jdx.dev
+fnox.jdx.dev
+pitchfork.jdx.dev
+aube.jdx.dev
+nono.sh
+docs.nono.sh
+tuios.dev
+herdr.dev
+docs.atuin.sh
+blog.atuin.sh
+ghostty.org
+wezterm.org
+fishshell.com
+www.nushell.sh
+starship.rs
+www.lazyvim.org
+yazi-rs.github.io
+sw.kovidgoyal.net
+docs.renovatebot.com
+docs.docker.com
+docs.brew.sh
+formulae.brew.sh
+docs.astral.sh
+playwright.dev
+git-scm.com
+curl.se
+developer.1password.com
+support.apple.com
+docs.qmk.fm
+docs.commonfate.io
+byteness.github.io
+karabiner-elements.pqrs.org
+whiskers.catppuccin.com
+docs.slack.dev
+context7.com
+gettsk.sh
+
+# Languages, frameworks, libraries, standards
+developer.mozilla.org
+kotlinlang.org
+arrow-kt.io
+www.http4k.org
+opentelemetry.io
+www.postgresql.org
+jdbc.postgresql.org
+maven.apache.org
+openjdk.org
+pypi.org
+www.npmjs.com
+registry.npmjs.org
+www.rfc-editor.org
+datatracker.ietf.org
+cheatsheetseries.owasp.org

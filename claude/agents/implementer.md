@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Writes code and tests for a change whose design is already decided, then runs the build and tests until they pass. Use it once the main session has settled the approach, with a brief naming the files, the decisions taken, the acceptance criteria and the commands to run. Not for open design questions, debugging an unknown cause, or changes small enough to make directly.
-model: sonnet
+model: opus
 effort: medium
 disallowedTools: Agent, Artifact, ArtifactComments, ArtifactData
 ---

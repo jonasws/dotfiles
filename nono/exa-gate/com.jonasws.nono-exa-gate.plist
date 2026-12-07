@@ -11,7 +11,7 @@
 	<string>com.jonasws.nono-exa-gate</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/usr/bin/python3</string>
+		<string>/Users/jonasws/.local/share/mise/shims/python3</string>
 		<string>-I</string>
 		<string>/Users/jonasws/dotfiles/nono/exa-gate/gate.py</string>
 	</array>

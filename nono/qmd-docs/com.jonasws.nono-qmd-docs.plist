@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The qmd docs index for agents in nono: qmd's own HTTP daemon on loopback,
+     lexical search over the collections `forge:docs-index` builds. The index
+     is WAL sqlite that a reader must write, so agents cannot open it; they
+     search through this daemon (claude/skills/find-docs/docs-search.sh).
+     Linked into ~/Library/LaunchAgents by the nono-qmd-docs-launchd dotfile
+     group; load it with `mise -C ~/dotfiles run sync:nono-qmd-docs`. launchd
+     expands no ~ or $HOME, hence the absolute paths; the PATH lets the mise
+     shim find node. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.jonasws.nono-qmd-docs</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/jonasws/.local/share/mise/shims/qmd</string>
+		<string>mcp</string>
+		<string>--http</string>
+		<string>--host</string>
+		<string>127.0.0.1</string>
+		<string>--port</string>
+		<string>47812</string>
+	</array>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>PATH</key>
+		<string>/Users/jonasws/.local/share/mise/shims:/opt/homebrew/bin:/usr/bin:/bin</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>/Users/jonasws/.local/state/nono-qmd-docs/qmd.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/jonasws/.local/state/nono-qmd-docs/qmd.log</string>
+</dict>
+</plist>

@@ -170,7 +170,7 @@ folded (`fold_working`), so Needs you and Ready for review come first.
   is gitignored because the ntfy topic is a secret. Copy
   `config.d/notify.toml.example`, then run `tuios config apply` and
   `tuios notify test` from outside tuios.
-- **Return notes and ask-human.** `claude/CLAUDE.md` tells Claude to leave a
+- **Return notes and ask-human.** `agents/AGENTS.md` tells agents to leave a
   `tuios note set` when it stops with work left, and to use `tuios ask-human`
   before a deploy.
 - **tsk.** tsk is the backlog across repos; a tuios task card follows one run.

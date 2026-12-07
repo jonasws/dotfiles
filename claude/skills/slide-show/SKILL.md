@@ -12,7 +12,13 @@ diagrams, and open it where the user can page through it.
 A deck beats a long chat answer when the user wants to see the shape of
 something (a flow, an architecture, a before/after, a set of options) or to
 show it to someone else. It costs little to make, so offer one when a
-summary would otherwise be a wall of text.
+summary would otherwise be a wall of text: a flow across three or more
+systems, a comparison of three or more options, or a table of four or more
+rows or three or more columns.
+
+Offer at most once per conversation, in one line, and only when the shape
+is clearly there. When unsure, stay silent: a missed offer costs less than
+an unwanted interruption.
 
 ## 1. Gather and plan
 
@@ -99,15 +105,45 @@ sequenceDiagram
 - A block with a syntax error shows the error on the slide. Fix it in the
   deck and the open pane re-renders it.
 
+Pick the diagram type by the shape of what it shows, not by habit:
+
+| Shape | Mermaid type |
+|---|---|
+| Messages between parties, in order | `sequenceDiagram` |
+| Steps and branches | `flowchart` |
+| States and the events that move between them | `stateDiagram-v2` |
+| Entities and their relations | `erDiagram` |
+| Events over time | `timeline` |
+
+Keep a diagram to what one slide can hold: about a dozen nodes. Split a
+bigger one into an overview and a zoomed-in slide.
+
+**A diagram drawn from code says where it came from.** Put one line under
+it naming the repo, the ref (`git rev-parse --short HEAD`) and the files it
+was read from. A diagram of a sibling service's API cites the contract the
+`sibling-api-docs` skill rendered, not its source. Numbers you did not
+measure (durations, volumes, counts) are marked as illustrative on the
+slide.
+
 mermaid-cli is pinned to 11.15.0 in the global mise config; the comment
 there says why. Don't upgrade it or override its trust check to get a newer
 Mermaid.
 
 ## 4. Check the deck
 
+The deck is not done until its checks pass. A non-zero exit or an error
+on a slide is never success.
+
 - `presenterm --validate-overflows deck.md` reports slides that don't fit
   the terminal. Use it in the pane the deck will be shown in, since the
   result depends on that pane's size.
+- A Mermaid block with a syntax error shows the error on its slide. Fix
+  the block, not the check: removing a diagram or a label to make a slide
+  fit is not a fix unless the slide reads as well without it.
+- Fix a problem at most twice. If it survives two focused attempts, show
+  the deck anyway and tell the user which slide is still wrong and how.
+- Before showing it, answer the original question from the slides alone.
+  If the slides can't answer it, the deck is missing a slide.
 - `presenterm -E deck.md` exports HTML and `-e` exports PDF, for sharing.
   Both need a real terminal (they query it), so run them in a pane too.
 - Never pass `-x` or `-X`: they execute code snippets from the deck.
@@ -125,14 +161,14 @@ Check which multiplexer you are in, in this order:
 
 | Check | Where | Open the deck |
 |---|---|---|
-| `TUIOS_ENV=1` | tuios | `tuios new-window -s "$TUIOS_SESSION" slides --cwd "$DECK_DIR" --no-focus -- presenterm deck.md` |
+| `TUIOS_ENV=1` and `tuios pane-grants --json` lists `admin` | tuios | `tuios new-window -s "$TUIOS_SESSION" slides --cwd "$DECK_DIR" --no-focus -- presenterm deck.md` |
+| `TUIOS_ENV=1` without `admin` (a sandboxed agent) | tuios | A TML surface, below. |
 | `REX_SESSION` set | Rex | Load the `rex` skill and open a pane beside yours running `presenterm deck.md` in the deck's folder. |
 | `HERDR_ENV=1` | herdr | `herdr pane split --current --direction right --cwd "$DECK_DIR" --no-focus`, then `herdr pane run <pane> "presenterm deck.md"` with the pane id it returns. |
 | none of these | plain terminal | Give the user the command to run, with `!` in front if they want it in this session's terminal. |
 
-When `new-window` answers `forbidden`, your pane lacks tuios's `admin` grant, which
-starting a pane needs. Give the deck as a TML surface instead, which needs only
-`write`: one `<tab>` per slide holding a `<markdown>` block
+Without `admin`, `new-window` is refused, so don't try it: give the deck as a TML
+surface instead, which needs only `write`: one `<tab>` per slide holding a `<markdown>` block
 (escape `&`, `<`, `>`) and, for a diagram, a `<mermaid>` block, then
 `tuios tml show deck.tml --pane`. Rebuild and `tuios tml replace <surface> deck.tml`
 after edits. Also tell the user `presenterm deck.md` to run in a pane of their own if
@@ -153,6 +189,16 @@ Images need a terminal graphics protocol. presenterm detects one on its own;
 if the diagrams come out as coloured blocks, the pane isn't passing kitty
 graphics through. Try `--image-protocol kitty-local` once, then fall back to
 telling the user the deck looks right in a plain Ghostty tab.
+
+### Tell the user
+
+Keep the handoff to a line or two: where the deck is (pane name, or the
+command to run), the keys, and any slide still known to be wrong. Don't
+recap the commands, the checks or the repair rounds.
+
+You can't see the pane, so never say the deck or its diagrams look right.
+Say what was checked ("no overflows; not visually reviewed") and ask the
+user to tell you if something renders badly.
 
 ## 6. Iterate
 

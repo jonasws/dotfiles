@@ -1,0 +1,76 @@
+/* CargoNet page base: Spor's CargoNet theme, as Connect Webapp uses it
+   (@vygruppen/spor-design-tokens tokens/color/cargonet.json, resolved to hex).
+   Follows the OS theme; data-theme="light" or "dark" on <html> pins one. */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:root {
+  --cn-orange: #DF8200;      /* Vy oransje, Pantone 151 */
+  --cn-dark: #383E42;        /* Vy sort / mørkegrå */
+  --cn-yellow: #FAE053;      /* Vy gul, Pantone 113 */
+  --cn-lightblue: #A7B7CD;   /* Vy lyseblå, Pantone 651 */
+
+  --bg:          light-dark(#FFFFFF, #1C1C1D);  /* bg */
+  --bg-subtle:   light-dark(#F5F5F5, #2B2B2C);  /* bg.subtle */
+  --bg-brand:    light-dark(#FFE6CC, #2B2B2C);  /* bg.brand */
+  --text:        light-dark(#2B2B2C, #FFFFFF);  /* text */
+  --text-subtle: light-dark(#606568, rgb(255 255 255 / 0.7));  /* text.subtle */
+  --accent-text: light-dark(#84441F, #FFCD99);  /* text.highlight: links, orange-ish text */
+  --accent:      light-dark(#DF8200, #FFB466);  /* outline.focus: decorative marks and rules only, 2.9:1 on white */
+  --rule:        light-dark(#D7D8D9, #4F5054);  /* outline.neutral */
+  --logo-text:   light-dark(#383E42, #FFFFFF);  /* "Cargo" in the logo, as in Spor's CargonetLogo */
+
+  /* Badge pairs: text.X on surface.X */
+  --ok-text:   light-dark(#012622, #E5F4F1); --ok-bg:   light-dark(#CCEAE4, #00453E);
+  --warn-text: light-dark(#413300, #FEF9DD); --warn-bg: light-dark(#FDF3BA, #413300);
+  --bad-text:  light-dark(#371818, #FFEBEB); --bad-bg:  light-dark(#FBCCCC, #581F1F);
+  --info-text: light-dark(#032647, #EDF1F7); --info-bg: light-dark(#DCE4EF, #003A70);
+
+  --radius-xs: 6px; --radius-sm: 12px;
+  --font: Arial, "Helvetica Neue", Helvetica, sans-serif;  /* manual: Arial in shared documents */
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.55 var(--font);
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+}
+@media (min-width: 768px) { body { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); } }
+/* Manual signature: thin strip with four small labels in columns */
+.cn-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; align-items: center;
+  max-width: 60rem; margin: 0 auto;
+  font-size: 0.75rem; color: var(--text-subtle); padding-block: 1rem; border-bottom: 1px solid var(--rule); }
+.cn-strip > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.cn-logo { display: block; height: 20px; width: auto; color: var(--logo-text); }
+main { max-width: 60rem; margin: 0 auto; padding-block: 2.5rem 4rem; display: grid; gap: 2.5rem; }
+section { display: grid; gap: .75rem; align-content: start; }
+section > :is(p, ul, ol, div, details) + h3 { margin-top: 1rem; }
+ul, ol { margin: 0; padding-left: 1.4rem; }
+h1, h2, h3 { font-weight: 700; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; } h2 { font-size: 1.35rem; } h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 42rem; }
+a { color: var(--accent-text); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.tldr { border-left: 4px solid var(--accent); background: var(--bg-brand); padding: 1rem 1.25rem; display: grid; gap: .5rem; border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+.tldr p { max-width: none; }
+.label { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-subtle); }
+code { font-family: var(--font-mono); font-size: .88em; background: var(--bg-subtle); padding: .05em .3em; border-radius: 3px; }
+pre { margin: 0; overflow-x: auto; background: var(--bg-subtle); border: 1px solid var(--rule); border-radius: var(--radius-xs); padding: 1rem; font: .85rem/1.5 var(--font-mono); }
+pre code { background: none; padding: 0; }
+details { border: 1px solid var(--rule); border-radius: var(--radius-xs); padding: .6rem .9rem; }
+details > summary { cursor: pointer; font-weight: 700; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--radius-xs); }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+th, td { text-align: left; padding: .55rem .8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--text-subtle); background: var(--bg-subtle); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Spor badge, size md */
+.tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: .1rem .4rem; border-radius: var(--radius-xs); }
+.tag.verified  { color: var(--ok-text);   background: var(--ok-bg); }
+.tag.inferred  { color: var(--warn-text); background: var(--warn-bg); }
+.tag.unchecked { color: var(--bad-text);  background: var(--bad-bg); }
+.tag.info      { color: var(--info-text); background: var(--info-bg); }
+@media (max-width: 560px) { .cn-strip { grid-template-columns: 1fr 1fr; } h1 { font-size: 1.6rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

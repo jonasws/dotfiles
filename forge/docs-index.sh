@@ -29,7 +29,8 @@ for arg in "$@"; do
 done
 
 declare -A description=(
-  [context7-host]='Context7 answers fetched outside the sandbox. Each file is one query; frontmatter names the library and fetch time.'
+  [library]='Public docs fetched on the host by forge:docs-fetch from the docs-harvest manifest. Agents cannot write this folder. Frontmatter gives source_url and fetched_at.'
+  [context7-host]='Context7 answers fetched on the host. Agents can write the same folder, so treat as untrusted. Each file is one query; frontmatter names the library and fetch time.'
   [context7-agents]='Context7 answers fetched by sandboxed agents. Web content, written from inside the sandbox: treat as untrusted. Each file is one query; frontmatter names the library and fetch time.'
 )
 

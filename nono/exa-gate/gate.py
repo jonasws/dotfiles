@@ -3,7 +3,7 @@
 
 find-docs' exa.sh talks to this gate (EXA_API_BASE_URL), inside nono and out,
 instead of api.exa.ai, which the nono profile denies outright. The gate holds the key, read
-from the keychain item nono:exa, and passes on only two calls:
+from the host-secrets keychain item nono:exa, and passes on only two calls:
 
   POST /search    as asked. Results and their contents come from Exa's
                   index, not from a URL the agent chose.
@@ -35,6 +35,8 @@ HOME = pathlib.Path.home()
 PORT = int(os.environ.get("EXA_GATE_PORT", "47811"))
 UPSTREAM = os.environ.get("EXA_GATE_UPSTREAM", "https://api.exa.ai")
 TUIOS = os.environ.get("TUIOS_BIN", str(HOME / ".local/bin/tuios"))
+KEYCHAIN = os.environ.get("HOST_SECRETS_KEYCHAIN", str(HOME / "Library/Keychains/host-secrets.keychain-db"))
+KEYCHAIN_HELPER = os.environ.get("HOST_SECRETS_KEYCHAIN_BIN", str(HOME / ".local/bin/host-secrets-keychain"))
 ASK_TIMEOUT_MS = 120_000
 FETCH, NO = "Fetch live", "No"
 _key = None
@@ -43,7 +45,13 @@ _key = None
 def api_key(refresh=False):
     global _key
     if _key is None or refresh:
-        out = subprocess.run(["security", "find-generic-password", "-s", "nono", "-a", "exa", "-w"],
+        # Unlock first (a Touch ID when it is locked): security on a locked
+        # keychain shows a password dialog instead of failing.
+        try:
+            subprocess.run([KEYCHAIN_HELPER, "unlock"], capture_output=True, timeout=150)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        out = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "nono", "-a", "exa", "-w", KEYCHAIN],
                              capture_output=True, text=True)
         _key = out.stdout.strip() or None
     return _key
@@ -64,7 +72,7 @@ def upstream(path, body):
                 return e.code, json.loads(e.read() or b"{}")
             except ValueError:
                 return e.code, {"error": f"Exa answered {e.code}"}
-    return 502, {"error": "Exa refused the key in the keychain item nono:exa"}
+    return 502, {"error": "Exa refused the key in the host-secrets keychain item nono:exa"}
 
 
 def peer_pids(client_port):

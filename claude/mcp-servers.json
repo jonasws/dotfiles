@@ -2,16 +2,10 @@
   "atuin": {
     "type": "stdio",
     "command": "$HOME/.local/share/mise/installs/atuin/latest/atuin-aarch64-apple-darwin/atuin",
-    "args": ["mcp"],
+    "args": [
+      "mcp"
+    ],
     "env": {}
-  },
-  "aws": {
-    "type": "stdio",
-    "command": "uvx",
-    "args": ["mcp-proxy-for-aws@1.8.0", "https://aws-mcp.eu-central-1.api.aws/mcp", "--metadata", "AWS_REGION=eu-west-1"],
-    "env": {
-      "AWS_MCP_PROXY_PROFILES": "cn-cx-dev-readonly cn-cx-build-readonly cn-cx-staging-readonly cn-cx-prod-readonly cn-terminal-dev-readonly cn-terminal-build-readonly cn-terminal-staging-readonly cn-terminal-prod-readonly cnops-dev-readonly cnops-build-readonly cnops-staging-readonly cnops-prod-readonly"
-    }
   },
   "aws-knowledge": {
     "type": "http",
@@ -20,7 +14,9 @@
   "fff": {
     "type": "stdio",
     "command": "$HOME/.local/share/mise/installs/github-dmtr-kovalenko-fff/latest/fff-mcp",
-    "args": ["--no-update-check"],
+    "args": [
+      "--no-update-check"
+    ],
     "env": {}
   },
   "journey": {
@@ -34,7 +30,17 @@
   "semble": {
     "type": "stdio",
     "command": "uvx",
-    "args": ["--from", "semble[mcp]", "semble"],
+    "args": [
+      "--from",
+      "semble[mcp]",
+      "semble"
+    ],
+    "env": {}
+  },
+  "spor": {
+    "type": "stdio",
+    "command": "$HOME/.local/share/mise/shims/spor-mcp",
+    "args": [],
     "env": {}
   },
   "superlogical": {
@@ -44,7 +50,10 @@
   "tuios": {
     "type": "stdio",
     "command": "$HOME/.local/bin/tuios",
-    "args": ["mcp", "--write"],
+    "args": [
+      "mcp",
+      "--write"
+    ],
     "env": {}
   }
 }

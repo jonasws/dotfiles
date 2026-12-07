@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Public GitHub repositories, read-only: the source, issues, PRs, releases and
-# commits of open-source projects, with no MCP server and no gh.
+# commits of open-source projects, through gh and git.
 #
 #   github.sh clone  -o <dir>  <owner>/<repo> [<ref>]   shallow, blobless clone; prints <dir>
 #   github.sh api    -o <file> [--raw] <path>           GET https://api.github.com/<path>
@@ -8,27 +8,21 @@
 #   github.sh search -o <file> issues|code|commits|repositories <query>
 #
 # Output goes to a file or directory, never the conversation: grep it after.
-# The API calls send $GITHUB_PERSONAL_ACCESS_TOKEN when it is set. Inside the
-# agent sandbox that is a placeholder that nono swaps for a public-read token;
-# elsewhere it is usually unset, and GitHub's anonymous limit (60 an hour,
-# none for code search) applies.
+# The API calls go through `gh api`, so they carry gh's token: inside the
+# agent sandbox GH_TOKEN is a placeholder that nono swaps for a fine-grained,
+# public-read token; elsewhere it is your own gh login.
 set -euo pipefail
-
-# Homebrew's curl: macOS's /usr/bin/curl (LibreSSL, older) comes first on a
-# PATH that fish or bash did not set up, as under launchd. CURL overrides.
-curl_bin=${CURL:-${HOMEBREW_PREFIX:-/opt/homebrew}/opt/curl/bin/curl}
-[[ -x $curl_bin ]] || { echo "$(basename "$0"): no Homebrew curl at $curl_bin; run 'brew install curl'" >&2; exit 1; }
-curl() { command "$curl_bin" "$@"; }
 
 die() { echo "github.sh: $*" >&2; exit 2; }
 
-api_get() { # <url> <file> [<media type>]
-  local auth=() accept=${3:-application/vnd.github+json}
-  [[ -n ${GITHUB_PERSONAL_ACCESS_TOKEN:-} ]] && auth=(-H "Authorization: Bearer $GITHUB_PERSONAL_ACCESS_TOKEN")
-  # --fail-with-body keeps GitHub's JSON reason (a 422 names the bad query);
-  # it goes to stderr, and the output file is left out.
-  if ! curl -sS --fail-with-body --max-time 30 -H "Accept: $accept" \
-    -H 'X-GitHub-Api-Version: 2022-11-28' "${auth[@]}" -o "$2.part" "$1"; then
+command -v gh >/dev/null || die "gh is not on PATH"
+
+api_get() { # <path> <file> [<media type>]
+  local accept=${3:-application/vnd.github+json}
+  # gh prints GitHub's JSON reason (a 422 names the bad query) on stdout and
+  # exits non-zero; send it to stderr and leave the output file out.
+  if ! gh api -X GET -H "Accept: $accept" -H 'X-GitHub-Api-Version: 2022-11-28' \
+    "$1" >"$2.part"; then
     [[ -s $2.part ]] && cat "$2.part" >&2
     rm -f "$2.part"
     die "GET $1 failed"
@@ -63,7 +57,7 @@ api)
   fi
   path=${1:?path}
   [[ $path != *://* ]] || die "give the path after api.github.com/, not a URL"
-  api_get "https://api.github.com/${path#/}" "$out" ${accept:+"$accept"}
+  api_get "${path#/}" "$out" ${accept:+"$accept"}
   ;;
 search)
   kind=${1:?issues|code|commits|repositories}
@@ -74,7 +68,7 @@ search)
     die "search issues needs is:issue or is:pr in the query"
   fi
   q=$(jq -rn --arg q "$query" '$q|@uri')
-  api_get "https://api.github.com/search/$kind?q=$q&per_page=50" "$out"
+  api_get "search/$kind?q=$q&per_page=50" "$out"
   ;;
 *) die "unknown command: $cmd" ;;
 esac

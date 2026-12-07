@@ -19,11 +19,14 @@ so each step tends to hand the next one what it needs:
   when a Kotlin repo has IntelliJ running. `search_symbol` with `include_external=true` finds
   library symbols, `get_symbol_info` gives their signature and docs, and `get_project_modules` /
   `get_project_dependencies` describe the build. Skip it when the server is not connected.
-- A match that depends on syntax shape rather than text: `ast-grep -p '<pattern>' -l <lang>`.
+- A match that depends on syntax shape rather than text: `ast-grep -p '<pattern>' -l <lang>`;
+  load the `ast-grep` skill when it needs a rule (`inside`, `has`, `not`) or a pattern finds nothing.
+- What a file or folder holds (declarations, members, imports, exports): `ast-grep outline <path>`,
+  with line numbers; the `ast-grep-outline` skill has the flags.
 - Outside a git repo: `rg` and `fd`.
 
 semble returns function-sized chunks with no caller or import context, so read around a hit
-before drawing a conclusion from it. Otherwise read excerpts around each hit rather than whole files. Stop once the breadth the caller asked for is covered.
+before drawing a conclusion from it. Otherwise read excerpts around each hit rather than whole files; outline a long file first to find the range. Stop once the breadth the caller asked for is covered.
 
 Report back:
 

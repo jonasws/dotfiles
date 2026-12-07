@@ -26,8 +26,7 @@
 # Exa has not crawled is fetched only after a yes in the tuios pane. Pointing
 # EXA_API_BASE_URL at https://api.exa.ai with EXA_API_KEY set skips the gate.
 #
-# Answers are cached on disk for EXA_CACHE_HOURS (default 24), keyed by
-# endpoint and request body. EXA_CACHE_HOURS=0 skips the cache read.
+# Nothing is cached here: a search is a question about the web as it is now.
 #
 # Exit status: 0 on success, 1 on a failed request, 2 on bad usage, 3 when
 # some URLs of a contents call came back without a page (not cached and not
@@ -111,36 +110,20 @@ else
   endpoint=contents
 fi
 
-ttl_hours=${EXA_CACHE_HOURS:-24}
-[[ $ttl_hours =~ ^[0-9]+$ ]] || { echo "exa: EXA_CACHE_HOURS must be whole hours" >&2; exit 2; }
-cache_dir=${XDG_CACHE_HOME:-$HOME/.cache}/exa
-digest() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -c1-32; }
-cached=$cache_dir/$({ echo "$endpoint"; jq -cS . <<<"$body"; } | digest).json
-
-if ! (( ttl_hours > 0 )) || [[ ! -s $cached || -z $(find "$cached" -mmin "-$((ttl_hours * 60))") ]]; then
-  rc=0
-  response=$(curl -sS --fail-with-body --max-time 180 -X POST "$base/$endpoint" \
-    -H 'Content-Type: application/json' -H "x-api-key: $key" --data-binary "$body") || rc=$?
-  if (( rc != 0 )); then
-    [[ -n $response ]] && printf '%s\n' "$response" >&2
-    echo "exa: $endpoint request to $base failed (curl exit $rc)" >&2
-    exit 1
-  fi
-  mkdir -p "$cache_dir"
-  printf '%s\n' "$response" >"$cached.part"
-  # A contents answer with missing pages stays out of the cache, so a later
-  # call asks again once Exa has the page or you allow the fetch.
-  if jq -e '[.statuses[]? | select(.status == "error")] | length > 0' "$cached.part" >/dev/null; then
-    mv "$cached.part" "$cached.miss"
-    cached=$cached.miss
-  else
-    mv "$cached.part" "$cached"
-  fi
+response_file=$(mktemp "${TMPDIR:-/tmp}/exa.XXXXXX")
+trap 'rm -f "$response_file"' EXIT
+rc=0
+curl -sS --fail-with-body --max-time 180 -X POST "$base/$endpoint" \
+  -H 'Content-Type: application/json' -H "x-api-key: $key" --data-binary "$body" >"$response_file" || rc=$?
+if (( rc != 0 )); then
+  [[ -s $response_file ]] && cat "$response_file" >&2
+  echo "exa: $endpoint request to $base failed (curl exit $rc)" >&2
+  exit 1
 fi
 
 render() {
   if [[ $raw == true ]]; then
-    jq . "$cached"
+    jq . "$response_file"
   else
     jq -r '
       (.results // [])[] |
@@ -149,7 +132,7 @@ render() {
       (if (.author // "") != "" then "  author: \(.author)" else "" end) + "\n\n" +
       (if .text then .text
        elif .highlights then (.highlights | join("\n\n…\n\n"))
-       else "" end) + "\n"' "$cached"
+       else "" end) + "\n"' "$response_file"
   fi
 }
 
@@ -160,10 +143,10 @@ else
   render
 fi
 
-missing=$(jq -r '.statuses[]? | select(.status == "error") | "\(.id) (\(.error.tag // "error"))"' "$cached")
+missing=$(jq -r '.statuses[]? | select(.status == "error") | "\(.id) (\(.error.tag // "error"))"' "$response_file")
 if [[ -n $missing ]]; then
   while IFS= read -r line; do echo "exa: no page for $line" >&2; done <<<"$missing"
-  gate=$(jq -r '.gate // empty' "$cached")
+  gate=$(jq -r '.gate // empty' "$response_file")
   if [[ -n $gate ]]; then echo "exa: $gate" >&2; fi
   exit 3
 fi

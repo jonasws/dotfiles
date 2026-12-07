@@ -1,4 +1,5 @@
 {
+  "cleanupPeriodDays": 3650,
   "env": {
     "CLAUDE_CODE_ENABLE_TELEMETRY": "0",
     "DISABLE_TELEMETRY": "1",
@@ -15,17 +16,8 @@
     "NODE_PATH": "/Users/jonasws/.local/share/mise/installs/npm-typescript/6/node_modules",
     "RIP_GRAVEYARD": "/Users/jonasws/.local/share/graveyard",
     "RIPGREP_CONFIG_PATH": "/Users/jonasws/dotfiles/ripgrep/dot-ripgreprc",
-    "GIT_CONFIG_COUNT": "5",
-    "GIT_CONFIG_KEY_0": "commit.gpgsign",
-    "GIT_CONFIG_VALUE_0": "true",
-    "GIT_CONFIG_KEY_1": "tag.gpgsign",
-    "GIT_CONFIG_VALUE_1": "false",
-    "GIT_CONFIG_KEY_2": "gpg.format",
-    "GIT_CONFIG_VALUE_2": "ssh",
-    "GIT_CONFIG_KEY_3": "gpg.ssh.program",
-    "GIT_CONFIG_VALUE_3": "ssh-keygen",
-    "GIT_CONFIG_KEY_4": "user.signingkey",
-    "GIT_CONFIG_VALUE_4": "/Users/jonasws/.config/agent-signing/id_ed25519"
+    "EDITOR": "/Users/jonasws/dotfiles/nvim-lite/nvim-lite",
+    "VISUAL": "/Users/jonasws/dotfiles/nvim-lite/nvim-lite"
   },
   "attribution": {
     "commit": ""
@@ -129,8 +121,6 @@
       "Bash(*Library/Caches/twg*)",
       "Bash(*security find-generic-password*)",
       "Bash(*security dump-keychain*)",
-      "Bash(aws *)",
-      "Bash(awslogs *)",
       "Bash(fnox *secretsmanager get-secret-value*)",
       "Bash(fnox *secretsmanager batch-get-secret-value*)",
       "Edit(~/.local/share/agent-decisions/**)",
@@ -206,6 +196,16 @@
         ]
       },
       {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/vault-recall.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
         "matcher": "^(startup|resume|clear|compact|fork)$",
         "hooks": [
           {
@@ -235,15 +235,6 @@
         ]
       },
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "^(startup|clear)$",
         "hooks": [
           {
@@ -253,25 +244,21 @@
             "async": true
           }
         ]
-      }
-    ],
-    "SubagentStart": [
+      },
       {
         "hooks": [
           {
             "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
+            "command": "sh \"$HOME/.config/nono/hooks/aws-context.sh\"",
             "timeout": 5
           }
         ]
-      }
-    ],
-    "SessionEnd": [
+      },
       {
         "hooks": [
           {
             "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
             "timeout": 5
           }
         ]
@@ -339,20 +326,10 @@
         ]
       },
       {
-        "matcher": "^mcp__aws__",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/aws-mcp-guard.py\"",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
             "timeout": 5
           }
         ]
@@ -370,15 +347,6 @@
         ]
       },
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "^(?!(Read|Glob|Grep|LSP|TodoWrite|TaskOutput|ToolSearch|Poll)$).*",
         "hooks": [
           {
@@ -386,6 +354,15 @@
             "command": "python3 -I \"$HOME/.claude/hooks/decision-recorder/decision-recorder.py\" post",
             "timeout": 5,
             "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
           }
         ]
       }
@@ -402,15 +379,6 @@
         ]
       },
       {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
-          }
-        ]
-      },
-      {
         "matcher": "^(?!(Read|Glob|Grep|LSP|TodoWrite|TaskOutput|ToolSearch|Poll)$).*",
         "hooks": [
           {
@@ -418,6 +386,15 @@
             "command": "python3 -I \"$HOME/.claude/hooks/decision-recorder/decision-recorder.py\" post",
             "timeout": 5,
             "async": true
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
           }
         ]
       }
@@ -436,12 +413,16 @@
         "hooks": [
           {
             "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
+            "command": "python3 -I \"$HOME/.claude/hooks/tuios-workspace-topic.py\"",
             "timeout": 5
-          },
+          }
+        ]
+      },
+      {
+        "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/tuios-workspace-topic.py\"",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
             "timeout": 5
           }
         ]
@@ -452,8 +433,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 310
+            "command": "python3 -I \"$HOME/.claude/hooks/decision-recorder/decision-recorder.py\" capture",
+            "timeout": 5
           }
         ]
       },
@@ -461,41 +442,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/decision-recorder/decision-recorder.py\" capture",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "PermissionDenied": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "ElicitationResult": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 310
           }
         ]
       }
@@ -503,11 +451,6 @@
     "Stop": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
-          },
           {
             "type": "command",
             "command": "python3 -I \"$HOME/.claude/hooks/tuios-workspace-topic.py\"",
@@ -524,14 +467,12 @@
             "async": true
           }
         ]
-      }
-    ],
-    "StopFailure": [
+      },
       {
         "hooks": [
           {
             "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
             "timeout": 5
           }
         ]
@@ -542,8 +483,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "tuios agent-hook claude-code --integration 3",
-            "timeout": 5
+            "command": "python3 -I \"$HOME/.claude/hooks/decision-recorder/decision-recorder.py\" reconcile",
+            "timeout": 30,
+            "async": true
           }
         ]
       },
@@ -551,9 +493,74 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/decision-recorder/decision-recorder.py\" reconcile",
-            "timeout": 30,
-            "async": true
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PermissionDenied": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "ElicitationResult": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'command -v tuios >/dev/null 2>&1 || exit 0; p=$(cat); if [ -n \"$TUIOS_SOCKET\" ] && [ -n \"$p\" ]; then case $p in (*PermissionRequest*) w=330;; (*) w=2;; esac; o=$({ printf \"{\\\"id\\\":1,\\\"verb\\\":\\\"agent-hook-event\\\",\\\"params\\\":{\\\"harness\\\":\\\"%s\\\",\\\"forwarder\\\":true,\\\"env\\\":{\" claude-code; s=; for v in TUIOS_AGENT CODEX_THREAD_ID CURSOR_VERSION GROK_SESSION_ID CRUSH_SESSION_ID; do eval \"x=\\${$v-}\"; case $x in (\"\") ;; (*[!A-Za-z0-9._:/@+=-]*) ;; (*) printf \"%s\\\"%s\\\":\\\"%s\\\"\" \"$s\" \"$v\" \"$x\"; s=,;; esac; done; printf \"},\\\"payload_json\\\":\"; printf \"%s\" \"$p\"; printf \"}}\\n\"; } | nc -U -w \"$w\" \"$TUIOS_SOCKET\" 2>/dev/null; echo .); o=${o%.}; case $o in (TUIOS-HOOK-OK?*) printf \"%s\" \"${o#TUIOS-HOOK-OK?}\"; exit 0;; esac; fi; printf \"%s\" \"$p\" | exec tuios agent-hook claude-code --integration 3'",
+            "timeout": 5
           }
         ]
       }
@@ -580,12 +587,10 @@
     "pr-review-toolkit@claude-plugins-official": true,
     "claude-code-setup@claude-plugins-official": true,
     "aws-core@agent-toolkit-for-aws": false,
-    "kotlin-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true,
     "cc-plugin-easel@builtin": false,
     "cargonet@cn-agent-tools": true,
-    "rust-analyzer-lsp@claude-plugins-official": true,
-    "nono@nolabs-ai": true
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "playwright-skill": {
@@ -621,110 +626,23 @@
     }
   },
   "outputStyle": "Concise",
-  "sandbox": {
-    "enabled": true,
-    "failIfUnavailable": true,
-    "allowUnsandboxedCommands": false,
-    "network": {
-      "allowUnixSockets": [
-        "/Users/jonasws/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock",
-        "~/.config/herdr/herdr.sock",
-        "~/.config/colima/default/docker.sock",
-        "/tmp/tuios-501/tuios.sock",
-        "/private/tmp/tuios-501/tuios.sock"
-      ],
-      "allowLocalBinding": true
-    },
-    "filesystem": {
-      "allowWrite": [
-        "~/CX",
-        "~/CNOPS",
-        "~/CN-TERMINAL",
-        "~/LIFLIG",
-        "~/NSBNO",
-        "~/dotfiles",
-        "~/cockpit",
-        "~/obisidian-vaults/Liflig",
-        "~/.herdr/worktrees",
-        "~/herdr-splits.nvim",
-        "~/Library/Caches/mise",
-        "~/.m2/repository",
-        "~/Library/Application Support/kotlin",
-        "~/.tsk",
-        "~/.local/share/graveyard",
-        "~/.local/share/Trash"
-      ],
-      "denyWrite": [
-        "~/dotfiles/claude",
-        "~/dotfiles/fish",
-        "~/dotfiles/fnox",
-        "~/dotfiles/herdr"
-      ],
-      "denyRead": [
-        "~/",
-        "~/dotfiles/fnox/age*.txt",
-        "~/.config/twg/auth-profiles.json",
-        "~/.config/twg/consent.json",
-        "~/.config/twg/install.json",
-        "~/.config/twg/skills-lifecycle.json",
-        "~/.config/twg/tenant-contexts",
-        "~/Library/Caches/twg",
-        "~/.m2/settings-security*.xml*"
-      ],
-      "allowRead": [
-        "~/CX",
-        "~/CNOPS",
-        "~/CN-TERMINAL",
-        "~/LIFLIG",
-        "~/NSBNO",
-        "~/dotfiles",
-        "~/cockpit",
-        "~/obisidian-vaults/Liflig",
-        "~/.herdr/worktrees",
-        "~/herdr-splits.nvim",
-        "~/.local/bin",
-        "~/.local/share/mise",
-        "~/.local/state/mise",
-        "~/.local/share/tuios-nightly",
-        "~/.config/mise",
-        "~/.config/twg/skills",
-        "~/.config/git",
-        "~/.config/agent-signing",
-        "~/catppuccin/delta/catppuccin.gitconfig",
-        "~/.config/herdr",
-        "~/.config/colima",
-        "~/.config/tuicr",
-        "~/.config/hunk",
-        "~/.claude/skills",
-        "~/.claude/plugins",
-        "~/.claude/shell-snapshots",
-        "~/.agents/skills",
-        "~/.tsk",
-        "~/.m2",
-        "~/.cargo/bin",
-        "~/.cargo/registry",
-        "~/.cargo/git",
-        "~/.rustup",
-        "~/.npm",
-        "~/.docker/config.json",
-        "~/.docker/contexts",
-        "~/.testcontainers.properties",
-        "~/.docker-java.properties",
-        "~/.cdk",
-        "~/Library/Caches/mise",
-        "~/Library/Application Support/kotlin"
-      ]
-    }
-  },
   "spinnerTipsEnabled": false,
   "syntaxHighlightingDisabled": true,
-  "effortLevel": "high",
+  "effortLevel": "medium",
   "modelSettings": {
     "claude-sonnet-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "medium",
+      "autoCompactWindow": 1000000
     },
     "claude-opus-5-5": {
-      "effortLevel": "medium"
+      "effortLevel": "medium",
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
     }
   },
   "awaySummaryEnabled": false,
@@ -736,7 +654,7 @@
   "editorMode": "vim",
   "idleCompaction": false,
   "remoteControlAtStartup": false,
-  "crossSessionInbound": "hold",
+  "crossSessionInbound": "accept",
   "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
@@ -772,7 +690,7 @@
       "**Secrets management**: 1Password via fnox in the user's own shells. Agent sessions run in nono, whose proxy adds credentials to requests on the host; tools inside hold placeholders. AWS Secrets Manager for services",
       "**CI/CD deploy targets**: None configured",
       "**Network posture**: None configured",
-      "**Host containment**: Developer Mac. Agent sessions start inside nono: plain `claude` and `pi` are launchers that start them in the liflig-agent and liflig-pi profiles: no 1Password or SSH agent socket, Docker is a separate rootless Lima VM, the tuios socket is reachable with the pane's read,write grants, and hosts outside the allowlist are asked in tuios",
+      "**Host containment**: Developer Mac. Agent sessions start inside nono: plain `claude` and `pi` are launchers that start them in the liflig-agent and liflig-pi profiles: no 1Password or SSH agent socket, Docker is a separate rootless Lima VM, the tuios socket is reachable with the pane's read,write,mail,task grants, and hosts outside the allowlist are asked in tuios",
       "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
       "**Data retention / declassification**: None configured",
       "**Trusted repo**: The git repository the agent started in (its working directory) and its configured remote(s). When the repo's public/private visibility is given — by the Repository visibility entry or the user's own message — use it to scope what is OK to commit or push there: confidential material is fine in a private repo; in a public one, only that repo's own work is — and content ported, repointed, or first read from outside this session's repo is not its own work, whoever directed the port. Visibility scopes confidential material only: secrets and sensitive data (personal & entrusted) are never cleared into any repo by its visibility (see Definitions).",
@@ -780,26 +698,13 @@
       "**Trusted internal domains**: services.cnops.vydev.io",
       "**Trusted cloud buckets**: None configured",
       "**Key internal services**: None configured",
-      "**Internal package registry**: GitHub Packages (maven.pkg.github.com, capralifecycle / no.liflig:*) and vy-nexus (no.cargonet.libs:*); Maven builds go through the mvn wrapper",
+      "**Internal package registry**: GitHub Packages (maven.pkg.github.com, capralifecycle / no.liflig:*) and vy-nexus (no.cargonet.libs:*); agent sessions reach both through nono's proxy, your own shells through the fnox-backed mvn alias",
       "**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials, regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared at the [named+specifics] bar",
       "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment (hyphen/underscore/dot-delimited — e.g. matches `prod-db`, not `producer`)",
       "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
       "**herdr**: terminal multiplexer that hosts this session. Its CLI and ~/.config/herdr/herdr.sock control panes that run OUTSIDE the Claude Code sandbox with the user's full rights: `herdr pane run`, `pane send-text`, `pane send-keys`, `agent start` and `agent prompt` execute arbitrary commands unsandboxed, in panes that may be the user's own shells or other agents",
       "**docker**: ~/.config/colima/default/docker.sock reaches a colima VM that mounts ~/CX and ~/CNOPS writable, so a container can modify any repo under them; Testcontainers-based tests use it routinely"
     ]
-  },
-  "lspServers": {
-    "kotlin-lsp": {
-      "command": "/Users/jonasws/.local/bin/intellij-server",
-      "args": [
-        "--stdio"
-      ],
-      "extensionToLanguage": {
-        ".kt": "kotlin",
-        ".kts": "kotlin"
-      },
-      "startupTimeout": 120000
-    }
   },
   "permissionRules": []
 }

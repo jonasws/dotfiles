@@ -24,13 +24,6 @@
           "why": "no python3 -c, node -e, heredoc code"
         },
         {
-          "hook": "aws-mcp-guard",
-          "on": "mcp__aws__*",
-          "gives": "allow / ask",
-          "fail": "ask",
-          "why": "readonly-scoped profile ok, others ask"
-        },
-        {
           "hook": "repl-lint",
           "on": "REPL",
           "gives": "deny / ask",
@@ -203,8 +196,8 @@
           "why": "outside nono; agents in nono get a scoped gh"
         },
         {
-          "what": "Bash(aws *), aws-vault, awslogs",
-          "why": "AWS only via MCP + aws-mcp-guard"
+          "what": "aws-vault",
+          "why": "master AWS credentials; agents use the -readonly profiles"
         },
         {
           "what": "fnox get / export, op read / inject",

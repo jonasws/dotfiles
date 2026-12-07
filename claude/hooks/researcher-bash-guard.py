@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """PreToolUse hook for the researcher subagent: allow only find-docs' commands.
 
-The researcher needs Bash for five things, and this hook blocks everything
-else (exit 2, reason on stderr):
+The researcher needs Bash only for these commands, and this hook blocks
+everything else (exit 2, reason on stderr):
 
+  docs-search.sh <query> [opts] -o <file>  <file> inside a Claude temp dir
   read-page.sh -o <file> <https-url>       <file> inside a Claude temp dir
-  context7.sh search|libs|context <k=v>... every further argument name=value
+  context7.sh search|libs|context|upgrade <k=v>... every further argument name=value
   exa.sh search|contents ... -o <file>     <file> inside a Claude temp dir; contents URLs https
   github.sh clone|api|search -o <out> ...  <out> inside a Claude temp dir
   rg <args>                                every path inside a Claude temp dir
@@ -26,6 +27,7 @@ READ_PAGE = os.path.realpath(os.path.join(SKILL, "read-page.sh"))
 CONTEXT7 = os.path.realpath(os.path.join(SKILL, "context7.sh"))
 EXA = os.path.realpath(os.path.join(SKILL, "exa.sh"))
 GITHUB = os.path.realpath(os.path.join(SKILL, "github.sh"))
+DOCS_SEARCH = os.path.realpath(os.path.join(SKILL, "docs-search.sh"))
 
 UID = os.getuid()
 TEMP_ROOTS = {
@@ -36,8 +38,9 @@ TEMP_ROOTS = {
 
 ALLOWED = (
     "researcher may run only these Bash commands, each as one plain call:\n"
+    "  ~/.claude/skills/find-docs/docs-search.sh <keywords> [-c <collection>]... [-n N] [--vec] -o <scratchpad file>\n"
     "  ~/.claude/skills/find-docs/read-page.sh -o <scratchpad file> <https-url>\n"
-    "  ~/.claude/skills/find-docs/context7.sh search|libs|context <name>=<value>...\n"
+    "  ~/.claude/skills/find-docs/context7.sh search|libs|context|upgrade <name>=<value>...\n"
     "  ~/.claude/skills/find-docs/exa.sh search|contents ... -o <scratchpad file>\n"
     "  ~/.claude/skills/find-docs/github.sh clone|api|search -o <scratchpad path> ...\n"
     "  rg <args> <scratchpad path>"
@@ -51,6 +54,31 @@ def in_temp(path):
 
 def program(token):
     return os.path.realpath(os.path.expanduser(token))
+
+
+def check_docs_search(args):
+    usage = "docs-search.sh takes <keywords> [-c <collection>]... [-n N] [--vec] -o <scratchpad file>"
+    out, query, i = None, None, 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-o", "-c", "-n"):
+            if i + 1 >= len(args):
+                return usage
+            if a == "-o":
+                out = args[i + 1]
+            elif a == "-n" and not args[i + 1].isdigit():
+                return usage
+            i += 2
+        elif a in ("--vec", "--json"):
+            i += 1
+        elif a.startswith("-") or query is not None:
+            return usage
+        else:
+            query = a
+            i += 1
+    if query and out and in_temp(out):
+        return None
+    return usage
 
 
 def check(command):
@@ -68,16 +96,18 @@ def check(command):
         return "no operators, pipes or redirects"
 
     prog, args = tokens[0], tokens[1:]
+    if program(prog) == DOCS_SEARCH:
+        return check_docs_search(args)
     if program(prog) == READ_PAGE:
         if len(args) == 3 and args[0] == "-o" and in_temp(args[1]) \
                 and args[2].startswith("https://"):
             return None
         return "read-page.sh takes -o <scratchpad file> <https-url>"
     if program(prog) == CONTEXT7:
-        if args and args[0] in ("search", "libs", "context") \
+        if args and args[0] in ("search", "libs", "context", "upgrade") \
                 and all("=" in a for a in args[1:]):
             return None
-        return "context7.sh takes search|libs|context and <name>=<value> arguments"
+        return "context7.sh takes search|libs|context|upgrade and <name>=<value> arguments"
     if program(prog) == EXA:
         out = [args[i + 1] for i, a in enumerate(args[:-1]) if a == "-o"]
         if args and args[0] in ("search", "contents") and len(out) == 1 and in_temp(out[0]):
