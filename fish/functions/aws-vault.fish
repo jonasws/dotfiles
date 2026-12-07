@@ -1,4 +1,8 @@
 function aws-vault --description 'aws-vault with AWS_MFA_SERIAL defaulted for interactive use'
+    # The role profiles in aws/config are credential_process profiles
+    # (bin/aws-role-credentials) with no role_arn, so aws-vault exec|login only
+    # works on capra-auth now; the serial default below matters for any profile
+    # that does carry a role_arn.
     # aws-vault >= v5 doesn't inherit mfa_serial from source_profile, and the
     # role profiles in aws/config deliberately omit it so `aws --profile X`
     # never prompts for MFA itself. Direct `aws-vault exec|login <role profile>`

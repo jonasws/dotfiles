@@ -691,12 +691,6 @@ type = "shell"
 command = "~/.config/tuios/scripts/toggle-popup.sh worktree-picker 90% 60% -- ~/.config/tuios/scripts/worktree-picker.sh"
 description = "Worktree picker for this repo"
 
-[[keybindings.command]]
-key = "prefix+p"
-type = "shell"
-command = "~/.config/tuios/scripts/toggle-popup.sh run-script-preview 90% 85% -- ~/.config/tuios/scripts/run-script-preview.sh"
-description = "Preview the AWS run_script awaiting permission"
-
 # A sandboxed agent cannot split its own pane; its draft-pane skill asks for
 # this key instead, and the pane opens as yours.
 [[keybindings.command]]

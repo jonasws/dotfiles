@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Local AWS Emulator in Docker, for testing AWS-backed viewers (the mise-watch
+# watchers, TML dashboards) against state an agent can create and change.
+#
+#   aws-emu start                  build the image if needed, start the container
+#   aws-emu env                    print the exports that point aws/SDKs at it
+#   aws-emu exec -- CMD...         run CMD against the emulator, no real credentials
+#   aws-emu seed SCENARIO          cfn | ecs | ecs-fail | pipeline | all
+#   aws-emu approve PIPELINE       approve a seeded pipeline's waiting approval
+#   aws-emu status | stop          stop drops every emulated resource
+#
+# State lives in memory. The credentials and CA the emulator generates are
+# copied out with docker cp: the Docker VM cannot mount every host path.
+set -euo pipefail
+
+PORT=${AWS_EMU_PORT:-9297}
+NAME=aws-emu-$PORT
+IMAGE=aws-emulator
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/aws-emu/$PORT
+STEP=${AWS_EMU_STEP:-15}
+# Pipelines are named as watch-pipelines expects them in the tree it runs from.
+PREFIX=${WATCH_PIPELINE_PREFIX:-emu}
+
+die() { echo "aws-emu: $*" >&2; exit 1; }
+running() { [[ $(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null) == true ]]; }
+
+env_lines() {
+  cat <<EOF
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE AWS_VAULT
+export AWS_EMU=$PORT
+export AWS_ENDPOINT_URL=https://127.0.0.1:$PORT
+export AWS_SHARED_CREDENTIALS_FILE=$STATE/emulator_credentials
+export AWS_CONFIG_FILE=$STATE/config
+export AWS_CA_BUNDLE=$STATE/ca.pem
+export AWS_EC2_METADATA_DISABLED=true
+export AWS_DISABLE_HOST_PREFIX_INJECTION=true
+export AWS_REGION=eu-west-1
+export AWS_DEFAULT_REGION=eu-west-1
+EOF
+}
+
+use_emu() {
+  running || die "not running; aws-emu start"
+  eval "$(env_lines)"
+}
+
+start() {
+  if running; then echo "aws-emu: already running on $PORT"; return; fi
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    local arch; arch=$(uname -m); [[ $arch == arm64 ]] && arch=aarch64
+    docker build --build-arg "ARCH=$arch" -t "$IMAGE" "$HERE"
+  fi
+  docker run -d --rm --name "$NAME" --memory=2g --memory-swap=2g \
+    -p "127.0.0.1:$PORT:$PORT" "$IMAGE" -p "$PORT" --telemetry off >/dev/null
+  mkdir -p "$STATE"
+  for _ in $(seq 60); do
+    if docker cp "$NAME:/home/emulator/.aws/emulator/$PORT/." "$STATE/" 2>/dev/null && [[ -s $STATE/ca.pem ]] &&
+      curl -sf --cacert "$STATE/ca.pem" "https://127.0.0.1:$PORT/__admin/health" >/dev/null; then
+      echo "aws-emu: up on https://127.0.0.1:$PORT ($(docker exec "$NAME" aws-emulator -v | head -1))"
+      return
+    fi
+    sleep 1
+  done
+  die "no health answer after 60 s; docker logs $NAME"
+}
+
+# A public subnet that can pull images. Without the internet gateway and the
+# route, Fargate tasks fail with CannotPullContainerError, as they do on AWS.
+network() {
+  local vpc subnet sg igw rt
+  vpc=$(aws ec2 describe-vpcs --filters Name=tag:Name,Values=emu --query 'Vpcs[0].VpcId' --output text)
+  if [[ $vpc == None ]]; then
+    vpc=$(aws ec2 create-vpc --cidr-block 10.0.0.0/16 --query Vpc.VpcId --output text \
+      --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=emu}]')
+    aws ec2 create-subnet --vpc-id "$vpc" --cidr-block 10.0.1.0/24 >/dev/null
+    aws ec2 create-security-group --group-name emu --description emu --vpc-id "$vpc" >/dev/null
+    igw=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId --output text)
+    aws ec2 attach-internet-gateway --internet-gateway-id "$igw" --vpc-id "$vpc"
+    rt=$(aws ec2 describe-route-tables --filters "Name=vpc-id,Values=$vpc" --query 'RouteTables[0].RouteTableId' --output text)
+    aws ec2 create-route --route-table-id "$rt" --destination-cidr-block 0.0.0.0/0 --gateway-id "$igw" >/dev/null
+  fi
+  subnet=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" --query 'Subnets[0].SubnetId' --output text)
+  sg=$(aws ec2 describe-security-groups --filters "Name=vpc-id,Values=$vpc" Name=group-name,Values=emu \
+    --query 'SecurityGroups[0].GroupId' --output text)
+  echo "awsvpcConfiguration={subnets=[$subnet],securityGroups=[$sg],assignPublicIp=ENABLED}"
+}
+
+taskdef() { # family image version
+  aws ecs register-task-definition --family "$1" --requires-compatibilities FARGATE --network-mode awsvpc \
+    --cpu 256 --memory 512 --query taskDefinition.taskDefinitionArn --output text \
+    --container-definitions "$(jq -nc --arg i "$2" --arg v "$3" \
+      '[{name: "web", image: $i, essential: true, environment: [{name: "V", value: $v}]}]')"
+}
+
+seed_cfn() {
+  local dir; dir=$(mktemp -d)
+  jq -n '{Resources: {Queue: {Type: "AWS::SQS::Queue", Properties: {QueueName: "emu-q"}},
+          Topic: {Type: "AWS::SNS::Topic", Properties: {TopicName: "emu-t"}},
+          Param: {Type: "AWS::SSM::Parameter", Properties: {Type: "String", Name: "/emu/p", Value: "v1"}}}}' > "$dir/ok.json"
+  jq '.Resources.Param.Properties.Value = "v2"
+      | .Resources.BadQueue = {Type: "AWS::SQS::Queue", Properties: {QueueName: "emu-bad", MessageRetentionPeriod: 10}}' \
+    "$dir/ok.json" > "$dir/bad.json"
+  if ! aws cloudformation describe-stacks --stack-name emu-demo >/dev/null 2>&1; then
+    aws cloudformation create-stack --stack-name emu-demo --template-body "file://$dir/ok.json" >/dev/null
+    aws cloudformation wait stack-create-complete --stack-name emu-demo
+  fi
+  echo "cfn: emu-demo is up; failing update (BadQueue) in $STEP s"
+  sleep "$STEP"
+  aws cloudformation update-stack --stack-name emu-demo --template-body "file://$dir/bad.json" >/dev/null
+  echo "cfn: update sent; expect UPDATE_ROLLBACK_COMPLETE with BadQueue as the root cause"
+}
+
+ecs_service() { # service
+  local net v1
+  net=$(network)
+  aws ecs create-cluster --cluster-name emu >/dev/null
+  if [[ $(aws ecs describe-services --cluster emu --services "$1" --query 'services[0].status' --output text) != ACTIVE ]]; then
+    v1=$(taskdef "$1" public.ecr.aws/nginx/nginx:1.27-alpine 1)
+    aws ecs create-service --cluster emu --service-name "$1" --task-definition "$v1" --desired-count 2 \
+      --launch-type FARGATE --network-configuration "$net" \
+      --deployment-configuration 'deploymentCircuitBreaker={enable=true,rollback=true}' >/dev/null
+    aws ecs wait services-stable --cluster emu --services "$1"
+  fi
+}
+
+seed_ecs() {
+  ecs_service emu-web
+  echo "ecs: emu-web is stable; rolling a new revision in $STEP s"
+  sleep "$STEP"
+  aws ecs update-service --cluster emu --service emu-web \
+    --task-definition "$(taskdef emu-web public.ecr.aws/nginx/nginx:1.27-alpine "$(date +%s)")" >/dev/null
+  echo "ecs: rollout started; expect SUCCESSFUL, with the old tasks draining"
+}
+
+seed_ecs_fail() {
+  ecs_service emu-web
+  aws ecs update-service --cluster emu --service emu-web \
+    --task-definition "$(taskdef emu-web public.ecr.aws/emu/does-not-exist:latest bad)" >/dev/null
+  echo "ecs: bad-image rollout started; expect the circuit breaker to trigger and roll back"
+}
+
+pipeline_json() { # name role
+  jq -n --arg n "$1" --arg r "$2" --arg p "$PREFIX" '{pipeline: {name: $n, roleArn: $r, pipelineType: "V2",
+    artifactStore: {type: "S3", location: "emu-artifacts"},
+    stages: [
+      {name: "Source", actions: [{name: "S3", actionTypeId: {category: "Source", owner: "AWS", provider: "S3", version: "1"},
+        configuration: {S3Bucket: "emu-source", S3ObjectKey: "src.zip", PollForSourceChanges: "false"},
+        outputArtifacts: [{name: "src"}]}]},
+      {name: "Build", actions: [{name: "Synth", actionTypeId: {category: "Build", owner: "AWS", provider: "CodeBuild", version: "1"},
+        configuration: {ProjectName: "emu-build"}, inputArtifacts: [{name: "src"}], outputArtifacts: [{name: "out"}]}]},
+      {name: ($p + "-Deploy"), actions: [
+        {name: "core.Deploy", runOrder: 1, actionTypeId: {category: "Build", owner: "AWS", provider: "CodeBuild", version: "1"},
+         configuration: {ProjectName: "emu-build"}, inputArtifacts: [{name: "out"}]},
+        {name: "Approve", runOrder: 2, actionTypeId: {category: "Approval", owner: "AWS", provider: "Manual", version: "1"}}]}]}}'
+}
+
+seed_pipeline() {
+  local dir role
+  dir=$(mktemp -d)
+  if ! aws s3api head-bucket --bucket emu-source >/dev/null 2>&1; then
+    aws s3 mb s3://emu-source >/dev/null
+    aws s3api put-bucket-versioning --bucket emu-source --versioning-configuration Status=Enabled
+    aws s3 mb s3://emu-artifacts >/dev/null
+  fi
+  printf 'placeholder\n' > "$dir/README"
+  (cd "$dir" && zip -q src.zip README)
+  aws s3 cp "$dir/src.zip" s3://emu-source/src.zip >/dev/null
+  role=$(aws iam get-role --role-name emu --query Role.Arn --output text 2>/dev/null) ||
+    role=$(aws iam create-role --role-name emu --query Role.Arn --output text --assume-role-policy-document \
+      '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":["codebuild.amazonaws.com","codepipeline.amazonaws.com"]},"Action":"sts:AssumeRole"}]}')
+  # The emulator does not find a buildspec.yml inside a CodePipeline source zip,
+  # so the build steps live on the project.
+  if ! aws codebuild batch-get-projects --names emu-build --query 'projects[0].name' --output text | grep -q emu-build; then
+    aws codebuild create-project --name emu-build --service-role "$role" --artifacts type=CODEPIPELINE \
+      --environment type=ARM_CONTAINER,image=aws/codebuild/amazonlinux-aarch64-standard:3.0,computeType=BUILD_GENERAL1_SMALL \
+      --source "$(printf 'type=CODEPIPELINE,buildspec=version: 0.2\nphases:\n  build:\n    commands:\n      - sleep 20\n')" >/dev/null
+  fi
+  for p in "$PREFIX-core-dev" "$PREFIX-apps-dev"; do
+    if aws codepipeline get-pipeline --name "$p" >/dev/null 2>&1; then
+      aws codepipeline start-pipeline-execution --name "$p" >/dev/null
+    else
+      pipeline_json "$p" "$role" > "$dir/$p.json"
+      aws codepipeline create-pipeline --cli-input-json "file://$dir/$p.json" >/dev/null
+    fi
+  done
+  echo "pipeline: $PREFIX-core-dev and $PREFIX-apps-dev are running; each waits at Deploy/Approve"
+  echo "  approve with: aws-emu approve $PREFIX-core-dev"
+}
+
+approve() { # pipeline
+  local token
+  token=$(aws codepipeline get-pipeline-state --name "$1" --output text \
+    --query "stageStates[?stageName=='$PREFIX-Deploy'].actionStates[] | [?actionName=='Approve'].latestExecution.token | [0]")
+  [[ $token != None ]] || die "$1 has no approval waiting"
+  aws codepipeline put-approval-result --pipeline-name "$1" --stage-name "$PREFIX-Deploy" --action-name Approve \
+    --token "$token" --result summary=ok,status=Approved >/dev/null
+  echo "approved $1"
+}
+
+case ${1:-} in
+  start) start ;;
+  stop) if running; then docker stop "$NAME" >/dev/null; fi; echo "aws-emu: stopped; the emulated resources are gone" ;;
+  status) if running; then echo "running on $PORT"; else echo "not running"; fi ;;
+  env) running || die "not running; aws-emu start"; env_lines ;;
+  exec) shift; [[ ${1:-} == -- ]] && shift; use_emu; exec "$@" ;;
+  seed)
+    use_emu
+    case ${2:-} in
+      cfn) seed_cfn ;;
+      ecs) seed_ecs ;;
+      ecs-fail) seed_ecs_fail ;;
+      pipeline) seed_pipeline ;;
+      all) seed_pipeline; seed_ecs; seed_cfn ;;
+      *) die "seed cfn|ecs|ecs-fail|pipeline|all" ;;
+    esac ;;
+  approve) use_emu; approve "${2:?pipeline name}" ;;
+  *) sed -n '4,10p' "$0" | cut -c3-; exit 2 ;;
+esac

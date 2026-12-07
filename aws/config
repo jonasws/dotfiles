@@ -1,441 +1,350 @@
 ; AWS config, linked to ~/.aws/config by `mise dot apply`.
 ;
-; Master IAM user creds live in macOS Keychain via aws-vault. Master
-; profile (`capra-auth`) exposes an MFA'd STS session via credential_process
-; so the SDK gets pre-authenticated temporary creds. Target profiles do
-; single-hop AssumeRole on top of that session, so the role trust policy's
+; Master IAM user creds live in 1Password (Employee vault), read by aws-vault's
+; op-desktop backend, which also keeps its MFA'd sessions there. Master profile (`capra-auth`) exposes an MFA'd STS session via
+; credential_process so the SDK gets pre-authenticated temporary creds. Target
+; profiles do a single-hop AssumeRole on top of that session through
+; bin/aws-role-credentials, so the role trust policy's
 ; `aws:MultiFactorAuthPresent=true` condition is satisfied without the SDK
-; having to prompt for MFA at AssumeRole time.
+; having to prompt for MFA at AssumeRole time. They use credential_process
+; instead of role_arn/source_profile because the AWS CLI caches a role session
+; from the latter as plaintext in ~/.aws/cli/cache; aws-role-credentials caches
+; it in the host-secrets keychain (~/Library/Keychains/host-secrets.keychain-db,
+; bin/host-secrets-keychain) instead. The agent sandbox cannot open that keychain
+; file (nono filesystem.deny), unlike the login keychain, nor reach 1Password's
+; SDK port (a mach-lookup deny in nono/profiles/liflig-base.json).
 ;
-; Role chaining (master-session -> target AssumeRole) still caps browser
-; console / assume-role sessions at 1h. That ceiling is AWS-enforced.
+; The target AssumeRole is one hop from an IAM user's MFA session, not role
+; chaining, so its session can last up to the role's MaxSessionDuration
+; (aws-role-credentials --duration). LifligDeveloper's is 1h, the default, so
+; the -developer sessions and the -readonly credentials scoped from them last
+; 1h until an admin raises it.
 ;
-; One-time seeding of master IAM user creds. Store them in the `login`
-; keychain (not aws-vault's default `aws-vault` keychain) so the same
-; keychain holds both the master creds and the cached MFA session, and
-; set AWS_VAULT_KEYCHAIN_NAME=login in every shell that resolves these
-; profiles (fish and nushell both export it):
-;   AWS_VAULT_KEYCHAIN_NAME=login aws-vault add capra-auth
-;   # paste AccessKeyId + SecretAccessKey from 1Password
+; One-time seeding of master IAM user creds, with 1Password → Settings →
+; Developer → "Integrate with the 1Password SDKs" on. fish and nushell export
+; AWS_VAULT_BACKEND and the AWS_VAULT_OP_* IDs below, so in either shell:
+;   aws-vault add capra-auth
 ;
-; Per-profile use (AWS_PROFILE-native, no `aws-vault exec` prefix needed):
+; Per-profile use (AWS_PROFILE-native; `aws-vault exec` no longer works on the
+; role profiles, which have no role_arn):
 ;   AWS_PROFILE=cnops-staging-developer aws s3 ls
-;
-; Optional env tunables (see aws-vault USAGE.md):
-;   AWS_SESSION_TOKEN_TTL=1h   # master MFA session cache
-;   AWS_ASSUME_ROLE_TTL=1h     # target AssumeRole cache
 
 [profile capra-auth]
 region=eu-west-1
 output=json
 mfa_serial=arn:aws:iam::259731000386:mfa/jstr
 ; MFA'd STS session credentials. Without --no-session, aws-vault calls
-; GetSessionToken (MFA-gated) and caches the result in Keychain so only
-; one MFA prompt is needed per duration_seconds (12h below).
+; GetSessionToken (MFA-gated) and caches the result in its backend so only
+; one MFA prompt is needed per session. --duration=24h sets its length for
+; every caller; aws-vault would otherwise default to 1h, and duration_seconds
+; only applies to AssumeRole sessions.
 ; The OTP comes from the 1Password item "AWS - Capra Auth" (by ID, which
 ; survives a rename), approved with Touch ID in the 1Password app. That works
 ; for callers without a terminal (MCP servers, fnox, Claude Code's Bash tool).
 ; If op fails, the macOS dialog (--prompt=osascript) is the fallback. The first
 ; caller that needs a new session triggers it; --parallel-safe makes concurrent
-; callers wait for that session instead of each asking. --keychain is spelled
-; out because these callers may not inherit AWS_VAULT_KEYCHAIN_NAME.
+; callers wait for that session instead of each asking. The backend flags are
+; spelled out because these callers may not inherit the AWS_VAULT_* variables.
+; 1Password approves each aws-vault process separately, and aws-vault reads the
+; backend on every run, so bin/aws-cached-credentials keeps the session in the
+; host-secrets keychain and runs aws-vault only when it is about to expire.
 mfa_process=op item get oztoffvitqmpnfiwgue677fw5m --otp
-duration_seconds=43200
-credential_process=aws-vault --prompt=osascript --parallel-safe --keychain=login export --format=json capra-auth
+credential_process=aws-cached-credentials --name capra-auth -- aws-vault --backend=op-desktop --op-desktop-account-id=RBL3T522ZJH47BTH74GEGJ6EHY --op-vault-id=l5sgbtzajqpankpzkes6oybzeu --prompt=osascript --parallel-safe export --duration=24h --format=json capra-auth
 
 [profile cn-cx-build-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::342593763647:role/LifligAdministrator
-role_session_name=jstr-cn-cx-build-admin
+credential_process=aws-role-credentials --role-arn arn:aws:iam::342593763647:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-cx-build-admin
 color=blue
 
 [profile cn-cx-build-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::342593763647:role/LifligDeveloper
-role_session_name=jstr-cn-cx-build-developer
+credential_process=aws-role-credentials --role-arn arn:aws:iam::342593763647:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-cx-build-developer
 color=blue
 
 [profile cn-cx-dev-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::254670366720:role/LifligAdministrator
-role_session_name=jstr-cn-cx-dev-admin
-color=pink
+credential_process=aws-role-credentials --role-arn arn:aws:iam::254670366720:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-cx-dev-admin
+color=green
 
 [profile cn-cx-dev-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::254670366720:role/LifligDeveloper
-role_session_name=jstr-cn-cx-dev-developer
-color=pink
+credential_process=aws-role-credentials --role-arn arn:aws:iam::254670366720:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-cx-dev-developer
+color=green
 
 [profile cn-cx-staging-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::537452063632:role/LifligAdministrator
-role_session_name=jstr-cn-cx-staging-admin
-color=green
+credential_process=aws-role-credentials --role-arn arn:aws:iam::537452063632:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-cx-staging-admin
+color=yellow
 
 [profile cn-cx-staging-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::537452063632:role/LifligDeveloper
-role_session_name=jstr-cn-cx-staging-developer
-color=green
+credential_process=aws-role-credentials --role-arn arn:aws:iam::537452063632:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-cx-staging-developer
+color=yellow
 
 [profile cn-cx-prod-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::631292869571:role/LifligAdministrator
-role_session_name=jstr-cn-cx-prod-admin
+credential_process=aws-role-credentials --role-arn arn:aws:iam::631292869571:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-cx-prod-admin
 color=red
 
 [profile cn-cx-prod-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::631292869571:role/LifligDeveloper
-role_session_name=jstr-cn-cx-prod-developer
+credential_process=aws-role-credentials --role-arn arn:aws:iam::631292869571:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-cx-prod-developer
 color=red
 
 [profile cn-terminal-build-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::706362170376:role/LifligAdministrator
-role_session_name=jstr-cn-terminal-build-admin
+credential_process=aws-role-credentials --role-arn arn:aws:iam::706362170376:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-terminal-build-admin
 color=blue
 
 [profile cn-terminal-build-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::706362170376:role/LifligDeveloper
-role_session_name=jstr-cn-terminal-build-developer
+credential_process=aws-role-credentials --role-arn arn:aws:iam::706362170376:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-terminal-build-developer
 color=blue
 
 [profile cn-terminal-dev-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::048495016612:role/LifligAdministrator
-role_session_name=jstr-cn-terminal-dev-admin
-color=pink
+credential_process=aws-role-credentials --role-arn arn:aws:iam::048495016612:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-terminal-dev-admin
+color=green
 
 [profile cn-terminal-dev-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::048495016612:role/LifligDeveloper
-role_session_name=jstr-cn-terminal-dev-developer
-color=pink
+credential_process=aws-role-credentials --role-arn arn:aws:iam::048495016612:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-terminal-dev-developer
+color=green
 
 [profile cn-terminal-staging-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::416963226792:role/LifligAdministrator
-role_session_name=jstr-cn-terminal-staging-admin
-color=green
+credential_process=aws-role-credentials --role-arn arn:aws:iam::416963226792:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-terminal-staging-admin
+color=yellow
 
 [profile cn-terminal-staging-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::416963226792:role/LifligDeveloper
-role_session_name=jstr-cn-terminal-staging-developer
-color=green
+credential_process=aws-role-credentials --role-arn arn:aws:iam::416963226792:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-terminal-staging-developer
+color=yellow
 
 [profile cn-terminal-prod-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::075006647135:role/LifligAdministrator
-role_session_name=jstr-cn-terminal-prod-admin
+credential_process=aws-role-credentials --role-arn arn:aws:iam::075006647135:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cn-terminal-prod-admin
 color=red
 
 [profile cn-terminal-prod-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::075006647135:role/LifligDeveloper
-role_session_name=jstr-cn-terminal-prod-developer
+credential_process=aws-role-credentials --role-arn arn:aws:iam::075006647135:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cn-terminal-prod-developer
 color=red
 
 [profile cnops-build-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::590183946679:role/LifligAdministrator
-role_session_name=jstr-cnops-build-admin
+credential_process=aws-role-credentials --role-arn arn:aws:iam::590183946679:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cnops-build-admin
 color=blue
 
 [profile cnops-build-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::590183946679:role/LifligDeveloper
-role_session_name=jstr-cnops-build-developer
+credential_process=aws-role-credentials --role-arn arn:aws:iam::590183946679:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cnops-build-developer
 color=blue
 
 [profile cnops-dev-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::905418089268:role/LifligAdministrator
-role_session_name=jstr-cnops-dev-admin
-color=pink
+credential_process=aws-role-credentials --role-arn arn:aws:iam::905418089268:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cnops-dev-admin
+color=green
 
 [profile cnops-dev-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::905418089268:role/LifligDeveloper
-role_session_name=jstr-cnops-dev-developer
-color=pink
+credential_process=aws-role-credentials --role-arn arn:aws:iam::905418089268:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cnops-dev-developer
+color=green
 
 [profile cnops-staging-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::851725591219:role/LifligAdministrator
-role_session_name=jstr-cnops-staging-admin
-color=green
+credential_process=aws-role-credentials --role-arn arn:aws:iam::851725591219:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cnops-staging-admin
+color=yellow
 
 [profile cnops-staging-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::851725591219:role/LifligDeveloper
-role_session_name=jstr-cnops-staging-developer
-color=green
+credential_process=aws-role-credentials --role-arn arn:aws:iam::851725591219:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cnops-staging-developer
+color=yellow
 
 [profile cnops-prod-admin]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::590183747434:role/LifligAdministrator
-role_session_name=jstr-cnops-prod-admin
+credential_process=aws-role-credentials --role-arn arn:aws:iam::590183747434:role/LifligAdministrator --source-profile capra-auth --session-name jstr-cnops-prod-admin
 color=red
 
 [profile cnops-prod-developer]
 region=eu-west-1
-source_profile=capra-auth
-role_arn=arn:aws:iam::590183747434:role/LifligDeveloper
-role_session_name=jstr-cnops-prod-developer
+credential_process=aws-role-credentials --role-arn arn:aws:iam::590183747434:role/LifligDeveloper --source-profile capra-auth --session-name jstr-cnops-prod-developer
 color=red
 
-; Scoped-down profiles for AI agents and the AWS MCP Server. Each one takes the
-; same AssumeRole of LifligDeveloper from capra-auth as the -developer profile,
-; with an STS session policy added (bin/aws-scoped-credentials). CloudTrail
-; shows the session as jstr-<account>-developer-<description>.
+; Scoped-down profiles for AI agents and the AWS MCP Server. Each one narrows
+; the -developer profile's session with STS GetScopedCredentials
+; (bin/aws-scoped-credentials), which LifligDeveloper allows. The identity stays
+; jstr-<account>-developer; the GetScopedCredentials event in CloudTrail carries
+; the description and the access key ID that the scoped calls use.
 ; The policies are in aws/policies (~/.aws/policies):
 ;   -readonly  control-plane metadata only: no writes, no log events, objects,
 ;              items, parameter or secret values, Lambda or ECS environments
-; The scoped credentials last the role's default session (1h). The script caches
-; them in the login keychain and reuses them until 5 minutes before expiry.
+; The scoped credentials expire with the -developer session. The script caches
+; them in the host-secrets keychain and reuses them until 5 minutes before expiry.
 
 [profile cn-cx-build-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-cx-build-developer --policy readonly --description aws-mcp-readonly
+credential_process=aws-scoped-credentials --profile cn-cx-build-developer --policy readonly --description agent-readonly
 color=blue
 
 [profile cn-cx-dev-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-cx-dev-developer --policy readonly --description aws-mcp-readonly
-color=pink
+credential_process=aws-scoped-credentials --profile cn-cx-dev-developer --policy readonly --description agent-readonly
+color=green
 
 [profile cn-cx-staging-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-cx-staging-developer --policy readonly --description aws-mcp-readonly
-color=green
+credential_process=aws-scoped-credentials --profile cn-cx-staging-developer --policy readonly --description agent-readonly
+color=yellow
 
 [profile cn-cx-prod-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-cx-prod-developer --policy readonly --description aws-mcp-readonly
+credential_process=aws-scoped-credentials --profile cn-cx-prod-developer --policy readonly --description agent-readonly
 color=red
 
 [profile cn-terminal-build-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-terminal-build-developer --policy readonly --description aws-mcp-readonly
+credential_process=aws-scoped-credentials --profile cn-terminal-build-developer --policy readonly --description agent-readonly
 color=blue
 
 [profile cn-terminal-dev-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-terminal-dev-developer --policy readonly --description aws-mcp-readonly
-color=pink
+credential_process=aws-scoped-credentials --profile cn-terminal-dev-developer --policy readonly --description agent-readonly
+color=green
 
 [profile cn-terminal-staging-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-terminal-staging-developer --policy readonly --description aws-mcp-readonly
-color=green
+credential_process=aws-scoped-credentials --profile cn-terminal-staging-developer --policy readonly --description agent-readonly
+color=yellow
 
 [profile cn-terminal-prod-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cn-terminal-prod-developer --policy readonly --description aws-mcp-readonly
+credential_process=aws-scoped-credentials --profile cn-terminal-prod-developer --policy readonly --description agent-readonly
 color=red
 
 [profile cnops-build-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cnops-build-developer --policy readonly --description aws-mcp-readonly
+credential_process=aws-scoped-credentials --profile cnops-build-developer --policy readonly --description agent-readonly
 color=blue
 
 [profile cnops-dev-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cnops-dev-developer --policy readonly --description aws-mcp-readonly
-color=pink
+credential_process=aws-scoped-credentials --profile cnops-dev-developer --policy readonly --description agent-readonly
+color=green
 
 [profile cnops-staging-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cnops-staging-developer --policy readonly --description aws-mcp-readonly
-color=green
+credential_process=aws-scoped-credentials --profile cnops-staging-developer --policy readonly --description agent-readonly
+color=yellow
 
 [profile cnops-prod-readonly]
 region=eu-west-1
-credential_process=aws-scoped-credentials --profile cnops-prod-developer --policy readonly --description aws-mcp-readonly
+credential_process=aws-scoped-credentials --profile cnops-prod-developer --policy readonly --description agent-readonly
 color=red
 
 # [profile europris-dtp-build-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::711253859743:role/LifligAdministrator
-# role_session_name=jstr-europris-dtp-build-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::711253859743:role/LifligAdministrator --source-profile capra-auth --session-name jstr-europris-dtp-build-admin
 #
 # [profile europris-dtp-build-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::711253859743:role/LifligDeveloper
-# role_session_name=jstr-europris-dtp-build-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::711253859743:role/LifligDeveloper --source-profile capra-auth --session-name jstr-europris-dtp-build-developer
 #
 # [profile europris-dtp-dev-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::849138267389:role/LifligAdministrator
-# role_session_name=jstr-europris-dtp-dev-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::849138267389:role/LifligAdministrator --source-profile capra-auth --session-name jstr-europris-dtp-dev-admin
 #
 # [profile europris-dtp-dev-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::849138267389:role/LifligDeveloper
-# role_session_name=jstr-europris-dtp-dev-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::849138267389:role/LifligDeveloper --source-profile capra-auth --session-name jstr-europris-dtp-dev-developer
 #
 # [profile europris-dtp-staging-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::464824668216:role/LifligAdministrator
-# role_session_name=jstr-europris-dtp-staging-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::464824668216:role/LifligAdministrator --source-profile capra-auth --session-name jstr-europris-dtp-staging-admin
 #
 # [profile europris-dtp-staging-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::464824668216:role/LifligDeveloper
-# role_session_name=jstr-europris-dtp-staging-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::464824668216:role/LifligDeveloper --source-profile capra-auth --session-name jstr-europris-dtp-staging-developer
 #
 # [profile europris-dtp-prod-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::545317836607:role/LifligAdministrator
-# role_session_name=jstr-europris-dtp-prod-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::545317836607:role/LifligAdministrator --source-profile capra-auth --session-name jstr-europris-dtp-prod-admin
 #
 # [profile europris-dtp-prod-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::545317836607:role/LifligDeveloper
-# role_session_name=jstr-europris-dtp-prod-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::545317836607:role/LifligDeveloper --source-profile capra-auth --session-name jstr-europris-dtp-prod-developer
 #
 # [profile liflig-experiments-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::451781358047:role/LifligAdministrator
-# role_session_name=jstr-liflig-experiments-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::451781358047:role/LifligAdministrator --source-profile capra-auth --session-name jstr-liflig-experiments-admin
 #
 # [profile liflig-experiments-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::451781358047:role/LifligDeveloper
-# role_session_name=jstr-liflig-experiments-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::451781358047:role/LifligDeveloper --source-profile capra-auth --session-name jstr-liflig-experiments-developer
 #
 # [profile nmd-build-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::326530923657:role/LifligAdministrator
-# role_session_name=jstr-nmd-build-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::326530923657:role/LifligAdministrator --source-profile capra-auth --session-name jstr-nmd-build-admin
 #
 # [profile nmd-build-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::326530923657:role/LifligDeveloper
-# role_session_name=jstr-nmd-build-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::326530923657:role/LifligDeveloper --source-profile capra-auth --session-name jstr-nmd-build-developer
 #
 # [profile nmd-dev-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::801317401810:role/LifligAdministrator
-# role_session_name=jstr-nmd-dev-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::801317401810:role/LifligAdministrator --source-profile capra-auth --session-name jstr-nmd-dev-admin
 #
 # [profile nmd-dev-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::801317401810:role/LifligDeveloper
-# role_session_name=jstr-nmd-dev-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::801317401810:role/LifligDeveloper --source-profile capra-auth --session-name jstr-nmd-dev-developer
 #
 # [profile nmd-staging-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::791574254195:role/LifligAdministrator
-# role_session_name=jstr-nmd-staging-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::791574254195:role/LifligAdministrator --source-profile capra-auth --session-name jstr-nmd-staging-admin
 #
 # [profile nmd-staging-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::791574254195:role/LifligDeveloper
-# role_session_name=jstr-nmd-staging-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::791574254195:role/LifligDeveloper --source-profile capra-auth --session-name jstr-nmd-staging-developer
 #
 # [profile nmd-prod-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::408113598035:role/LifligAdministrator
-# role_session_name=jstr-nmd-prod-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::408113598035:role/LifligAdministrator --source-profile capra-auth --session-name jstr-nmd-prod-admin
 #
 # [profile nmd-prod-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::408113598035:role/LifligDeveloper
-# role_session_name=jstr-nmd-prod-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::408113598035:role/LifligDeveloper --source-profile capra-auth --session-name jstr-nmd-prod-developer
 #
 # [profile tr-build-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::651742473221:role/LifligAdministrator
-# role_session_name=jstr-tr-build-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::651742473221:role/LifligAdministrator --source-profile capra-auth --session-name jstr-tr-build-admin
 #
 # [profile tr-build-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::651742473221:role/LifligDeveloper
-# role_session_name=jstr-tr-build-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::651742473221:role/LifligDeveloper --source-profile capra-auth --session-name jstr-tr-build-developer
 #
 # [profile tr-dev-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::550611142777:role/LifligAdministrator
-# role_session_name=jstr-tr-dev-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::550611142777:role/LifligAdministrator --source-profile capra-auth --session-name jstr-tr-dev-admin
 #
 # [profile tr-dev-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::550611142777:role/LifligDeveloper
-# role_session_name=jstr-tr-dev-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::550611142777:role/LifligDeveloper --source-profile capra-auth --session-name jstr-tr-dev-developer
 #
 # [profile tr-staging-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::370510140212:role/LifligAdministrator
-# role_session_name=jstr-tr-staging-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::370510140212:role/LifligAdministrator --source-profile capra-auth --session-name jstr-tr-staging-admin
 #
 # [profile tr-staging-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::370510140212:role/LifligDeveloper
-# role_session_name=jstr-tr-staging-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::370510140212:role/LifligDeveloper --source-profile capra-auth --session-name jstr-tr-staging-developer
 #
 # [profile tr-prod-admin]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::736750748214:role/LifligAdministrator
-# role_session_name=jstr-tr-prod-admin
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::736750748214:role/LifligAdministrator --source-profile capra-auth --session-name jstr-tr-prod-admin
 #
 # [profile tr-prod-developer]
 # region=eu-west-1
-# source_profile=capra-auth
-# role_arn=arn:aws:iam::736750748214:role/LifligDeveloper
-# role_session_name=jstr-tr-prod-developer
+# credential_process=aws-role-credentials --role-arn arn:aws:iam::736750748214:role/LifligDeveloper --source-profile capra-auth --session-name jstr-tr-prod-developer
 [sso-session vy-bastion]
 sso_start_url = https://vygruppen.awsapps.com/start/#/
 sso_region = eu-west-1

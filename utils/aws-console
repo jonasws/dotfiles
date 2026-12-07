@@ -14,7 +14,7 @@
 #
 # How it fits together:
 #   1. `aws configure export-credentials` resolves the profile through the
-#      normal CLI chain (source_profile -> capra-auth's credential_process), so
+#      normal CLI chain (aws-role-credentials -> capra-auth's credential_process), so
 #      the MFA'd session is reused and no `aws-vault exec` is involved.
 #   2. `granted console --url --firefox` turns those credentials into a
 #      federated sign-in URL wrapped in an ext+granted-containers: URL.

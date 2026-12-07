@@ -25,15 +25,19 @@ starship init nu | save -f ~/.cache/starship/init.nu
 zoxide init nushell | save -f ~/.zoxide.nu
 
 
-# aws-vault stores the capra-auth master creds and the MFA'd STS session
-# cache in the macOS `login` keychain, not the default `aws-vault` one.
-# AWS profiles resolve via `credential_process = aws-vault export ...`, so
-# every SDK call needs this set to hit the keychain that holds the cached
-# session — otherwise aws-vault looks in a non-existent `aws-vault`
-# keychain, finds no session, and re-prompts for MFA. fish exports the same
-# value, but set it here too so nushell run as a non-fish-child still works.
-$env.AWS_VAULT_KEYCHAIN_NAME = 'login'
-$env.AWS_SESSION_TOKEN_TTL = '12h'
+# aws-vault keeps capra-auth's keys and sessions in 1Password (Employee vault).
+# aws/config spells these out for credential_process; they are for running
+# aws-vault yourself. fish exports the same values, but set them here too so
+# nushell run as a non-fish-child still works.
+$env.AWS_VAULT_BACKEND = 'op-desktop'
+$env.AWS_VAULT_OP_DESKTOP_ACCOUNT_ID = 'RBL3T522ZJH47BTH74GEGJ6EHY'
+$env.AWS_VAULT_OP_VAULT_ID = 'l5sgbtzajqpankpzkes6oybzeu'
+
+# Opt out of CLI telemetry that honours the convention (twg posts to
+# as.atlassian.com unless it is set).
+$env.DO_NOT_TRACK = '1'
+# The CDK CLI ignores DO_NOT_TRACK, and inside nono its telemetry call hangs on exit.
+$env.CDK_DISABLE_CLI_TELEMETRY = 'true'
 $env.AWS_VAULT_PARALLEL_SAFE = 'true'
 
 $env.CARAPACE_BRIDGES = 'zsh,fish,bash,inshellisense' # optional

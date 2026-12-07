@@ -341,8 +341,13 @@ mv "$work/truststore.p12" "$HOME/.local/share/nono-agent/java-truststore.p12"
 echo "truststore: $HOME/.local/share/nono-agent/java-truststore.p12"
 """
 
+[tasks."audit:nono-aws"]
+description = "Report the AWS calls agents made through nono against their scope-down policy"
+usage = '''arg "[days]" default="30" help="Days of nono audit logs to read"'''
+run = 'nono/tools/aws-usage.sh "$usage_days"'
+
 [tasks."sync:nono-approvals"]
-description = "(Re)load the LaunchAgent that answers nono's approval requests in tuios"
+description = "(Re)load the LaunchAgent that asks nono's approval requests in tuios and Rex"
 run = """
 set -euo pipefail
 plist="$HOME/Library/LaunchAgents/com.jonasws.nono-approvals.plist"
@@ -752,4 +757,7 @@ mode = "symlink"
 [dotfiles]
 "~/.local/bin/resign-commits" = { source = "bin/resign-commits", mode = "symlink" }
 "~/.local/bin/aws-scoped-credentials" = { source = "bin/aws-scoped-credentials", mode = "symlink" }
+"~/.local/bin/aws-role-credentials" = { source = "bin/aws-role-credentials", mode = "symlink" }
+"~/.local/bin/aws-cached-credentials" = { source = "bin/aws-cached-credentials", mode = "symlink" }
+"~/.local/bin/host-secrets-keychain" = { source = "bin/host-secrets-keychain", mode = "symlink" }
 "~/.config/herdr-automatic-rename" = { source = "herdr/automatic-rename", mode = "symlink" }

@@ -58,6 +58,15 @@ set -x MANROFFOPT -c
 
 # Global variables
 
-set -x AWS_VAULT_KEYCHAIN_NAME login
+# aws-vault keeps capra-auth's keys and sessions in 1Password (Employee vault).
+set -x AWS_VAULT_BACKEND op-desktop
+set -x AWS_VAULT_OP_DESKTOP_ACCOUNT_ID RBL3T522ZJH47BTH74GEGJ6EHY
+set -x AWS_VAULT_OP_VAULT_ID l5sgbtzajqpankpzkes6oybzeu
+
+# Opt out of CLI telemetry that honours the convention (twg posts to
+# as.atlassian.com unless it is set).
+set -x DO_NOT_TRACK 1
+# The CDK CLI ignores DO_NOT_TRACK, and inside nono its telemetry call hangs on exit.
+set -x CDK_DISABLE_CLI_TELEMETRY true
 # Every concurrent aws-vault must take the locks, including the ones you run yourself.
 set -x AWS_VAULT_PARALLEL_SAFE true

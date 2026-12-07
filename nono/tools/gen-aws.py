@@ -16,7 +16,7 @@ Writes two committed files and one local one:
   launch-agent's SessionStart hook hands it to sandboxed Claude sessions, which
   can read that folder (liflig-base.json).
 
-Agents get read-only AWS: the host profiles are scoped by an IAM session policy,
+Agents get read-only AWS: the host profiles are scoped by an STS scope-down policy,
 and nono refuses any operation that is not a read before it is signed. Writes
 are left to you, outside the sandbox.
 
@@ -24,6 +24,7 @@ Run after changing aws/config:  python3 -I nono/tools/gen-aws.py
 """
 
 import configparser
+import fnmatch
 import hashlib
 import json
 import pathlib
@@ -42,13 +43,33 @@ READ_OPERATIONS = ["Describe*", "List*", "Get*", "BatchGet*", "Search*", "Lookup
 # Services whose operation nono reads from the request (JSON, Query, RPCv2).
 OPERATION_SERVICES = [
     "acm", "api.ecr", "application-autoscaling", "autoscaling", "cloudformation",
-    "codebuild", "codepipeline", "cognito-idp", "dynamodb", "ec2", "ecs",
+    "cloudtrail", "codebuild", "codepipeline", "cognito-idp", "dynamodb", "ec2", "ecs",
     "elasticloadbalancing", "events", "kms", "logs", "monitoring", "rds",
     "scheduler", "secretsmanager", "sns", "sqs", "ssm", "states", "tagging",
     "wafv2",
 ]
 # REST services: no operation name to read, so only GET and HEAD pass.
 REST_SERVICES = ["apigateway", "lambda", "s3"]
+# REST services that read over POST: GET and HEAD pass, and POST only to the
+# paths of their Get/List/BatchGet operations (from botocore's service model).
+# X-Ray's GetSamplingTargets is left out: SDKs report sampling statistics with it.
+POST_READ_SERVICES = {
+    "xray": [
+        "/Traces", "/EncryptionConfig", "/GetGroup", "/Groups", "/GetIndexingRules",
+        "/Insight", "/InsightEvents", "/InsightImpactGraph", "/InsightSummaries",
+        "/GetRetrievedTracesGraph", "/GetSamplingRules", "/SamplingStatisticSummaries",
+        "/ServiceGraph", "/TimeSeriesServiceStatistics", "/TraceGraph",
+        "/GetTraceSegmentDestination", "/TraceSummaries", "/ListResourcePolicies",
+        "/ListRetrievedTraces", "/ListTagsForResource",
+    ],
+    "application-signals": [
+        "/budget-report", "/get-instrumentation-configuration",
+        "/get-instrumentation-configuration-status", "/service", "/auditFindings",
+        "/events", "/grouping-attribute-definitions",
+        "/list-instrumentation-configurations", "/service-dependencies",
+        "/service-dependents", "/slos", "/service-operations", "/service/states",
+    ],
+}
 # Global endpoints, signed in us-east-1.
 GLOBAL_QUERY_SERVICES = {"iam": "iam.amazonaws.com"}
 GLOBAL_REST_SERVICES = {"route53": "route53.amazonaws.com", "cloudfront": "cloudfront.amazonaws.com"}
@@ -58,10 +79,13 @@ GLOBAL_REST_SERVICES = {"route53": "route53.amazonaws.com", "cloudfront": "cloud
 SIGNING_NAMES = {"api.ecr": "ecr"}
 
 
-# What each Deny pattern in the agents' policy withholds, in words an agent can
-# act on. A Deny pattern missing here stops the run, so the agent context can
+# Content the agents' policy withholds, in words an agent can act on. Each entry
+# is either a Deny pattern in the policy or an action no Allow pattern grants;
+# the policy carries only the Deny patterns it needs, to stay under STS's
+# 2,048-character limit. The run stops when a Deny pattern is missing here or an
+# entry that is not denied matches an Allow pattern, so the agent context can
 # never describe an older policy.
-DENY_MEANING = {
+WITHHELD = {
     "dynamodb:*Item*": "DynamoDB items",
     "dynamodb:Query": "DynamoDB items",
     "dynamodb:Scan": "DynamoDB items",
@@ -85,11 +109,14 @@ DENY_MEANING = {
     "sqs:ReceiveMessage": "SQS messages",
     "ssm:GetParameter*": "SSM parameter values and Run Command output",
     "ssm:GetCommandInvocation": "SSM parameter values and Run Command output",
+    "cloudformation:GetResource": "Cloud Control reads, which call the target service on your behalf",
+    "cloudformation:ListResources": "Cloud Control reads, which call the target service on your behalf",
 }
 
 # IAM service prefixes whose endpoint prefix differs.
 IAM_PREFIXES = {"monitoring": "cloudwatch", "api.ecr": "ecr", "tagging": "tag"}
 REST_IAM_PREFIXES = set(REST_SERVICES) | set(GLOBAL_REST_SERVICES)
+POST_READ_OPERATIONS = ("Get", "List", "BatchGet")
 
 
 def nono_forwards(action):
@@ -99,6 +126,8 @@ def nono_forwards(action):
         return operation == "GetCallerIdentity"
     if service in REST_IAM_PREFIXES:
         return True
+    if service in POST_READ_SERVICES:
+        return operation.startswith(POST_READ_OPERATIONS) and operation != "GetSamplingTargets"
     routed = {IAM_PREFIXES.get(s, s) for s in OPERATION_SERVICES} | set(GLOBAL_QUERY_SERVICES)
     return service in routed and any(operation.startswith(p.rstrip("*")) for p in READ_OPERATIONS)
 
@@ -150,16 +179,29 @@ def profile_summary(profiles, parents):
             "ending in `-developer`.")
 
 
+def could_overlap(a, b):
+    """Whether two IAM action patterns can name the same action."""
+    (sa, oa), (sb, ob) = a.split(":", 1), b.split(":", 1)
+    if sa.lower() != sb.lower():
+        return False
+    return (fnmatch.fnmatchcase(oa.replace("*", "X"), ob)
+            or fnmatch.fnmatchcase(ob.replace("*", "X"), oa))
+
+
 def agent_context(profiles, parents, policy_name, policy):
     statements = policy["Statement"]
     allowed = [a for s in statements if s["Effect"] == "Allow" for a in s["Action"]]
     denied = [a for s in statements if s["Effect"] == "Deny" for a in s["Action"]]
-    missing = [a for a in denied if a not in DENY_MEANING]
+    name = pathlib.Path(__file__).name
+    missing = [a for a in denied if a not in WITHHELD]
     if missing:
-        raise SystemExit(f"add DENY_MEANING entries in {pathlib.Path(__file__).name} for: {', '.join(missing)}")
+        raise SystemExit(f"add WITHHELD entries in {name} for: {', '.join(missing)}")
+    granted = [a for a in WITHHELD if a not in denied and any(could_overlap(a, p) for p in allowed)]
+    if granted:
+        raise SystemExit(f"the policy's Allow patterns grant WITHHELD entries in {name}; deny them: {', '.join(granted)}")
     withheld = {}
-    for action in denied:
-        withheld.setdefault(DENY_MEANING[action], []).append(action)
+    for action in WITHHELD:
+        withheld.setdefault(WITHHELD[action], []).append(action)
     cli_refused = [a for a in allowed if not nono_forwards(a)]
     example = "cnops-dev-readonly" if "cnops-dev-readonly" in profiles else sorted(profiles)[0]
 
@@ -169,7 +211,7 @@ def agent_context(profiles, parents, policy_name, policy):
         f"(Generated by nono/tools/gen-aws.py from aws/config and aws/policies/{policy_name}.json.)",
         "",
         "Read-only control-plane metadata: which resources exist, their configuration, status,",
-        "tags and metrics. Content stored in or passing through them (see Denied) and every",
+        "tags and metrics. Content stored in or passing through them (see Withheld) and every",
         "write are out of reach.",
         "",
         profile_summary(profiles, parents)
@@ -177,26 +219,38 @@ def agent_context(profiles, parents, policy_name, policy):
         " folder (~/CNOPS cnops, ~/CX cn-cx, ~/CN-TERMINAL cn-terminal); with no environment in"
         " the prompt, use dev and say so.",
         "",
-        "Allowed by the IAM session policy, all else denied: " + grouped(allowed) + ".",
+        "Allowed by the IAM scope-down policy, all else denied: " + grouped(allowed) + ".",
         "",
-        "Denied even where an allow pattern matches:",
+        "Withheld, by an explicit Deny or because no allow pattern covers them:",
     ]
     lines += [f"- {meaning}: {grouped(actions)}" for meaning, actions in withheld.items()]
     proxy = (
         "The CLI and SDKs also pass nono's proxy, which forwards only operations named "
         + "/".join(p.rstrip("*") for p in READ_OPERATIONS) + "*, GET/HEAD for "
-        + ", ".join(sorted(REST_IAM_PREFIXES)) + ", and sts GetCallerIdentity; anything else gets HTTP 403."
+        + ", ".join(sorted(REST_IAM_PREFIXES)) + ", GET/HEAD and POST to the read operations' paths for "
+        + ", ".join(sorted(POST_READ_SERVICES)) + ", and sts GetCallerIdentity; anything else gets HTTP 403."
     )
     if cli_refused:
         proxy += " Allowed by the policy but refused there: " + ", ".join(cli_refused) + "."
-    proxy += " The AWS MCP server's run_script checks only the policy."
     lines += [
         "",
         proxy,
         "",
+        "More than a few calls, or a sweep to filter before answering: write a boto3 script to"
+        " your scratchpad and run it with `uv run --with boto3 python <path>`, using"
+        " `boto3.Session(profile_name=...)` and paginators. It passes the same proxy, so every"
+        " call is checked and audited one operation at a time.",
+        "",
         "Need content? Don't try a denied call (AccessDenied, a wasted round trip). Answer from"
         " metadata, then give the user the command to run in another pane outside the sandbox,"
         f" for example `aws logs tail <log-group> --since 1h --profile {parents[example]}`.",
+        "",
+        "`sts get-caller-identity` on a `-readonly` profile answers with the parent role"
+        f" (`assumed-role/...`, the session of `{parents[example]}`): scoped credentials keep their"
+        " parent's identity, so that ARN says nothing about whether the scope applies. If a"
+        " withheld read seems to have worked, check that your own call produced the result,"
+        " then make one denied call and quote its error: `AccessDenied` naming the session"
+        " policy is IAM refusing it, a bare HTTP 403 is nono's proxy.",
         "",
     ]
     return "\n".join(lines)
@@ -211,8 +265,10 @@ def operation_policy(operations):
     return {"default": {"decision": "deny"}, "allow": rules}
 
 
-def rest_policy():
-    return {"default": {"decision": "deny"}, "allow": [{"method": m, "path": "/**"} for m in ("GET", "HEAD")]}
+def rest_policy(post_paths=()):
+    rules = [{"method": m, "path": "/**"} for m in ("GET", "HEAD")]
+    rules += [{"method": "POST", "path": p} for p in post_paths]
+    return {"default": {"decision": "deny"}, "allow": rules}
 
 
 def main():
@@ -244,6 +300,8 @@ def main():
         "; The AWS config agents see inside nono (AWS_CONFIG_FILE). The keys are",
         "; placeholders: nono's proxy maps each to the host profile of the same name",
         "; and re-signs the request, so no usable credential is in the sandbox.",
+        "; S3 goes path-style: nono's host matcher takes one wildcard, so no route",
+        "; can match a virtual-hosted bucket host (BUCKET.s3.REGION.amazonaws.com).",
         "",
     ]
     for key, name in keys.items():
@@ -253,6 +311,8 @@ def main():
             f"aws_access_key_id = {key}",
             "aws_secret_access_key = nono-placeholder",
             "nono_scope = readonly",
+            "s3 =",
+            "    addressing_style = path",
             "",
         ]
     OUT_CONFIG.parent.mkdir(parents=True, exist_ok=True)
@@ -277,13 +337,12 @@ def main():
             "aws_auth": {**aws_auth, "service": service},
             "endpoint_policy": rest_policy(),
         }
-    # The CLI and SDKs address a bucket virtual-hosted (bucket.s3.REGION...)
-    # by default; s3.*.amazonaws.com only covers path-style requests.
-    routes["aws_s3_bucket"] = {
-        "upstream": "https://*.s3.*.amazonaws.com",
-        "aws_auth": {**aws_auth, "service": "s3"},
-        "endpoint_policy": rest_policy(),
-    }
+    for service, paths in POST_READ_SERVICES.items():
+        routes[f"aws_{service.replace('-', '_')}"] = {
+            "upstream": f"https://{service}.*.amazonaws.com",
+            "aws_auth": {**aws_auth, "service": service},
+            "endpoint_policy": rest_policy(paths),
+        }
     for service, host in GLOBAL_QUERY_SERVICES.items():
         routes[f"aws_{service}"] = {
             "upstream": f"https://{host}",
@@ -296,13 +355,6 @@ def main():
             "aws_auth": {**aws_auth, "region": "us-east-1", "service": service},
             "endpoint_policy": rest_policy(),
         }
-    # The hosted AWS MCP Server. Its run_script calls AWS server-side as the
-    # identity that signed the request, so nono cannot filter those calls; the
-    # host profiles' IAM session policy is what limits them.
-    routes["aws_mcp"] = {
-        "upstream": "https://aws-mcp.*.api.aws",
-        "aws_auth": {**aws_auth, "service": "aws-mcp"},
-    }
 
     profile = {
         "$schema": SCHEMA,
@@ -323,6 +375,7 @@ def main():
                 "AWS_CONFIG_FILE": "$HOME/.config/nono/aws/config",
                 "AWS_SHARED_CREDENTIALS_FILE": "/dev/null",
                 "AWS_REGION": "eu-west-1",
+                "AWS_SDK_UA_APP_ID": "nono-agent",
             },
         },
     }

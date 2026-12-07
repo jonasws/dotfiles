@@ -135,7 +135,6 @@ folder of the pane you pressed them in):
 | `prefix+t` / `prefix+ctrl+t` | tsk board / tsk quick capture |
 | `prefix+ctrl+e` | tsk notes in nvim |
 | `prefix+ctrl+s` / `prefix+S` | Start an agent on the tsk task under the board cursor, here / in a worktree |
-| `prefix+p` | Preview the AWS `run_script` that is waiting for approval. This one is broken; see [Known issues](#known-issues). |
 
 ## Plugins
 
@@ -184,9 +183,6 @@ folded (`fold_working`), so Needs you and Ready for review come first.
 
 ## Known issues
 
-- **`prefix+p` is dead.** `prev_workspace` already holds `p`, so the AWS
-  `run_script` preview never runs (`tuios keybinds doctor`). It needs another
-  key.
 - **Ctrl+hjkl in a tv popup** may move panes instead of moving through the
   picker's list. tuios resolves command keys before the pane sees them, and
   has no per-popup exception. The arrow keys and `ctrl+n` / `ctrl+p` work.

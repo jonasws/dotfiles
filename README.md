@@ -89,19 +89,37 @@ account is in [fnox/README.md](fnox/README.md); in short:
 - **One Touch ID per cold start.** The fnox daemon caches resolved secrets in
   memory for 8 idle hours.
 - **Agents never see these.** Agents run in nono (below), which keeps its own
-  copies in the keychain and adds them to requests on the host.
+  copies in the `host-secrets` keychain (below) and adds them to requests on
+  the host.
 
 **AWS** has two routes, both built on one MFA session:
 
 - [`aws/config`](aws/config) → `~/.aws/config`. The `capra-auth` profile keeps
-  the IAM user keys in the macOS `login` keychain through **aws-vault**. Its
-  `credential_process` hands out an MFA'd session for 12 hours, and the MFA
-  code comes from 1Password (`mfa_process = op item get … --otp`). Every other
-  profile assumes a role on top of it, so `AWS_PROFILE=<profile> aws …` works
-  with no `aws-vault exec`. fish and nushell export
-  `AWS_VAULT_KEYCHAIN_NAME=login` and `AWS_VAULT_PARALLEL_SAFE=true`. Role
+  the IAM user keys in 1Password through **aws-vault**'s `op-desktop` backend
+  (1Password's SDK integration; nono denies agents its Mach port). The sessions
+  built on it are cached in the dedicated `host-secrets` keychain:
+  [`bin/host-secrets-keychain`](bin/host-secrets-keychain) creates it
+  (`~/Library/Keychains/host-secrets.keychain-db`). Its password is a random
+  string in fnox, encrypted to the Secure Enclave, so the first use after the
+  keychain locks (on sleep and after 8 hours) takes a Touch ID; callers that find
+  it locked share one prompt (`host-secrets-keychain exec -- CMD` unlocks before
+  running CMD). The same keychain holds nono's brokered tokens. nono denies the
+  agent sandbox that file, which it cannot do for the login keychain Claude Code
+  needs. The
+  profile's `credential_process` hands out an MFA'd session for 24 hours, and the MFA
+  code comes from 1Password (`mfa_process = op item get … --otp`).
+  [`bin/aws-cached-credentials`](bin/aws-cached-credentials) caches that session
+  in the keychain, so aws-vault, and with it a 1Password approval, runs only when
+  it is about to expire. Every other
+  profile assumes a role on top of it through
+  [`bin/aws-role-credentials`](bin/aws-role-credentials), a
+  `credential_process` that caches the role session in the same keychain
+  instead of the CLI's plaintext `~/.aws/cli/cache`, so
+  `AWS_PROFILE=<profile> aws …` works with no `aws-vault exec`. fish and nushell
+  export `AWS_VAULT_BACKEND=op-desktop`, the `AWS_VAULT_OP_*` IDs and
+  `AWS_VAULT_PARALLEL_SAFE=true`. Role
   profiles omit `mfa_serial` on purpose, and aws-vault doesn't inherit it from
-  `source_profile`, so the fish `aws-vault` function
+  `source_profile`, so for a profile with a `role_arn` the fish `aws-vault` function
   ([`fish/functions/aws-vault.fish`](fish/functions/aws-vault.fish)) defaults
   `AWS_MFA_SERIAL` for direct `aws-vault exec|login` calls. `credential_process`
   and the AWS CLI don't go through it and don't need it.
@@ -117,21 +135,20 @@ account is in [fnox/README.md](fnox/README.md); in short:
   container. aws-vault is no longer involved, so there is no extra MFA prompt.
   The `color` key in `aws/config` sets the container colour.
 - `<account>-<env>-readonly` profiles in [`aws/config`](aws/config)
-  assume the developer role from `capra-auth` with an STS session policy, through
-  [`bin/aws-scoped-credentials`](bin/aws-scoped-credentials) and the policies
-  in [`aws/policies/`](aws/policies). CloudTrail names the session after the
-  developer session and the profile's purpose. They allow control-plane reads
-  only. The script caches the credentials in the login keychain and reuses
-  them until 5 minutes before expiry, so a profile costs one AssumeRole an
-  hour. The AWS MCP Server (`aws` in
-  [`claude/mcp-servers.json`](claude/mcp-servers.json)) signs with these
-  `-readonly` profiles, and `aws-mcp-guard.py` lets `run_script` run without
-  asking on those.
+  narrow the matching `-developer` session with STS GetScopedCredentials,
+  through [`bin/aws-scoped-credentials`](bin/aws-scoped-credentials) and the
+  policies in [`aws/policies/`](aws/policies). The identity stays the developer
+  session; CloudTrail logs the profile's purpose on the GetScopedCredentials
+  call. They allow control-plane reads only. The script caches the credentials
+  in the host-secrets keychain and reuses them until 5 minutes before they expire with
+  the developer session. nono runs the `credential_process` on every signed
+  request, so that cache is what keeps the STS calls down. Agents reach AWS only through the CLI and boto3 with these
+  profiles, so nono checks and audits every operation.
 - **Agents in nono.** Plain `claude` and `pi` start inside nono: the
   stand-ins in [`tuios/shims/`](tuios/shims), first on `PATH`, run
-  [`nono/launch-agent`](nono/launch-agent), which picks the `liflig-agent`
+  [`nono/launch-agent`](nono/launch-agent), which picks the `liflig-claude`
   or `liflig-pi` profile ([`nono/profiles/`](nono/profiles), both on
-  `liflig-base`), drops the tuios pane to `read,write,task` and sets
+  `liflig-base`), drops the tuios pane to `read,write,mail,task` and sets
   `TUIOS_AGENT` and `HERDR_AGENT`, so tuios and herdr still recognise the
   harness behind nono. A shell,
   `tuios start-agent`, presets and `fan` all reach it by name; outside nono
@@ -202,7 +219,6 @@ allows, asks about or denies. Its counts are kept by hand.
 | `pane-control-guard.py` | ask | Pane control through tuios or herdr: reading, typing, launching, closing. It is the only gate for these: settings has no tuios or herdr ask rules. A `tuios split-window` or `new-window` that only opens a viewer after `--` passes. The viewers are pagers (`leaf`, `less`, `bat`, `cat`), log viewers (`lnav`, `gonzo`, `tspin`, `hl`), JSON viewers (`fx` with one file, `otree`) and `nvim -R`. Each passes only with its own allow-listed flags, so flags that run commands, send data out or write files still ask. |
 | `help-allow.py` | allow, ask | Allows commands that are only `--help`, `-h`, `--version` or `help` (rules in `help_only.py`). It asks for every other `twg` command, in place of a `Bash(twg:*)` rule that would also catch `twg … --help`. It allows read-only `atuin` calls (`search`, `threads list`, `history list`, ...) and asks for any other, such as `atuin search --delete`, which a `Bash(atuin search *)` rule could not tell apart. |
 | `inline-script-guard.py` | deny | No `python3 -c`, `node -e` or heredoc programs. |
-| `aws-mcp-guard.py` | allow, ask | AWS MCP scripts: run without asking on a profile scoped read-only by `aws-scoped-credentials`, ask on any other profile. IAM enforces the scope, so the hook does not read the script. |
 | `repl-lint.sh` | deny, ask | Lints REPL scripts with ast-grep: an `error` rule denies, a `warning` rule asks. |
 | `researcher-bash-guard.py` | deny | The `researcher` agent runs only find-docs commands. |
 

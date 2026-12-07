@@ -10,9 +10,11 @@
       "aws_api_ecr",
       "aws_apigateway",
       "aws_application_autoscaling",
+      "aws_application_signals",
       "aws_autoscaling",
       "aws_cloudformation",
       "aws_cloudfront",
+      "aws_cloudtrail",
       "aws_codebuild",
       "aws_codepipeline",
       "aws_cognito_idp",
@@ -25,12 +27,10 @@
       "aws_kms",
       "aws_lambda",
       "aws_logs",
-      "aws_mcp",
       "aws_monitoring",
       "aws_rds",
       "aws_route53",
       "aws_s3",
-      "aws_s3_bucket",
       "aws_scheduler",
       "aws_secretsmanager",
       "aws_sns",
@@ -39,7 +39,8 @@
       "aws_states",
       "aws_sts",
       "aws_tagging",
-      "aws_wafv2"
+      "aws_wafv2",
+      "aws_xray"
     ],
     "custom_credentials": {
       "aws_acm": {
@@ -264,6 +265,57 @@
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
           "service": "cloudformation"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_cloudtrail": {
+        "upstream": "https://cloudtrail.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "cloudtrail"
         },
         "endpoint_policy": {
           "default": {
@@ -1463,8 +1515,8 @@
           ]
         }
       },
-      "aws_s3_bucket": {
-        "upstream": "https://*.s3.*.amazonaws.com",
+      "aws_xray": {
+        "upstream": "https://xray.*.amazonaws.com",
         "aws_auth": {
           "profiles": {
             "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
@@ -1480,7 +1532,7 @@
             "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
-          "service": "s3"
+          "service": "xray"
         },
         "endpoint_policy": {
           "default": {
@@ -1494,6 +1546,173 @@
             {
               "method": "HEAD",
               "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/Traces"
+            },
+            {
+              "method": "POST",
+              "path": "/EncryptionConfig"
+            },
+            {
+              "method": "POST",
+              "path": "/GetGroup"
+            },
+            {
+              "method": "POST",
+              "path": "/Groups"
+            },
+            {
+              "method": "POST",
+              "path": "/GetIndexingRules"
+            },
+            {
+              "method": "POST",
+              "path": "/Insight"
+            },
+            {
+              "method": "POST",
+              "path": "/InsightEvents"
+            },
+            {
+              "method": "POST",
+              "path": "/InsightImpactGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/InsightSummaries"
+            },
+            {
+              "method": "POST",
+              "path": "/GetRetrievedTracesGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/GetSamplingRules"
+            },
+            {
+              "method": "POST",
+              "path": "/SamplingStatisticSummaries"
+            },
+            {
+              "method": "POST",
+              "path": "/ServiceGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/TimeSeriesServiceStatistics"
+            },
+            {
+              "method": "POST",
+              "path": "/TraceGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/GetTraceSegmentDestination"
+            },
+            {
+              "method": "POST",
+              "path": "/TraceSummaries"
+            },
+            {
+              "method": "POST",
+              "path": "/ListResourcePolicies"
+            },
+            {
+              "method": "POST",
+              "path": "/ListRetrievedTraces"
+            },
+            {
+              "method": "POST",
+              "path": "/ListTagsForResource"
+            }
+          ]
+        }
+      },
+      "aws_application_signals": {
+        "upstream": "https://application-signals.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "application-signals"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/budget-report"
+            },
+            {
+              "method": "POST",
+              "path": "/get-instrumentation-configuration"
+            },
+            {
+              "method": "POST",
+              "path": "/get-instrumentation-configuration-status"
+            },
+            {
+              "method": "POST",
+              "path": "/service"
+            },
+            {
+              "method": "POST",
+              "path": "/auditFindings"
+            },
+            {
+              "method": "POST",
+              "path": "/events"
+            },
+            {
+              "method": "POST",
+              "path": "/grouping-attribute-definitions"
+            },
+            {
+              "method": "POST",
+              "path": "/list-instrumentation-configurations"
+            },
+            {
+              "method": "POST",
+              "path": "/service-dependencies"
+            },
+            {
+              "method": "POST",
+              "path": "/service-dependents"
+            },
+            {
+              "method": "POST",
+              "path": "/slos"
+            },
+            {
+              "method": "POST",
+              "path": "/service-operations"
+            },
+            {
+              "method": "POST",
+              "path": "/service/states"
             }
           ]
         }
@@ -1621,26 +1840,6 @@
             }
           ]
         }
-      },
-      "aws_mcp": {
-        "upstream": "https://aws-mcp.*.api.aws",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "aws-mcp"
-        }
       }
     }
   },
@@ -1657,7 +1856,8 @@
     "set_vars": {
       "AWS_CONFIG_FILE": "$HOME/.config/nono/aws/config",
       "AWS_SHARED_CREDENTIALS_FILE": "/dev/null",
-      "AWS_REGION": "eu-west-1"
+      "AWS_REGION": "eu-west-1",
+      "AWS_SDK_UA_APP_ID": "nono-agent"
     }
   }
 }
