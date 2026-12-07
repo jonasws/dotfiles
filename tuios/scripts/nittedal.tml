@@ -1,0 +1,22 @@
+<tml version="1" title="Nittedal">
+  <state>{"rows": [], "updated": "", "error": "", "loading": true}</state>
+  <col pad="1" gap="1">
+    <col>
+      <heading level="2">Oslo S → Nittedal</heading>
+      <text role="dim">RE30 og R31 · oppdatert {state.updated}</text>
+    </col>
+    <text role="error" if="state.error != ''">{state.error}</text>
+    <table rows="state.rows" skeleton="{state.loading}" h="fill">
+      <column field="time" title="Avgang"/>
+      <column field="status" title="Status"/>
+      <column field="destination" title="Til"/>
+      <column field="line" title="Linje"/>
+      <column field="quay" title="Spor"/>
+      <column field="situation" title="Melding"/>
+    </table>
+    <row gap="2">
+      <button key="r" on-press="emit('refresh')">Oppdater</button>
+      <button key="q" on-press="close(null)">Lukk</button>
+    </row>
+  </col>
+</tml>

@@ -65,7 +65,6 @@ mitmproxy = "latest"
 "github:mfontanini/presenterm" = "latest"
 "github:riii111/sabiql" = "latest"
 "npm:dotenv-cli" = "latest"
-# herdr-f1 for Rex too: rex/herdr/ctl dashboard points it at Rex's herdr socket.
 # Under the npm download threshold (1000 a week), which mise exempts per tool.
 "npm:herdr-f1" = { version = "latest", allow_low_downloads = true }
 "github:always-further/nono" = "latest"

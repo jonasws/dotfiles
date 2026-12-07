@@ -5,7 +5,7 @@
 #                                          tsk board popup)
 #
 # tsk stays the backlog: title, notes, steps and the review/done rules in
-# claude/CLAUDE.md. The run gets a tuios task card titled "T<n>: <title>",
+# agents/AGENTS.md. The run gets a tuios task card titled "T<n>: <title>",
 # which the agents view's board (prefix+i, b) moves through plan, verify,
 # review and shipped as the agent's plan, checks and pull request change.
 #
@@ -18,12 +18,16 @@
 # start-agent and fan wait until the agent is at its prompt, so the work runs
 # in the background; a failure opens a small popup that says why.
 #
+# The agent's window, and through claude/hooks/tuios-workspace-topic.py its
+# workspace, is labelled "T<n>: <title>": by --name here, and by
+# TSK_TASK_TITLE in a worktree, where fan names only the branch.
+#
 # Workers get WORKER_GRANTS rather than the board pane's own: they read and
-# type in their own session and work their card, but cannot start agents or
-# reach other sessions.
+# type in their own session, work their card and mail agents in other
+# sessions, but cannot start agents or type into other sessions.
 set -euo pipefail
 
-WORKER_GRANTS=read,write,task
+WORKER_GRANTS=read,write,mail,task
 
 mode=${1:-here}
 cwd=${TUIOS_ACTIVE_PANE_CWD:-$PWD}
@@ -46,7 +50,7 @@ add_card() {
 }
 
 dispatch() {
-  local task json title notes repo slug prompt card
+  local task json title notes repo slug prompt card label
 
   # The keys are global, so they act only when pressed on a board: a board
   # open elsewhere in the session must not send its selection off unseen.
@@ -59,6 +63,7 @@ dispatch() {
   title=$(jq -r '.[0].title // ""' <<<"$json")
   notes=$(jq -r '.[0].notes // ""' <<<"$json")
   [[ -n $title ]] || fail "tsk has no task $task in $repo"
+  label="$task: $title"
 
   case $mode in
     here)
@@ -75,7 +80,7 @@ $notes}"
     *) fail "usage: tsk-dispatch.sh here|worktree" ;;
   esac
 
-  card=$(add_card "$task: $title" "$prompt")
+  card=$(add_card "$label" "$prompt")
 
   # The proof goes on the card, beside the run on the agents view's board.
   if [[ -n $card ]]; then
@@ -88,7 +93,7 @@ When the work is committed, attach the test output to tuios task card $card: \`t
   tuios close-window tsk-board >/dev/null 2>&1 || true
 
   if [[ $mode == here ]]; then
-    tuios start-agent claude --name "$task" --cwd "$repo" --focus --grants "$WORKER_GRANTS" \
+    tuios start-agent claude --name "$label" --cwd "$repo" --focus --grants "$WORKER_GRANTS" \
       ${session:+-s "$session"} ${card:+--task "$card"} --prompt "$prompt" >/dev/null 2>&1 ||
       fail "start-agent for $task did not get ready; look at its pane or the Inbox"
   else
@@ -98,6 +103,7 @@ When the work is committed, attach the test output to tuios task card $card: \`t
     (cd "$repo" && tsk status "$task" started --no-dispatch >/dev/null 2>&1) ||
       fail "tsk status $task started refused; run it in $repo to see why"
     tuios fan 1 --agent claude --repo "$repo" --grants "$WORKER_GRANTS" \
+      --env "TSK_TASK_TITLE=$label" \
       --name "tsk/$(tr '[:upper:]' '[:lower:]' <<<"$task")${slug:+-$slug}" \
       ${card:+--task "$card"} "$prompt" >/dev/null 2>&1 ||
       fail "tuios fan for $task failed"

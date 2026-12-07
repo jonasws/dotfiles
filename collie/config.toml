@@ -1,0 +1,29 @@
+# Collie's machine config, linked to ~/.collie/config.toml.
+# Only the values this setup depends on. `collie config init --print` lists
+# every key. The instance .env (~/.config/herdr/plugins/config/herdr.collie/.env)
+# holds the VAPID keys and stays untracked; it and the process environment win
+# over this file key by key. Read at startup only: `collie restart` after a change.
+#
+# Two locations are not keys here:
+# - Phone uploads go to <state dir>/uploads (~/.local/state/collie/uploads),
+#   with no setting of their own. nono/profiles/liflig-base.json grants agents
+#   read on that folder alone; the rest of the state dir holds pairing secrets.
+# - New worktrees from the phone go to Herdr's `[worktrees] directory`, pinned
+#   in herdr/config.toml, because Collie's own Worktree folder setting refuses
+#   hidden paths.
+
+[bridge]
+# The phone's Settings switch already turns the ping off; this keeps it off on
+# a fresh pairing too.
+telemetry = false
+
+# tuios's herdr-compatible socket (herdr 0.9.5 API), not the tuios adapter: the
+# herdr adapter matches a pane by HERDR_PANE_ID, which every tuios pane sets,
+# so WalkyTalky, the Hill and Morph know the calling pane. The launchd agent's
+# own HERDR_SOCKET_PATH wins over this; it is taken from the shell that runs
+# `collie start`, so start it from a tuios pane. `collie start` also writes the
+# multiplexer it settles on into the instance .env as COLLIE_MUX, which wins over
+# `mux` here: switch with `COLLIE_MUX=<name> collie restart` after removing it.
+[mux]
+mux = "herdr"
+socket_path = "/tmp/tuios-501/tuios.sock.herdr"

@@ -146,8 +146,10 @@ folder of the pane you pressed them in):
 - `jonasws.jumplist`: [`plugins/jumplist/`](plugins/jumplist/), which records
   workspace visits for Cmd+[ / Cmd+].
 
-Installed but off: `herdr-automatic-rename`, `dan.pane-topic-sync`,
-`herdr-bar` and `herdr-tsk` (the tsk keys above replace it).
+Listed but off, read from herdr's registry because herdr and Rex still use
+them: `herdr-automatic-rename`, `dan.pane-topic-sync`, `herdr-bar` and
+`herdr-tsk` (the tsk keys above replace it). No plugin names panes: an agent
+names its own, with `set-window` or its terminal title.
 
 ## Agents
 

@@ -13,6 +13,10 @@ to a minimum; a fish prompt before a resume resets that name, so the next hook
 sends the topic again. When Claude Code exits, the
 next fish prompt sends fish_tab_title as OSC 1 again.
 
+An agent started for a tsk task carries TSK_TASK_TITLE ("T12: title"). While
+its window has no name of its own, the hook names the window after the task,
+so the window and the workspace show the task rather than the topic.
+
 Run on UserPromptSubmit and Stop, and on SessionStart for a resumed or forked
 session, so its workspace is labelled before the first prompt. At SessionStart
 the pane title may still be the shell's, so the topic comes from the pane's own
@@ -55,6 +59,13 @@ def pane_window(session, pane):
     return {}
 
 
+def name_window(session, pane, name):
+    subprocess.run(
+        ["tuios", "set-window", "-s", session, "-w", pane, "--name", name],
+        capture_output=True, timeout=3, check=False,
+    )
+
+
 def transcript_title(path):
     """The session's last title: one set with /rename, else the generated one."""
     custom = ai = ""
@@ -88,7 +99,11 @@ def main():
         event = {}
 
     win = pane_window(session, pane)
-    if event.get("hook_event_name") == "SessionStart":
+    task_title = os.environ.get("TSK_TASK_TITLE", "").strip()
+    if task_title and not win.get("custom_name"):
+        name_window(session, pane, task_title)
+        title = task_title
+    elif event.get("hook_event_name") == "SessionStart":
         title = win.get("custom_name") or transcript_title(event.get("transcript_path") or "")
     else:
         title = win.get("display_name") or win.get("title") or ""

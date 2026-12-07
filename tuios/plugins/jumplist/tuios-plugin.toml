@@ -17,4 +17,4 @@ grants = ["read"]
 id = "record"
 run = "event"
 on = ["tab.focused", "workspace.focused", "tab.closed", "workspace.closed"]
-command = ["/usr/bin/python3", "./jumplist.py", "event"]
+command = ["/Users/jonasws/.local/share/mise/shims/python3", "./jumplist.py", "event"]

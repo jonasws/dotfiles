@@ -6,11 +6,13 @@
 -- Neovim/herdr-pane boundary; outside one smart-splits.nvim does the same job
 -- against Rex panes. Both expose move_cursor_* and resize_*, so the bindings below
 -- are identical either way — only the backend differs.
--- A Rex pane sets HERDR_ENV=1 as well (fish/conf.d/45-rex-herdr.fish), and
--- there smart-splits is the one that knows Rex's panes.
-local in_herdr = vim.env.HERDR_ENV == "1" and (vim.env.REX_SESSION or "") == ""
+-- The Herdr app runs its terminals on herdr-core, which sets HC_TERMINAL_ID;
+-- util.herdr-app-splits drives its panes.
+local in_herdr_app = (vim.env.HC_TERMINAL_ID or "") ~= "" and (vim.env.TUIOS_ENV or "") == ""
+  and (vim.env.REX_SESSION or "") == ""
+local in_herdr = not in_herdr_app and vim.env.HERDR_ENV == "1" and (vim.env.REX_SESSION or "") == ""
 local mc = require("util.multicursor")
-local ok, splits = pcall(require, in_herdr and "herdr-splits" or "smart-splits")
+local ok, splits = pcall(require, in_herdr_app and "util.herdr-app-splits" or in_herdr and "herdr-splits" or "smart-splits")
 
 if not ok then
   vim.notify("split navigation unavailable: " .. tostring(splits), vim.log.levels.WARN)

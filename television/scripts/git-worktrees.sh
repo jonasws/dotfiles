@@ -119,6 +119,11 @@ open() {
   local path session
   path=$(path_of "$1")
   [[ -n $path ]] || { echo "No checkout for $1" >&2; exit 1; }
+  if [[ -n ${HERDR_APP_PICK:-} ]]; then
+    # Herdr app popup: the leader mod opens the space once the popup closes.
+    printf 'space\t%s\n' "$path" >"$HERDR_APP_PICK"
+    exit 0
+  fi
   if [[ -n ${REX_SESSION:-} ]]; then
     exec "$scripts/rex-session.sh" "$path"
   elif in_tuios; then

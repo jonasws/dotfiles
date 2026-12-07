@@ -90,14 +90,14 @@ check_verify() {
 }
 
 check_docker() {
-  # Testcontainers and this check share the colima socket; an interactive
-  # shell gets DOCKER_HOST from the repo's .mise.local.toml.
-  local colima=$HOME/.config/colima/default/docker.sock
-  if [[ -z ${DOCKER_HOST:-} && -S $colima ]]; then
-    export DOCKER_HOST=unix://$colima
+  # Testcontainers and this check share the agents' Lima VM; an interactive
+  # shell gets DOCKER_HOST from the repo's .mise.local.toml, nono from its profile.
+  local lima=$HOME/.lima/agents/sock/docker.sock
+  if [[ -z ${DOCKER_HOST:-} && -S $lima ]]; then
+    export DOCKER_HOST=unix://$lima
   fi
   docker info >/dev/null 2>&1 ||
-    fail docker "no Docker daemon at ${DOCKER_HOST:-the default socket}: colima start"
+    fail docker "no Docker daemon at ${DOCKER_HOST:-the default socket}: mise -C ~/dotfiles run lima:agents"
   [[ -f Dockerfile ]] || fail docker "no Dockerfile in $root"
 
   local log=$logs/$repo-$stamp-docker.log
@@ -112,7 +112,7 @@ check_docker() {
     summary+=("image built and removed")
   else
     tail -n 30 "$log"
-    fail docker "docker build failed (a DNS error usually means colima restart); log $log"
+    fail docker "docker build failed (a DNS error usually means limactl restart agents); log $log"
   fi
 }
 

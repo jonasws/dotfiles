@@ -36,6 +36,9 @@ border_style = "glyphs"
 dim_unfocused = 12
 # Off: click a pane to focus it. The wheel only scrolls the focused pane.
 focus_follows_mouse = false
+# Underline links in panes whose program tracks the mouse too (lazygit), so
+# the Jira key rules below show there.
+link_hover = "always"
 # The default cap of 12 cells cuts the agent topics that label workspaces
 # (claude/hooks/tuios-workspace-topic.py sends them as OSC 1). The full name
 # still shows on hover.
@@ -59,7 +62,15 @@ style = "plain"
 # only place they draw. Messages still go to the log viewer; agent alerts keep
 # the Inbox and the desktop notification.
 [dock]
-right = ["transfers", "copy-help", "cpu", "ram", "clock", "session-controls"]
+right = ["custom/tsk", "transfers", "copy-help", "cpu", "ram", "clock", "session-controls"]
+
+# The focused pane's tsk board in one cell (scripts/dock-tsk.sh): ▲ needs you,
+# ● started, ○ open or ready; hidden when the board is empty. A click opens the
+# board as prefix+t does.
+[dock.custom.tsk]
+command = "~/.config/tuios/scripts/dock-tsk.sh"
+refresh = "event:after-focus-change"
+on-click = "tuios actions run toggle-tsk-board"
 
 # herdr resumes agent conversations on its own after a restart. The default,
 # "ask", leaves a Resume row in the Inbox for each pane instead. Since 0.12 an
@@ -73,6 +84,9 @@ keep_awake = "agents"
 # the view leads with what needs me. F folds or opens any group.
 [agents]
 fold_working = true
+# One status record per agent for a host terminal that reads OSC 7501 (Rex
+# draws it on the tab and in its switcher); Ghostty ignores it.
+host_program_status = "panes"
 
 # Claude Code's permission prompts and plans wait in the Inbox, where they are
 # answered without going to the pane: a/1 allow, A/2 always, r/3 reject, R
@@ -169,11 +183,32 @@ fg = "#1e1e2e"
 cursor_bg = "#f5e0dc"
 cursor_fg = "#11111b"
 
+# Two rails, both hidden until called for. The left one (prefix+b) is where to
+# go: sessions, panes, agents. The right one (prefix+H) is about the focused
+# pane: its git state, its repo's moving tsk tasks (scripts/rail-tsk.sh) and
+# its folder. The right rail's shown state is this client's alone and starts
+# hidden on every attach.
 [appearance.sidebar]
-position = "right"
+position = "left"
 width = 34
+sections = "sessions:35,terminals:20,agents"
 # A repo's main checkout and its worktree sessions sit under one group.
 group_main = true
+enabled = false
+per_session = false
+# Scrollback (prefix+e), links and sidebar files open in nvim-lite, the
+# sandboxed editor that fish's Ctrl+O and Claude Code use too.
+editor = "/Users/jonasws/dotfiles/nvim-lite/nvim-lite"
+
+[appearance.sidebar.right]
+enabled = false
+width = 30
+sections = "git,custom:45,files"
+
+[appearance.sidebar.right.custom]
+title = "tsk"
+command = "~/.config/tuios/scripts/rail-tsk.sh"
+refresh = "event:window-focused"
 
 # The shipped row with the context left in place of its context token, which
 # counts what is used and draws only from 80%. Fed by Claude Code's status line
@@ -306,6 +341,9 @@ prev_agent = ["A", "K"]
 prefix_next_attention = ["o"]
 launcher = ["ctrl+a"]
 prefix_next_finished = ["ctrl+k"]
+"open_menu:tools" = ["space"]
+# Every session starts tiled and stays so; space opens the tools menu instead.
+prefix_toggle_tiling = []
 prefix_agents_settings = []
 # No nest mode on prefix+enter: it was only ever hit by accident, and its way
 # out is F12. The palette still has it for a nested tmux or tuios.
@@ -314,7 +352,7 @@ clear_scrollback = ["ctrl+l"]
 # Freed for the command keys below, which a tuios action would otherwise win.
 prefix_layout = ["ctrl+o"]
 prefix_tape = []
-prefix_toggle_other_rail = []
+prefix_toggle_other_rail = ["H"]
 prefix_file_search = ["ctrl+f"]
 prefix_rename_window = ["ctrl+r"]
 # herdr: prefix+e opens the pane's screen and scrollback in $EDITOR. The rail
@@ -700,7 +738,7 @@ command = "~/.config/tuios/scripts/open-agent-draft.sh"
 description = "Open the focused agent's draft in leaf beside it"
 
 [[keybindings.command]]
-key = "prefix+H"
+key = "prefix+h"
 type = "shell"
 command = "~/.config/tuios/scripts/toggle-popup.sh hotkeys 90% 60% -- ~/.config/tuios/scripts/close-on-leave.sh tv hotkeys"
 description = "Hotkeys"
@@ -785,6 +823,66 @@ key = "prefix+F"
 type = "plugin_action"
 command = "dev.minung.herdr-f1.open"
 description = "Open F1 dashboard"
+
+# Trains from Oslo S that stop at Nittedal, as a live TML popup. It is here
+# for its row in the command palette (super+p), which only command entries
+# get, and a command entry must have a key. The fish function nittedal prints
+# the same departures as a table in any terminal.
+[[keybindings.command]]
+key = "prefix+alt+n"
+type = "shell"
+name = "nittedal"
+command = "~/.config/tuios/scripts/nittedal.sh"
+description = "Nittedal departures"
+
+# Who the focused agent is calling, from the audit log of its nono sandbox:
+# services, calls, refusals and approvals, live while the popup is open.
+[[actions]]
+name = "nono-calls"
+label = "Who the agent calls (nono)"
+run = ["/bin/sh", "-c", "exec ~/.config/tuios/scripts/nono-calls.sh"]
+in = "silent"
+
+# prefix+space opens the tools menu: every popup and picker under one key, with
+# its name beside it. The direct keys above still work.
+[menus.tools]
+title = "Tools"
+items = [
+  { action = "user:lazygit-status", key = "g", label = "lazygit: status" },
+  { action = "user:lazygit-log", key = "G", label = "lazygit: log" },
+  { action = "user:yazi-browse", key = "y", label = "yazi" },
+  { action = "user:tv-pick-files-into-pane", key = "Y", label = "Pick files into pane" },
+  "---",
+  { menu = "tsk", key = "t" },
+  { action = "user:jira", key = "j", label = "Jira issue" },
+  { action = "user:aws-profiles", key = "a", label = "AWS profiles" },
+  "---",
+  { action = "user:git-repo-picker", key = "r", label = "Repo" },
+  { action = "user:worktree-picker-for-this-repo", key = "R", label = "Worktree of this repo" },
+  { action = "user:pane-picker", key = "f", label = "Pane" },
+  { action = "user:agent-sessions", key = "o", label = "Agent session" },
+  "---",
+  { action = "user:cockpit-open-the-orchestrator-session", key = "C", label = "Cockpit" },
+  { action = "user:nittedal", key = "n", label = "Nittedal departures" },
+  { action = "user:open-f1-dashboard", key = "F", label = "F1 dashboard" },
+  { action = "user:nono-calls", key = "w", label = "Who the agent calls" },
+  { action = "user:hotkeys", key = "?", label = "Hotkeys" },
+]
+
+[menus.tsk]
+title = "tsk"
+items = [
+  { action = "user:toggle-tsk-board", key = "t", label = "Board" },
+  { action = "user:tsk-quick-capture", key = "c", label = "Capture" },
+  { action = "user:edit-tsk-notes-in-nvim", key = "e", label = "Notes" },
+  { action = "user:tsk-start-agent-on-task-here", key = "s", label = "Start agent here" },
+  { action = "user:tsk-start-agent-on-task-worktree", key = "S", label = "Start agent in a worktree" },
+]
+
+# Jira keys of the projects the repos' commits name, as links to the issue.
+[[links.rules]]
+regex = '\b((?:CDS|CDC|DS|TLC)-[1-9][0-9]*)\b'
+url = "https://vygruppen.atlassian.net/browse/$1"
 
 [hints]
 # The home row without g: with g a label letter, Ctrl+G opens label g instead

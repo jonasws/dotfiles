@@ -394,17 +394,6 @@ launchctl bootstrap "gui/$(id -u)" "$plist"
 description = "Show the agent fleet sandbox design (nono, tuios, Docker, Maven, AWS) in a tuios pane"
 run = "tuios tml show {{config_root}}/docs/agent-fleet-sandbox.tml --pane"
 
-[tasks."sync:rex-herdr"]
-description = "(Re)load the herdr socket server's LaunchAgent"
-# bootout fails when the agent is not loaded yet, which is fine.
-run = """
-set -euo pipefail
-plist="$HOME/Library/LaunchAgents/com.jonasws.rex-herdr.plist"
-[[ -e $plist ]] || { echo "$plist is missing: run 'mise dotfiles apply' first" >&2; exit 1; }
-launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$plist"
-"""
-
 [tasks."sync:tsk-card-sync"]
 description = "(Re)load the LaunchAgent that moves tsk tasks to review from their tuios cards"
 # bootout fails when the agent is not loaded yet, which is fine.
@@ -578,6 +567,18 @@ root = "herdr"
 target = "~/.config/herdr"
 exclude = ["automatic-rename"]
 
+# Linked file by file: the app writes the rest of ~/.config/herdr-app itself.
+[dotfile_groups.herdr-app]
+root = "herdr-app"
+target = "~/.config/herdr-app"
+exclude = ["README.md", ".gitignore"]
+
+# Herdr resolves a mod's imports from where its files really are, so a linked
+# mod file fails to load: mods are copied. Rerun `mise dot apply` after an edit.
+[dotfile_groups.herdr-app.entries]
+"~/.config/herdr-app/mods/leader" = { mode = "copy" }
+"~/.config/herdr-app/mods/worktree-beside" = { mode = "copy" }
+
 [dotfile_groups.homebrew]
 root = "homebrew"
 target = "~/.config/homebrew"
@@ -652,14 +653,9 @@ mode = "symlink"
 [dotfile_groups.rex]
 root = "rex"
 target = "~/.config/rex"
-exclude = ["README.md", "herdr/test", "launchd"]
+exclude = ["README.md"]
 
-# The herdr socket server's LaunchAgent; see rex/herdr/serve.
-[dotfile_groups.rex-launchd]
-root = "rex/launchd"
-target = "~/Library/LaunchAgents"
-
-# The bridge that answers nono's approval requests in tuios; see
+# The bridge that asks nono's approval requests in tuios and Rex; see
 # nono/approvals/bridge.py.
 [dotfile_groups.nono-launchd]
 root = "nono/approvals"
@@ -756,8 +752,10 @@ mode = "symlink"
 # Directories that sit beside a group's target rather than inside it.
 [dotfiles]
 "~/.local/bin/resign-commits" = { source = "bin/resign-commits", mode = "symlink" }
+"~/.local/bin/rex" = { source = "bin/rex", mode = "symlink" }
 "~/.local/bin/aws-scoped-credentials" = { source = "bin/aws-scoped-credentials", mode = "symlink" }
 "~/.local/bin/aws-role-credentials" = { source = "bin/aws-role-credentials", mode = "symlink" }
 "~/.local/bin/aws-cached-credentials" = { source = "bin/aws-cached-credentials", mode = "symlink" }
 "~/.local/bin/host-secrets-keychain" = { source = "bin/host-secrets-keychain", mode = "symlink" }
 "~/.config/herdr-automatic-rename" = { source = "herdr/automatic-rename", mode = "symlink" }
+"~/.collie/config.toml" = { source = "collie/config.toml", mode = "symlink" }

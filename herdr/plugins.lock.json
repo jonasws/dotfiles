@@ -21,7 +21,7 @@
     "id": "herdr-bar",
     "enabled": true,
     "source": "jeffarese/herdr-bar",
-    "commit": "598395f6c51929145d45ec66a1e5b32e0452c7db"
+    "commit": "c349e9ae0806c2613491a11edf93fedb7e77b44d"
   },
   {
     "id": "herdr-splits",

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The Rex CLI ships inside the app, and Rex puts it on PATH only in shells it
+# starts itself, not in tuios panes.
+exec "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" "$@"

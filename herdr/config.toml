@@ -224,3 +224,10 @@ enabled = false
 
 [experimental]
 pane_history = true
+
+# Herdr's own default, written out because Collie reads it: a New worktree from
+# the phone lands here on every multiplexer, tuios included. Collie's Worktree
+# folder setting refuses hidden paths, so tuios's ../.worktrees layout is out of
+# reach; nono grants and guards this folder (nono/profiles/liflig-base.json).
+[worktrees]
+directory = "~/.herdr/worktrees"

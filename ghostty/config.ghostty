@@ -15,7 +15,7 @@ theme = Catppuccin Mocha
 # also has Nerd Font symbols built in, after these.
 font-family = "JetBrains Mono"
 font-family = "JetBrainsMono Nerd Font Mono"
-font-size = 18
+font-size = 16
 # Ligatures (calt) stay on, as Ghostty's default. On top: a zero with a slash,
 # and the single-storey g.
 font-feature = zero
@@ -137,14 +137,16 @@ keybind = super+l>l=goto_split:right
 split-preserve-zoom = navigation
 
 # Cmd+P, Cmd+N and Ctrl+(Shift+)Tab go to tuios (palette, new workspace,
-# workspaces); Ghostty's palette moves to Cmd+Shift+P.
+# workspaces); Ghostty's palette moves to Cmd+Shift+P. Unbinding Ctrl+Tab is
+# not enough, as with Cmd+.: macOS's own Show Next Tab takes it first. Send
+# tuios the kitty-protocol encodings instead.
 keybind = super+shift+p=toggle_command_palette
 keybind = super+p=unbind
 keybind = super+n=unbind
 keybind = super+shift+n=new_window
 keybind = super+shift+t=new_tab
-keybind = ctrl+tab=unbind
-keybind = ctrl+shift+tab=unbind
+keybind = ctrl+tab=csi:9;5u
+keybind = ctrl+shift+tab=csi:9;6u
 
 # ── Quick Terminal ──────────────────────────────────────────────────────────
 # F19 drops a Ghostty panel from the top from any app: a double tap of right
