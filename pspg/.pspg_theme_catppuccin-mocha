@@ -1,0 +1,49 @@
+template = 24
+
+background = #cdd6f4, #1e1e2e
+data = #cdd6f4, #1e1e2e
+label = #cba6f7, #1e1e2e, bold
+border = #585b70, #1e1e2e
+footer = #7f849c, #1e1e2e
+row_number = #6c7086, #181825
+record_number = #6c7086, #181825
+selected_area = #1e1e2e, #b4befe
+
+data* = #cdd6f4, #181825
+label* = #cba6f7, #181825, bold
+border* = #585b70, #181825
+
+cursor_data = #cdd6f4, #45475a
+cursor_border = #7f849c, #45475a
+cursor_label = #f5c2e7, #45475a, bold
+cursor_row_number = #b4befe, #45475a
+cursor_record_number = #b4befe, #45475a
+cursor_selected_area = #11111b, #b4befe
+cursor_footer = #cdd6f4, #45475a
+cross_cursor = #11111b, #89b4fa, bold
+cross_cursor_border = #11111b, #89b4fa
+
+title = #f5c2e7, #181825, bold
+status_bar = #bac2de, #181825
+prompt_bar = #cdd6f4, #181825
+info_bar = #a6e3a1, #181825
+input_bar = #cdd6f4, #313244
+error_bar = #11111b, #f38ba8
+error = #f38ba8, #1e1e2e
+
+bookmark = #11111b, #fab387
+bookmark_border = #11111b, #fab387
+cursor_bookmark = #11111b, #f9e2af
+
+matched_pattern = #11111b, #f9e2af, bold
+mathed_pattern_nohl = #f9e2af, #1e1e2e
+matched_line = #cdd6f4, #313244
+matched_line_border = #585b70, #313244
+matched_pattern_cursor = #11111b, #fab387, bold
+matched_line_vertical_cursor = #11111b, #f9e2af
+matched_line_vertical_cursor_border = #11111b, #f9e2af
+
+scrollbar_arrows = #9399b2, #181825
+scrollbar_background = #313244, #181825
+scrollbar_slider = #181825, #6c7086
+scrollbar_active_slider = #181825, #cba6f7

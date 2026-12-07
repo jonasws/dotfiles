@@ -1,0 +1,32 @@
+-- Global psql start-up file (dotfiles/psql/psqlrc, linked to ~/.psqlrc).
+--
+-- A prompt that names the environment, coloured by risk (PROD red, staging yellow, dev green), and
+-- the display defaults every session wants. The pager is PSQL_PAGER, set to pspg in the global mise
+-- config.
+--
+-- A repository that sets PSQLRC to its own file skips this one, since psql reads only one; such a
+-- file starts with `\i ~/.psqlrc` to keep these.
+--
+-- The environment label, first match wins:
+--   1. PSQL_ENV, or a repository's own variable (BOOKING_DB_ENV), set by the task that opens psql
+--   2. the host psql connected to by name: *prod* PROD, *staging*/*stage* staging, *dev* dev.
+--      An RDS name reached through a tunnel with PGHOSTADDR=127.0.0.1 still counts as that name.
+--   3. localhost, 127.0.0.1, ::1 or a socket: local
+--   4. otherwise the host itself, uncoloured
+
+\set QUIET on
+
+\set dbenv `e="${PSQL_ENV:-${BOOKING_DB_ENV:-}}"; if [ -z "$e" ]; then case :'HOST' in *prod*) e=PROD;; *staging*|*stage*) e=staging;; *dev*) e=dev;; localhost|127.0.0.1|::1|/*|'') e=local;; *) e=:'HOST';; esac; fi; printf %s "$e"`
+\set dbenvcolor `case :'dbenv' in PROD*|prod*) printf '1;97;41';; staging*|*ADMIN*) printf '1;30;43';; dev*) printf '1;30;42';; *) printf '1';; esac`
+\set PROMPT1 '%[%033[' :dbenvcolor 'm%] %:dbenv: %[%033[0m%] %n@%/%R%x%# '
+\set PROMPT2 '%[%033[' :dbenvcolor 'm%] %:dbenv: %[%033[0m%] %n@%/%R%x%# '
+
+-- Every timestamp our services write is TIMESTAMPTZ; show them as the people reading them do.
+SET TimeZone = 'Europe/Oslo';
+
+\pset null '∅'
+\x auto
+\set ON_ERROR_ROLLBACK interactive
+\set HISTFILE ~/.psql_history- :DBNAME
+
+\unset QUIET

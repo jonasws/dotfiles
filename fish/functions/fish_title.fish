@@ -4,6 +4,7 @@ function fish_title --argument-names cmdline \
     set -l cmd
     if test -n "$cmdline"
         set cmd (path basename -- (string split -m 1 -f 1 ' ' -- $cmdline))
+        test "$cmd" = mise; and set cmd (__fish_title_mise $cmdline)
     end
     string join -n ' · ' -- $cmd (__fish_title_where) | string replace -ra '[[:cntrl:]]' ''
 end

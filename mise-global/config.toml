@@ -71,6 +71,8 @@ mitmproxy = "latest"
 "github:always-further/nono" = "latest"
 "github:BurntSushi/bttf" = "latest"
 "github:achristmascarl/rainfrog" = "latest"
+# psql's pager (PSQL_PAGER below); its config and theme are the pspg dotfile group.
+"conda:pspg" = "5.9.1"
 caddy = "latest"
 zellij = "latest"
 "github:pb33f/wiretap" = "latest"
@@ -187,6 +189,10 @@ LAZYJIRA_CONFIG_DIR = "{{env.HOME}}/.config/lazyjira"
 # rip's default graveyard is under the temp dir, which macOS clears on reboot,
 # and Claude Code's sandbox points TMPDIR elsewhere, so pin one shared place.
 RIP_GRAVEYARD = "{{env.HOME}}/.local/share/graveyard"
+# psql pages through pspg; ~/.psqlrc (psql/psqlrc) sets the prompt and display defaults.
+PSQL_PAGER = "pspg -X"
+PSQL_WATCH_PAGER = "pspg --stream"
+PSPG_CONF = "{{env.HOME}}/.config/pspg/pspgconf"
 
 # tuios/shims holds personal stand-ins, ahead of tool directories: its tml
 # opens documents as tuios panes inside tuios, even from a project task that

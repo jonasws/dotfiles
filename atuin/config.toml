@@ -38,4 +38,39 @@ autostart = true
 socket_path = "~/.local/share/atuin/atuin.sock"
 
 [threads]
-capture = true
+enabled = true
+
+# Agents read this history (sandboxed ones through the daemon socket), so keep
+# secrets and production data out of what it stores. These add to atuin's
+# built-in lists: .env files, keys, cloud logins and known token formats.
+[security]
+sensitive_files = [
+  "overrides.properties",
+  ".staging.properties",
+  "*-staging.properties",
+  "log.jsonl",
+  "~/.config/fnox/**",
+  "~/.local/state/fnox/**",
+  "~/dotfiles/fnox/age-se.txt",
+  "gts-customs-archive-prod/**",
+  "*-rolling-stock-events/**",
+]
+redact_patterns = [
+  "ATATT3x[A-Za-z0-9_=-]+",
+  "ctx7sk-[A-Za-z0-9-]+",
+  "AGE-SECRET-KEY-1[0-9A-Z]+",
+  "AGE-PLUGIN-SE-1[0-9A-Z]+",
+]
+
+[output]
+# Never store what these print; the commands themselves are still recorded.
+command_filter = [
+  "^fnox (get|export|exec)",
+  "^op (read|item get|inject)",
+  "security find-generic-password",
+  "host-secrets-keychain",
+  "aws configure export-credentials",
+  "aws-(scoped|role)-credentials",
+  "aws-vault (exec|export)",
+  "aws sts (get-session-token|assume-role|get-scoped-credentials)",
+]

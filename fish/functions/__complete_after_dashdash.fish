@@ -1,7 +1,7 @@
-function __fnox_complete_passthrough \
-    --description "Complete the command after fnox's `--`"
+function __complete_after_dashdash \
+    --description "Complete the command after a wrapper's `--` (fnox exec, aws-vault exec)"
     # Lazy `.*?`, so a `--` among the wrapped command's own arguments is left
-    # alone: only fnox's separator, the first one, is stripped.
+    # alone: only the wrapper's separator, the first one, is stripped.
     set -l rest (string replace -r '^.*?\s--\s' '' -- (commandline -cp))
     if test -z (string trim -- "$rest")
         # `complete -C ""` returns nothing, so the empty case is handled here:

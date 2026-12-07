@@ -29,7 +29,7 @@ function __fnox_install_completions --on-event fish_prompt \
     # Nothing to do only when ours are present and mise's stub is not: leaving
     # the stub alongside them would put fish's filename fallback back into the
     # candidate list, which is the whole thing being fixed.
-    if string match -q '*__fnox_after_dashdash*' -- $rules
+    if string match -q '*__after_dashdash*' -- $rules
         and not string match -q '*__mise_load_fnox*' -- $rules
         return 0
     end
@@ -39,6 +39,6 @@ function __fnox_install_completions --on-event fish_prompt \
     # `-f` on both: candidates come from these functions, never from fish's
     # filename fallback. The generated completion emits its own path candidates
     # when fnox says paths belong.
-    complete -c fnox -f -n 'not __fnox_after_dashdash' -a '(__fnox_usage_complete)'
-    complete -c fnox -f -n __fnox_after_dashdash -a '(__fnox_complete_passthrough)'
+    complete -c fnox -f -n 'not __after_dashdash' -a '(__fnox_usage_complete)'
+    complete -c fnox -f -n __after_dashdash -a '(__complete_after_dashdash)'
 end

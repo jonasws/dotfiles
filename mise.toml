@@ -667,6 +667,12 @@ exclude = ["functions"]
 root = "otree"
 target = "~/.config"
 
+# The Catppuccin Mocha theme sits beside pspgconf: pspg looks for
+# .pspg_theme_<name> in PSPG_CONF's directory (set in mise-global/config.toml).
+[dotfile_groups.pspg]
+root = "pspg"
+target = "~/.config/pspg"
+
 [dotfile_groups.presenterm]
 root = "presenterm"
 target = "~/.config/presenterm"
@@ -779,6 +785,7 @@ mode = "symlink"
 # Directories that sit beside a group's target rather than inside it.
 [dotfiles]
 "~/.local/bin/resign-commits" = { source = "bin/resign-commits", mode = "symlink" }
+"~/.psqlrc" = { source = "psql/psqlrc", mode = "symlink" }
 "~/.local/bin/rex" = { source = "bin/rex", mode = "symlink" }
 "~/.local/bin/aws-scoped-credentials" = { source = "bin/aws-scoped-credentials", mode = "symlink" }
 "~/.local/bin/aws-role-credentials" = { source = "bin/aws-role-credentials", mode = "symlink" }
