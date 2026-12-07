@@ -29,11 +29,11 @@ case "${1:-}" in
   github_public) get MISE_GITHUB_TOKEN ;;
   nexus_basic) printf '%s:%s' "$(id -un)" "$(get NEXUS_PASSWORD)" ;;
   context7) get CONTEXT7_API_KEY ;;
-  twg_basic) printf '%s:%s' "$(get JIRA_EMAIL)" "$(get JIRA_API_TOKEN)" ;;
+  twg_basic) printf '%s:%s' "$(get TWG_EMAIL)" "$(get TWG_API_TOKEN)" ;;
   warm)
     "$fnox" export --format json \
       GITHUB_PERSONAL_ACCESS_TOKEN MISE_GITHUB_TOKEN NEXUS_PASSWORD CONTEXT7_API_KEY \
-      JIRA_EMAIL JIRA_API_TOKEN >/dev/null
+      TWG_EMAIL TWG_API_TOKEN >/dev/null
     ;;
   *) echo "usage: nono-token github_pat_basic|github_public|nexus_basic|context7|twg_basic|warm" >&2; exit 2 ;;
 esac
