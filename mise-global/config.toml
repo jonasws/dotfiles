@@ -177,9 +177,18 @@ minimum_release_age_excludes = [
 ]
 
 [settings.github]
-# mise runs this through sh with its shims stripped from PATH, hence the full
-# path. Agents in nono never reach it: their GITHUB_API_TOKEN comes first.
-credential_command = "~/.local/share/mise/shims/fnox get MISE_GITHUB_TOKEN"
+# fnox's install directory, never its shim: the shim runs `mise exec`, which
+# installs a missing fnox, which needs this token, which runs the shim again.
+# With no fnox installed (a fresh machine, or mid-upgrade) the test fails, mise
+# moves on to the next token source, and fnox installs without a token. The
+# `latest` symlink follows upgrades. Agents in nono get nono's brokered
+# GITHUB_API_TOKEN, which mise checks first; should that ever be missing,
+# nono denies ~/.config/fnox, so the read test skips fnox there too.
+credential_command = 'f=~/.local/share/mise/installs/fnox/latest/fnox; [ -x "$f" ] && [ -r ~/.config/fnox/config.toml ] && "$f" get MISE_GITHUB_TOKEN'
+# gh keeps its token in the keychain, so gh's hosts.yml holds none, and gh is a
+# mise tool too: `gh auth token` as a credential_command would loop like the fnox
+# shim did. Off, so mise stops reading hosts.yml and suggesting that command.
+gh_cli_tokens = false
 
 [env]
 # mise upgrades tsk; its board banner would otherwise advise `tsk update`.

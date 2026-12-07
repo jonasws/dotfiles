@@ -12,10 +12,6 @@ brew "libunistring"
 brew "readline"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@4"
-# Cryptography and SSL/TLS Toolkit
-brew "openssl@3"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
 # Bash scripts that integrate bat with various command-line tools
@@ -32,8 +28,8 @@ brew "cairo"
 brew "circleci"
 # Cross-platform make
 brew "cmake"
-# Container runtimes on MacOS (and Linux) with minimal setup
-brew "colima", restart_service: :changed
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@4"
 # Command-line csv viewer
 brew "csvlens"
 # General-purpose data compression with high compression ratio
@@ -82,6 +78,8 @@ brew "icu4c@78"
 brew "jpeg"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Cryptography and SSL/TLS Toolkit
+brew "openssl@3"
 # Sophisticated file transfer program
 brew "lftp"
 # Postgres C API library
@@ -164,6 +162,8 @@ cask "font-jetbrains-mono"
 cask "ghostty"
 # Web browser
 cask "google-chrome"
+# Desktop app for terminals and coding agents
+cask "herdr-app"
 # Keyboard customiser
 cask "karabiner-elements"
 # Tool to control external monitor brightness & volume

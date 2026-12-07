@@ -1,12 +1,12 @@
 [[plugin.deps]]
 use = "yazi-rs/plugins:piper"
-rev = "1ef5fe0"
+rev = "bebf713"
 hash = "d1e0499cae5f3aeb628c267616d4b682"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:mime-ext"
-rev = "1ef5fe0"
-hash = "b9b3ba0d1e0067fa0b729db184b85fdd"
+rev = "bebf713"
+hash = "606a2b2f306ad947de3fc805ad9ecee3"
 
 [[plugin.deps]]
 use = "aresler/path-from-root"
@@ -20,7 +20,7 @@ hash = "9776f378459072b6c2875eae5addc49d"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:git"
-rev = "1ef5fe0"
+rev = "bebf713"
 hash = "347cc6b190eb0c2fd60513cc7ae37412"
 
 [[flavor.deps]]

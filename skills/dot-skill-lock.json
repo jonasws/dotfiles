@@ -77,24 +77,24 @@
       "updatedAt": "2026-08-10T07:11:24.606Z"
     },
     "proc-cli": {
-      "commit": "418468a7773342a5c811dff0a46468a895cabb27",
+      "commit": "1ef7256be791dcb0018da276536731a7a97ad1bd",
       "installedAt": "2026-10-27T12:07:52.433Z",
-      "skillFolderHash": "5fdd9545f78f0c4f4e4c90f427011fec2bb4cb88",
+      "skillFolderHash": "52415f203e44c008f0a8e46d3a21577dc3efd39a",
       "skillPath": "skills/proc-cli/SKILL.md",
       "source": "yazeed/proc-cli",
       "sourceType": "github",
       "sourceUrl": "https://github.com/yazeed/proc-cli.git",
-      "updatedAt": "2026-11-26T18:42:58.307Z"
+      "updatedAt": "2026-12-08T14:56:13.810Z"
     },
     "tuicr": {
-      "commit": "431347bf9a6f3d8fb3a6a47c8eac7afc2387ee79",
+      "commit": "e257cd7d15f61ae5416bfb15ebcf093b73dec8b1",
       "installedAt": "2026-10-19T10:12:17.770Z",
-      "skillFolderHash": "db52cd63cc78848184fa5ed2adb19d3be6a34d0e",
+      "skillFolderHash": "6e6fec8be6af0e55f325b310a3872db64f8ec3f0",
       "skillPath": "skills/tuicr/SKILL.md",
       "source": "agavra/tuicr",
       "sourceType": "github",
       "sourceUrl": "https://github.com/agavra/tuicr.git",
-      "updatedAt": "2026-11-26T10:57:15.607Z"
+      "updatedAt": "2026-12-09T10:42:37.696Z"
     }
   },
   "version": 3
