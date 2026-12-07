@@ -24,6 +24,13 @@
           "why": "no python3 -c, node -e, heredoc code"
         },
         {
+          "hook": "tabiew-ctl-guard",
+          "on": "Bash, inside nono",
+          "gives": "deny",
+          "fail": "block",
+          "why": "tw ctl import/export: readable files, exports in $TMPDIR/tabiew"
+        },
+        {
           "hook": "repl-lint",
           "on": "REPL",
           "gives": "deny / ask",
