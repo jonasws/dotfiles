@@ -542,6 +542,7 @@ exclude = ["mcp-servers.json"]
 "~/.claude/skills/draft-pane" = { mode = "symlink" }
 "~/.claude/skills/find-docs" = { mode = "symlink" }
 "~/.claude/skills/maven-kotlin-builds" = { mode = "symlink" }
+"~/.claude/skills/norsk-expert" = { mode = "symlink" }
 "~/.claude/skills/sibling-api-docs" = { mode = "symlink" }
 "~/.claude/skills/request-review" = { mode = "symlink" }
 "~/.claude/skills/slide-show" = { mode = "symlink" }
@@ -789,6 +790,9 @@ mode = "symlink"
 "~/.local/bin/resign-commits" = { source = "bin/resign-commits", mode = "symlink" }
 "~/.psqlrc" = { source = "psql/psqlrc", mode = "symlink" }
 "~/.local/bin/rex" = { source = "bin/rex", mode = "symlink" }
+"~/.local/bin/norsk-expert" = { source = "bin/norsk-expert", mode = "symlink" }
+"~/.pi/agent/settings.json" = { source = "pi/settings.json", mode = "symlink" }
+"~/.pi/agent/themes" = { source = "pi/themes", mode = "symlink" }
 "~/.local/bin/aws-scoped-credentials" = { source = "bin/aws-scoped-credentials", mode = "symlink" }
 "~/.local/bin/aws-role-credentials" = { source = "bin/aws-role-credentials", mode = "symlink" }
 "~/.local/bin/aws-cached-credentials" = { source = "bin/aws-cached-credentials", mode = "symlink" }

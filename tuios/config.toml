@@ -843,6 +843,14 @@ label = "Who the agent calls (nono)"
 run = ["/bin/sh", "-c", "exec ~/.config/tuios/scripts/nono-calls.sh"]
 in = "silent"
 
+# The Norwegian language expert: Pi on the local Borealis model, in its own
+# nono profile. The model is freed after 3 idle minutes and when the pane closes.
+[[actions]]
+name = "norsk-expert"
+label = "Norwegian language expert"
+run = ["/bin/sh", "-c", "exec ~/.local/bin/norsk-expert"]
+in = "pane"
+
 # prefix+space opens the tools menu: every popup and picker under one key, with
 # its name beside it. The direct keys above still work.
 [menus.tools]
@@ -864,6 +872,7 @@ items = [
   "---",
   { action = "user:cockpit-open-the-orchestrator-session", key = "C", label = "Cockpit" },
   { action = "user:nittedal", key = "n", label = "Nittedal departures" },
+  { action = "user:norsk-expert", key = "N", label = "Norwegian language expert" },
   { action = "user:open-f1-dashboard", key = "F", label = "F1 dashboard" },
   { action = "user:nono-calls", key = "w", label = "Who the agent calls" },
   { action = "user:hotkeys", key = "?", label = "Hotkeys" },

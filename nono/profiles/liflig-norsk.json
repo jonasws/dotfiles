@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/refs/heads/main/crates/nono-cli/data/nono-profile.schema.json",
+  "extends": [
+    "default"
+  ],
+  "meta": {
+    "name": "liflig-norsk",
+    "description": "norsk-expert: Pi with llama-server serving a local Borealis model, for wording text the user pastes. Reads the three programs, the launcher and its prompt; bin/norsk-expert grants the model's cache folder, the drafts folder (read-write) and the one localhost port per run. Writes only its state folder and the drafts folder. fd and rg come from Homebrew, which the default profile already reads. Metal for the GPU; no other network, no tuios, no workspace."
+  },
+  "filesystem": {
+    "allow": [
+      "~/.local/state/norsk-expert"
+    ],
+    "read": [
+      "~/.local/share/mise/installs/llama-cpp",
+      "~/.local/share/mise/installs/node",
+      "~/.local/share/mise/installs/npm-earendil-works-pi-coding-agent",
+      "~/dotfiles/pi"
+    ],
+    "read_file": [
+      "~/dotfiles/bin/norsk-expert"
+    ]
+  },
+  "network": {
+    "block": true
+  },
+  "allow_gpu": true,
+  "workdir": {
+    "access": "none"
+  }
+}

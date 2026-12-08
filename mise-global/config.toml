@@ -42,6 +42,7 @@ node = "24"
 "npm:defuddle" = "latest"
 "npm:@tobilu/qmd" = "latest"
 "npm:ctx7" = "latest"
+"npm:@earendil-works/pi-coding-agent" = "latest"
 "npm:@vygruppen/spor-mcp-server" = { version = "latest", allow_low_downloads = true }
 "npm:typescript-language-server" = "6"
 "npm:typescript" = "6"
@@ -137,6 +138,7 @@ atuin = { version = "latest", postinstall = "for a in \"$MISE_TOOL_INSTALL_PATH\
 "aqua:asciinema/asciinema" = "latest"
 twg = { version = "latest", bin = "twg", checksum_url = "https://teamwork-graph.atlassian.com/cli/SHA256SUMS-v{{ version }}", platforms = { windows-arm64 = { bin = "twg.exe", url = "https://teamwork-graph.atlassian.com/cli/twg-windows-arm64-v{{ version }}.exe" }, windows-x64 = { bin = "twg.exe", url = "https://teamwork-graph.atlassian.com/cli/twg-windows-x64-v{{ version }}.exe" } }, url = 'https://teamwork-graph.atlassian.com/cli/twg-{{ os(macos="darwin") }}-{{ arch() }}-v{{ version }}', version_date_expr = "[[fromJSON(body).version, fromJSON(body).publishedAt]]", version_json_path = ".version", version_list_url = "https://teamwork-graph.atlassian.com/cli/manifest.json" }
 "github:AltanS/collie" = "latest"
+"llama.cpp" = "latest"
 
 [settings]
 # No `lockfile = true`: that creates a mise.lock in every project mise touches,

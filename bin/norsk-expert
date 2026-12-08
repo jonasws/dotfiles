@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# norsk-expert: Pi on NB's Borealis 2, for wording and proofreading Norwegian
+# and English text. Both run in the liflig-norsk nono profile: no network but
+# the one localhost port between them, read-only model and programs, writes to
+# its own state folder and the drafts folder only, so a draft never leaves the
+# laptop. Pi starts in the drafts folder with read, edit and write, so a draft
+# can be named instead of pasted. llama-server
+# lives exactly as long as Pi: it is stopped when Pi exits, the pane closes or
+# the script is interrupted. While Pi stays open, the server frees the model
+# after NORSK_EXPERT_IDLE seconds without a request and loads it again on the
+# next one (about 2 s), so an idle pane holds ~200 MB instead of ~13 GB.
+#
+#   norsk-expert                  # chat in this terminal
+#   norsk-expert -p 'TEXT'        # answer once and exit (arguments go to Pi)
+#
+# The model is read from the Hugging Face cache and never downloaded here; the
+# first download is a manual `llama-server -hf REPO:QUANT`.
+set -euo pipefail
+
+port=${NORSK_EXPERT_PORT:-8091}
+repo=${NORSK_EXPERT_REPO:-NbAiLab/borealis2-26b-a4b-preview-gguf}
+quant=${NORSK_EXPERT_QUANT:-Q3_K_M}
+idle=${NORSK_EXPERT_IDLE:-180}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/norsk-expert
+drafts=${NORSK_EXPERT_DRAFTS:-$HOME/Documents/utkast}
+self=$(readlink -f "$0")
+
+health() { curl -sf -o /dev/null "http://127.0.0.1:$port/health"; }
+
+if [[ -z ${NORSK_EXPERT_INNER:-} ]]; then
+  if [[ -n ${NONO_CAP_FILE:-} ]]; then
+    echo "norsk-expert: runs in a sandbox of its own, which cannot nest in this one; open it in a pane outside the agent sandbox" >&2
+    exit 1
+  fi
+  if health; then
+    echo "norsk-expert: port $port is already serving a model; use the norsk-expert that is open" >&2
+    exit 1
+  fi
+  cache="$HOME/.cache/huggingface/hub/models--${repo//\//--}"
+  shopt -s nullglob
+  ggufs=("$cache"/snapshots/*/*-"$quant".gguf)
+  if (( ${#ggufs[@]} == 0 )); then
+    echo "norsk-expert: $repo:$quant is not downloaded; run once: llama-server -hf $repo:$quant --no-mmproj" >&2
+    exit 1
+  fi
+  node=$(mise which node)
+  mkdir -p "$state/pi" "$drafts"
+  # The look is shared with plain Pi (~/.pi/agent links the same files). The
+  # settings are copied, since the sandbox cannot write to dotfiles and Pi
+  # writes /settings changes back; those last until the next launch.
+  ln -sfn "${self%/bin/*}/pi/themes" "$state/pi/themes"
+  cp "${self%/bin/*}/pi/settings.json" "$state/pi/settings.json"
+  cat >"$state/pi/models.json" <<EOF
+{
+  "providers": {
+    "borealis": {
+      "baseUrl": "http://127.0.0.1:$port/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "compat": { "supportsDeveloperRole": false, "supportsReasoningEffort": false },
+      "models": [
+        {
+          "id": "borealis",
+          "name": "$repo:$quant (local)",
+          "reasoning": false,
+          "input": ["text"],
+          "contextWindow": 16384,
+          "maxTokens": 4096,
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
+        }
+      ]
+    }
+  }
+}
+EOF
+  cd "$drafts"
+  # tuios reads the pane's agent from this hint, as nono/launch-agent sets it.
+  export TUIOS_AGENT=pi
+  exec mise exec -- nono run --silent --allow-gpu --profile liflig-norsk \
+    --read "$cache" --allow "$drafts" --open-port "$port" -- \
+    /usr/bin/env NORSK_EXPERT_INNER=1 \
+    NORSK_EXPERT_MODEL="${ggufs[0]}" \
+    NORSK_EXPERT_LLAMA="$(mise which llama-server)" \
+    NORSK_EXPERT_PI="$(mise which pi)" \
+    PI_CODING_AGENT_DIR="$state/pi" PI_OFFLINE=1 \
+    PATH="${node%/*}:/opt/homebrew/bin:/usr/bin:/bin" \
+    "$self" "$@"
+fi
+
+"$NORSK_EXPERT_LLAMA" -m "$NORSK_EXPERT_MODEL" --no-mmproj \
+  --host 127.0.0.1 --port "$port" -c 16384 -np 1 --alias borealis \
+  --sleep-idle-seconds "$idle" \
+  >"$state/llama-server.log" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+printf 'norsk-expert: loading the model ' >&2
+until health; do
+  if ! kill -0 "$server" 2>/dev/null; then
+    printf '\nnorsk-expert: llama-server exited; last lines of %s:\n' "$state/llama-server.log" >&2
+    tail -n 15 "$state/llama-server.log" >&2
+    exit 1
+  fi
+  printf '.' >&2
+  sleep 0.5
+done
+printf ' ready\n' >&2
+
+"$NORSK_EXPERT_PI" --model borealis/borealis \
+  --tools read,edit,write --no-skills --no-extensions --no-context-files --no-session \
+  --system-prompt "$(cat "${self%/bin/*}/pi/norsk-expert.md")" \
+  "$@"

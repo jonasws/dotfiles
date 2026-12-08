@@ -1,0 +1,8 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "theme": "catppuccin-latte/catppuccin-mocha",
+  "quietStartup": "header",
+  "collapseChangelog": true,
+  "hideThinkingBlock": true,
+  "editorPaddingX": 1
+}
