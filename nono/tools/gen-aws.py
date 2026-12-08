@@ -20,7 +20,8 @@ Agents get read-only AWS: the host profiles are scoped by an STS scope-down poli
 and nono refuses any operation that is not a read before it is signed. Writes
 are left to you, outside the sandbox.
 
-Run after changing aws/config:  python3 -I nono/tools/gen-aws.py
+Run after changing aws/config or aws/policies:  mise run nono:gen-aws
+(uv run --with botocore python -I nono/tools/gen-aws.py; a newer botocore knows newer services.)
 """
 
 import configparser
@@ -28,7 +29,9 @@ import fnmatch
 import hashlib
 import json
 import pathlib
+import re
 import shlex
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 AWS_CONFIG = ROOT / "aws" / "config"
@@ -39,45 +42,23 @@ POLICY_DIR = ROOT / "aws" / "policies"
 SCHEMA = "https://raw.githubusercontent.com/nolabs-ai/nono/refs/heads/main/crates/nono-cli/data/nono-profile.schema.json"
 
 READ_OPERATIONS = ["Describe*", "List*", "Get*", "BatchGet*", "Search*", "Lookup*"]
+POST_READ_OPERATIONS = ("Get", "List", "BatchGet")
 
-# Services whose operation nono reads from the request (JSON, Query, RPCv2).
-OPERATION_SERVICES = [
-    "acm", "api.ecr", "application-autoscaling", "autoscaling", "cloudformation",
-    "cloudtrail", "codebuild", "codepipeline", "cognito-idp", "dynamodb", "ec2", "ecs",
-    "elasticloadbalancing", "events", "kms", "logs", "monitoring", "rds",
-    "scheduler", "secretsmanager", "sns", "sqs", "ssm", "states", "tagging",
-    "wafv2",
-]
-# REST services: no operation name to read, so only GET and HEAD pass.
-REST_SERVICES = ["apigateway", "lambda", "s3"]
-# REST services that read over POST: GET and HEAD pass, and POST only to the
-# paths of their Get/List/BatchGet operations (from botocore's service model).
-# X-Ray's GetSamplingTargets is left out: SDKs report sampling statistics with it.
-POST_READ_SERVICES = {
-    "xray": [
-        "/Traces", "/EncryptionConfig", "/GetGroup", "/Groups", "/GetIndexingRules",
-        "/Insight", "/InsightEvents", "/InsightImpactGraph", "/InsightSummaries",
-        "/GetRetrievedTracesGraph", "/GetSamplingRules", "/SamplingStatisticSummaries",
-        "/ServiceGraph", "/TimeSeriesServiceStatistics", "/TraceGraph",
-        "/GetTraceSegmentDestination", "/TraceSummaries", "/ListResourcePolicies",
-        "/ListRetrievedTraces", "/ListTagsForResource",
-    ],
-    "application-signals": [
-        "/budget-report", "/get-instrumentation-configuration",
-        "/get-instrumentation-configuration-status", "/service", "/auditFindings",
-        "/events", "/grouping-attribute-definitions",
-        "/list-instrumentation-configurations", "/service-dependencies",
-        "/service-dependents", "/slos", "/service-operations", "/service/states",
-    ],
-}
-# Global endpoints, signed in us-east-1.
-GLOBAL_QUERY_SERVICES = {"iam": "iam.amazonaws.com"}
-GLOBAL_REST_SERVICES = {"route53": "route53.amazonaws.com", "cloudfront": "cloudfront.amazonaws.com"}
+# Everything else about a service (endpoint prefix, signing name, protocol, which
+# operations read over POST, whether it has one global endpoint) comes from
+# botocore's service models, for every service the policy allows.
 
-
-# SigV4 signing names that differ from the endpoint prefix.
-SIGNING_NAMES = {"api.ecr": "ecr"}
-
+# IAM service prefixes whose botocore service name differs.
+BOTOCORE_NAMES = {"elasticloadbalancing": "elbv2", "states": "stepfunctions", "tag": "resourcegroupstaggingapi"}
+# Protocols whose operation name nono reads from the request; for the REST
+# protocols only GET and HEAD pass, and POST only to the read operations' paths.
+OPERATION_PROTOCOLS = {"json", "query", "ec2", "smithy-rpc-v2-cbor"}
+# Operations named like reads that are not: SDKs report X-Ray sampling
+# statistics with GetSamplingTargets.
+NOT_READS = {"GetSamplingTargets"}
+# Global endpoints the endpoint rules no longer return but tools still call.
+EXTRA_GLOBAL_HOSTS = {"s3": "s3.amazonaws.com"}
+GLOBAL_SIGNING_REGION = "us-east-1"
 
 # Content the agents' policy withholds, in words an agent can act on. Each entry
 # is either a Deny pattern in the policy or an action no Allow pattern grants;
@@ -113,23 +94,75 @@ WITHHELD = {
     "cloudformation:ListResources": "Cloud Control reads, which call the target service on your behalf",
 }
 
-# IAM service prefixes whose endpoint prefix differs.
-IAM_PREFIXES = {"monitoring": "cloudwatch", "api.ecr": "ecr", "tagging": "tag"}
-REST_IAM_PREFIXES = set(REST_SERVICES) | set(GLOBAL_REST_SERVICES)
-POST_READ_OPERATIONS = ("Get", "List", "BatchGet")
+class Service:
+    """One IAM service prefix: how nono routes and filters it."""
+
+    def __init__(self, prefix, endpoint_prefix, signing_name, kind, post_paths, global_host):
+        self.prefix = prefix
+        self.endpoint_prefix = endpoint_prefix
+        self.signing_name = signing_name
+        self.kind = kind  # "operation", "rest" or "sts"
+        self.post_paths = post_paths
+        self.global_host = global_host
 
 
-def nono_forwards(action):
+def glob_path(request_uri):
+    """nono path glob for a botocore requestUri: {Key+} spans segments, {Key} one."""
+    path = request_uri.split("?", 1)[0]
+    return re.sub(r"\{[^}]+\+\}", "**", re.sub(r"\{[^}+]+\}", "*", path))
+
+
+def load_services(prefixes, region):
+    import botocore.session
+
+    session = botocore.session.get_session()
+    available = set(session.get_available_services())
+    services = {}
+    for prefix in prefixes:
+        name = BOTOCORE_NAMES.get(prefix, prefix)
+        if name not in available:
+            raise SystemExit(f"the policy allows {prefix}, but botocore has no service {name}: "
+                             f"map it in BOTOCORE_NAMES in {pathlib.Path(__file__).name}")
+        client = session.create_client(name, region_name=region,
+                                       aws_access_key_id="placeholder", aws_secret_access_key="placeholder")
+        model = client.meta.service_model
+        host = urllib.parse.urlparse(client.meta.endpoint_url).hostname
+        global_host = host if region not in host.split(".") else None
+        post_paths = []
+        if prefix == "sts":
+            kind = "sts"
+        elif model.resolved_protocol in OPERATION_PROTOCOLS:
+            kind = "operation"
+        else:
+            kind = "rest"
+            writes = set()
+            for op in model.operation_names:
+                http = model.operation_model(op).http
+                if http.get("method") != "POST":
+                    continue
+                if op.startswith(POST_READ_OPERATIONS) and op not in NOT_READS:
+                    post_paths.append(glob_path(http["requestUri"]))
+                else:
+                    writes.add(glob_path(http["requestUri"]))
+            # A read that shares its POST path with a write is left to IAM: the
+            # proxy cannot tell the two apart.
+            post_paths = [p for p in post_paths if p not in writes]
+        services[prefix] = Service(prefix, model.endpoint_prefix, model.signing_name or model.endpoint_prefix,
+                                   kind, sorted(set(post_paths)), global_host)
+    return services
+
+
+def nono_forwards(action, services):
     """Whether nono's proxy forwards a request for this IAM action on the CLI path."""
-    service, operation = action.split(":", 1)
-    if service == "sts":
+    prefix, operation = action.split(":", 1)
+    service = services.get(prefix)
+    if service is None:
+        return False
+    if service.kind == "sts":
         return operation == "GetCallerIdentity"
-    if service in REST_IAM_PREFIXES:
-        return True
-    if service in POST_READ_SERVICES:
-        return operation.startswith(POST_READ_OPERATIONS) and operation != "GetSamplingTargets"
-    routed = {IAM_PREFIXES.get(s, s) for s in OPERATION_SERVICES} | set(GLOBAL_QUERY_SERVICES)
-    return service in routed and any(operation.startswith(p.rstrip("*")) for p in READ_OPERATIONS)
+    if service.kind == "rest":
+        return operation not in NOT_READS
+    return any(operation.startswith(p.rstrip("*")) for p in READ_OPERATIONS)
 
 
 def scoped_profile(parser, name):
@@ -188,7 +221,7 @@ def could_overlap(a, b):
             or fnmatch.fnmatchcase(ob.replace("*", "X"), oa))
 
 
-def agent_context(profiles, parents, policy_name, policy):
+def agent_context(profiles, parents, policy_name, policy, services):
     statements = policy["Statement"]
     allowed = [a for s in statements if s["Effect"] == "Allow" for a in s["Action"]]
     denied = [a for s in statements if s["Effect"] == "Deny" for a in s["Action"]]
@@ -202,7 +235,7 @@ def agent_context(profiles, parents, policy_name, policy):
     withheld = {}
     for action in WITHHELD:
         withheld.setdefault(WITHHELD[action], []).append(action)
-    cli_refused = [a for a in allowed if not nono_forwards(a)]
+    cli_refused = [a for a in allowed if not nono_forwards(a, services)]
     example = "cnops-dev-readonly" if "cnops-dev-readonly" in profiles else sorted(profiles)[0]
 
     lines = [
@@ -227,8 +260,10 @@ def agent_context(profiles, parents, policy_name, policy):
     proxy = (
         "The CLI and SDKs also pass nono's proxy, which forwards only operations named "
         + "/".join(p.rstrip("*") for p in READ_OPERATIONS) + "*, GET/HEAD for "
-        + ", ".join(sorted(REST_IAM_PREFIXES)) + ", GET/HEAD and POST to the read operations' paths for "
-        + ", ".join(sorted(POST_READ_SERVICES)) + ", and sts GetCallerIdentity; anything else gets HTTP 403."
+        + ", ".join(sorted(s.prefix for s in services.values() if s.kind == "rest" and not s.post_paths))
+        + ", GET/HEAD and POST to the read operations' paths for "
+        + ", ".join(sorted(s.prefix for s in services.values() if s.kind == "rest" and s.post_paths))
+        + ", and sts GetCallerIdentity; anything else gets HTTP 403."
     )
     if cli_refused:
         proxy += " Allowed by the policy but refused there: " + ", ".join(cli_refused) + "."
@@ -318,43 +353,45 @@ def main():
     OUT_CONFIG.parent.mkdir(parents=True, exist_ok=True)
     OUT_CONFIG.write_text("\n".join(lines))
 
+    allowed = [a for s in policy["Statement"] if s["Effect"] == "Allow" for a in s["Action"]]
+    prefixes = list(dict.fromkeys(a.split(":", 1)[0] for a in allowed))
+    regions = sorted(set(profiles.values()))
+    services = load_services(prefixes, regions[0])
+    for prefix, service in services.items():
+        if not any(nono_forwards(a, services) for a in allowed if a.split(":", 1)[0] == prefix):
+            raise SystemExit(f"the policy allows {prefix}, but nono's proxy would refuse every one of its actions")
+
     aws_auth = {"profiles": keys}
     routes = {}
-    for service in OPERATION_SERVICES:
-        routes[f"aws_{service.replace('.', '_').replace('-', '_')}"] = {
-            "upstream": f"https://{service}.*.amazonaws.com",
-            "aws_auth": {**aws_auth, "service": SIGNING_NAMES.get(service, service)},
-            "endpoint_policy": operation_policy(READ_OPERATIONS),
-        }
-    routes["aws_sts"] = {
-        "upstream": "https://sts.*.amazonaws.com",
-        "aws_auth": {**aws_auth, "service": "sts"},
-        "endpoint_policy": operation_policy(["GetCallerIdentity"]),
-    }
-    for service in REST_SERVICES:
-        routes[f"aws_{service}"] = {
-            "upstream": f"https://{service}.*.amazonaws.com",
-            "aws_auth": {**aws_auth, "service": service},
-            "endpoint_policy": rest_policy(),
-        }
-    for service, paths in POST_READ_SERVICES.items():
-        routes[f"aws_{service.replace('-', '_')}"] = {
-            "upstream": f"https://{service}.*.amazonaws.com",
-            "aws_auth": {**aws_auth, "service": service},
-            "endpoint_policy": rest_policy(paths),
-        }
-    for service, host in GLOBAL_QUERY_SERVICES.items():
-        routes[f"aws_{service}"] = {
-            "upstream": f"https://{host}",
-            "aws_auth": {**aws_auth, "region": "us-east-1", "service": service},
-            "endpoint_policy": operation_policy(READ_OPERATIONS),
-        }
-    for service, host in GLOBAL_REST_SERVICES.items():
-        routes[f"aws_{service}"] = {
-            "upstream": f"https://{host}",
-            "aws_auth": {**aws_auth, "region": "us-east-1", "service": service},
-            "endpoint_policy": rest_policy(),
-        }
+    for service in services.values():
+        if service.kind == "sts":
+            policy_rules = operation_policy(["GetCallerIdentity"])
+        elif service.kind == "operation":
+            policy_rules = operation_policy(READ_OPERATIONS)
+        else:
+            policy_rules = rest_policy(service.post_paths)
+        auth = {**aws_auth, "service": service.signing_name}
+        name = "aws_" + re.sub(r"[.-]", "_", service.endpoint_prefix)
+        if service.global_host:
+            hosts = {name: (service.global_host, GLOBAL_SIGNING_REGION)}
+        else:
+            # The region wildcard works only on amazonaws.com; newer SDKs call
+            # SERVICE.REGION.api.aws for some services, so each region gets its own.
+            routes[name] = {
+                "upstream": f"https://{service.endpoint_prefix}.*.amazonaws.com",
+                "aws_auth": auth,
+                "endpoint_policy": policy_rules,
+            }
+            hosts = {f"{name}_api_{region.replace('-', '_')}": (f"{service.endpoint_prefix}.{region}.api.aws", region)
+                     for region in regions}
+        if service.prefix in EXTRA_GLOBAL_HOSTS:
+            hosts[f"{name}_global"] = (EXTRA_GLOBAL_HOSTS[service.prefix], GLOBAL_SIGNING_REGION)
+        for route, (host, region) in hosts.items():
+            routes[route] = {
+                "upstream": f"https://{host}",
+                "aws_auth": {**auth, "region": region},
+                "endpoint_policy": policy_rules,
+            }
 
     profile = {
         "$schema": SCHEMA,
@@ -381,7 +418,7 @@ def main():
     }
     OUT_PROFILE.write_text(json.dumps(profile, indent=2) + "\n")
     OUT_CONTEXT.parent.mkdir(parents=True, exist_ok=True)
-    OUT_CONTEXT.write_text(agent_context(profiles, parents, policy_name, policy))
+    OUT_CONTEXT.write_text(agent_context(profiles, parents, policy_name, policy, services))
     print(f"{len(keys)} profiles, {len(routes)} routes -> {OUT_CONFIG.relative_to(ROOT)}, "
           f"{OUT_PROFILE.relative_to(ROOT)}, {OUT_CONTEXT}")
 

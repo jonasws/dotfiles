@@ -7,40 +7,75 @@
   "network": {
     "credentials": [
       "aws_acm",
+      "aws_acm_api_eu_west_1",
       "aws_api_ecr",
+      "aws_api_ecr_api_eu_west_1",
       "aws_apigateway",
+      "aws_apigateway_api_eu_west_1",
       "aws_application_autoscaling",
+      "aws_application_autoscaling_api_eu_west_1",
       "aws_application_signals",
+      "aws_application_signals_api_eu_west_1",
       "aws_autoscaling",
+      "aws_autoscaling_api_eu_west_1",
       "aws_cloudformation",
+      "aws_cloudformation_api_eu_west_1",
       "aws_cloudfront",
       "aws_cloudtrail",
+      "aws_cloudtrail_api_eu_west_1",
       "aws_codebuild",
+      "aws_codebuild_api_eu_west_1",
       "aws_codepipeline",
+      "aws_codepipeline_api_eu_west_1",
       "aws_cognito_idp",
+      "aws_cognito_idp_api_eu_west_1",
       "aws_dynamodb",
+      "aws_dynamodb_api_eu_west_1",
       "aws_ec2",
+      "aws_ec2_api_eu_west_1",
       "aws_ecs",
+      "aws_ecs_api_eu_west_1",
       "aws_elasticloadbalancing",
+      "aws_elasticloadbalancing_api_eu_west_1",
       "aws_events",
+      "aws_events_api_eu_west_1",
       "aws_iam",
       "aws_kms",
+      "aws_kms_api_eu_west_1",
       "aws_lambda",
+      "aws_lambda_api_eu_west_1",
       "aws_logs",
+      "aws_logs_api_eu_west_1",
       "aws_monitoring",
+      "aws_monitoring_api_eu_west_1",
       "aws_rds",
+      "aws_rds_api_eu_west_1",
       "aws_route53",
       "aws_s3",
+      "aws_s3_api_eu_west_1",
+      "aws_s3_global",
       "aws_scheduler",
+      "aws_scheduler_api_eu_west_1",
       "aws_secretsmanager",
+      "aws_secretsmanager_api_eu_west_1",
       "aws_sns",
+      "aws_sns_api_eu_west_1",
       "aws_sqs",
+      "aws_sqs_api_eu_west_1",
       "aws_ssm",
+      "aws_ssm_api_eu_west_1",
       "aws_states",
+      "aws_states_api_eu_west_1",
       "aws_sts",
+      "aws_sts_api_eu_west_1",
       "aws_tagging",
+      "aws_tagging_api_eu_west_1",
+      "aws_transfer",
+      "aws_transfer_api_eu_west_1",
       "aws_wafv2",
-      "aws_xray"
+      "aws_wafv2_api_eu_west_1",
+      "aws_xray",
+      "aws_xray_api_eu_west_1"
     ],
     "custom_credentials": {
       "aws_acm": {
@@ -94,8 +129,8 @@
           ]
         }
       },
-      "aws_api_ecr": {
-        "upstream": "https://api.ecr.*.amazonaws.com",
+      "aws_acm_api_eu_west_1": {
+        "upstream": "https://acm.eu-west-1.api.aws",
         "aws_auth": {
           "profiles": {
             "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
@@ -111,7 +146,8 @@
             "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
-          "service": "ecr"
+          "service": "acm",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -141,6 +177,77 @@
                 "Search*",
                 "Lookup*"
               ]
+            }
+          ]
+        }
+      },
+      "aws_apigateway": {
+        "upstream": "https://apigateway.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "apigateway"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_apigateway_api_eu_west_1": {
+        "upstream": "https://apigateway.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "apigateway",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
             }
           ]
         }
@@ -196,6 +303,233 @@
           ]
         }
       },
+      "aws_application_autoscaling_api_eu_west_1": {
+        "upstream": "https://application-autoscaling.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "application-autoscaling",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_application_signals": {
+        "upstream": "https://application-signals.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "application-signals"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/auditFindings"
+            },
+            {
+              "method": "POST",
+              "path": "/budget-report"
+            },
+            {
+              "method": "POST",
+              "path": "/events"
+            },
+            {
+              "method": "POST",
+              "path": "/get-instrumentation-configuration"
+            },
+            {
+              "method": "POST",
+              "path": "/get-instrumentation-configuration-status"
+            },
+            {
+              "method": "POST",
+              "path": "/grouping-attribute-definitions"
+            },
+            {
+              "method": "POST",
+              "path": "/list-instrumentation-configurations"
+            },
+            {
+              "method": "POST",
+              "path": "/service"
+            },
+            {
+              "method": "POST",
+              "path": "/service-dependencies"
+            },
+            {
+              "method": "POST",
+              "path": "/service-dependents"
+            },
+            {
+              "method": "POST",
+              "path": "/service-operations"
+            },
+            {
+              "method": "POST",
+              "path": "/service/states"
+            },
+            {
+              "method": "POST",
+              "path": "/slos"
+            }
+          ]
+        }
+      },
+      "aws_application_signals_api_eu_west_1": {
+        "upstream": "https://application-signals.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "application-signals",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/auditFindings"
+            },
+            {
+              "method": "POST",
+              "path": "/budget-report"
+            },
+            {
+              "method": "POST",
+              "path": "/events"
+            },
+            {
+              "method": "POST",
+              "path": "/get-instrumentation-configuration"
+            },
+            {
+              "method": "POST",
+              "path": "/get-instrumentation-configuration-status"
+            },
+            {
+              "method": "POST",
+              "path": "/grouping-attribute-definitions"
+            },
+            {
+              "method": "POST",
+              "path": "/list-instrumentation-configurations"
+            },
+            {
+              "method": "POST",
+              "path": "/service"
+            },
+            {
+              "method": "POST",
+              "path": "/service-dependencies"
+            },
+            {
+              "method": "POST",
+              "path": "/service-dependents"
+            },
+            {
+              "method": "POST",
+              "path": "/service-operations"
+            },
+            {
+              "method": "POST",
+              "path": "/service/states"
+            },
+            {
+              "method": "POST",
+              "path": "/slos"
+            }
+          ]
+        }
+      },
       "aws_autoscaling": {
         "upstream": "https://autoscaling.*.amazonaws.com",
         "aws_auth": {
@@ -214,6 +548,58 @@
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
           "service": "autoscaling"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_autoscaling_api_eu_west_1": {
+        "upstream": "https://autoscaling.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "autoscaling",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -298,6 +684,130 @@
           ]
         }
       },
+      "aws_cloudformation_api_eu_west_1": {
+        "upstream": "https://cloudformation.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "cloudformation",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_cloudfront": {
+        "upstream": "https://cloudfront.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "cloudfront",
+          "region": "us-east-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/connection-functions"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/connection-groups"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/distribution-tenants"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/distribution-tenants-by-customization"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/distributionsByRealtimeLogConfig"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/domain-conflicts"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/get-realtime-log-config"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/get-resource-policy"
+            },
+            {
+              "method": "POST",
+              "path": "/2020-05-31/trust-stores"
+            }
+          ]
+        }
+      },
       "aws_cloudtrail": {
         "upstream": "https://cloudtrail.*.amazonaws.com",
         "aws_auth": {
@@ -349,8 +859,8 @@
           ]
         }
       },
-      "aws_codebuild": {
-        "upstream": "https://codebuild.*.amazonaws.com",
+      "aws_cloudtrail_api_eu_west_1": {
+        "upstream": "https://cloudtrail.eu-west-1.api.aws",
         "aws_auth": {
           "profiles": {
             "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
@@ -366,466 +876,8 @@
             "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
-          "service": "codebuild"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_codepipeline": {
-        "upstream": "https://codepipeline.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "codepipeline"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_cognito_idp": {
-        "upstream": "https://cognito-idp.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "cognito-idp"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_dynamodb": {
-        "upstream": "https://dynamodb.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "dynamodb"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_ec2": {
-        "upstream": "https://ec2.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "ec2"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_ecs": {
-        "upstream": "https://ecs.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "ecs"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_elasticloadbalancing": {
-        "upstream": "https://elasticloadbalancing.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "elasticloadbalancing"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_events": {
-        "upstream": "https://events.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "events"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_kms": {
-        "upstream": "https://kms.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "kms"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_logs": {
-        "upstream": "https://logs.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "logs"
+          "service": "cloudtrail",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -910,6 +962,1314 @@
           ]
         }
       },
+      "aws_monitoring_api_eu_west_1": {
+        "upstream": "https://monitoring.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "monitoring",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_codebuild": {
+        "upstream": "https://codebuild.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "codebuild"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_codebuild_api_eu_west_1": {
+        "upstream": "https://codebuild.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "codebuild",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_codepipeline": {
+        "upstream": "https://codepipeline.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "codepipeline"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_codepipeline_api_eu_west_1": {
+        "upstream": "https://codepipeline.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "codepipeline",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_cognito_idp": {
+        "upstream": "https://cognito-idp.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "cognito-idp"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_cognito_idp_api_eu_west_1": {
+        "upstream": "https://cognito-idp.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "cognito-idp",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_dynamodb": {
+        "upstream": "https://dynamodb.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "dynamodb"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_dynamodb_api_eu_west_1": {
+        "upstream": "https://dynamodb.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "dynamodb",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_ec2": {
+        "upstream": "https://ec2.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ec2"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_ec2_api_eu_west_1": {
+        "upstream": "https://ec2.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ec2",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_api_ecr": {
+        "upstream": "https://api.ecr.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ecr"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_api_ecr_api_eu_west_1": {
+        "upstream": "https://api.ecr.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ecr",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_ecs": {
+        "upstream": "https://ecs.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ecs"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_ecs_api_eu_west_1": {
+        "upstream": "https://ecs.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ecs",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_elasticloadbalancing": {
+        "upstream": "https://elasticloadbalancing.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "elasticloadbalancing"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_elasticloadbalancing_api_eu_west_1": {
+        "upstream": "https://elasticloadbalancing.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "elasticloadbalancing",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_events": {
+        "upstream": "https://events.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "events"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_events_api_eu_west_1": {
+        "upstream": "https://events.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "events",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_iam": {
+        "upstream": "https://iam.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "iam",
+          "region": "us-east-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_kms": {
+        "upstream": "https://kms.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "kms"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_kms_api_eu_west_1": {
+        "upstream": "https://kms.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "kms",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_lambda": {
+        "upstream": "https://lambda.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "lambda"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_lambda_api_eu_west_1": {
+        "upstream": "https://lambda.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "lambda",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_logs": {
+        "upstream": "https://logs.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "logs"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_logs_api_eu_west_1": {
+        "upstream": "https://logs.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "logs",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
       "aws_rds": {
         "upstream": "https://rds.*.amazonaws.com",
         "aws_auth": {
@@ -961,8 +2321,8 @@
           ]
         }
       },
-      "aws_scheduler": {
-        "upstream": "https://scheduler.*.amazonaws.com",
+      "aws_rds_api_eu_west_1": {
+        "upstream": "https://rds.eu-west-1.api.aws",
         "aws_auth": {
           "profiles": {
             "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
@@ -978,7 +2338,8 @@
             "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
-          "service": "scheduler"
+          "service": "rds",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -1012,6 +2373,224 @@
           ]
         }
       },
+      "aws_route53": {
+        "upstream": "https://route53.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "route53",
+          "region": "us-east-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/2013-04-01/tags/*"
+            }
+          ]
+        }
+      },
+      "aws_s3": {
+        "upstream": "https://s3.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "s3"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_s3_api_eu_west_1": {
+        "upstream": "https://s3.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "s3",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_s3_global": {
+        "upstream": "https://s3.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "s3",
+          "region": "us-east-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_scheduler": {
+        "upstream": "https://scheduler.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "scheduler"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
+      "aws_scheduler_api_eu_west_1": {
+        "upstream": "https://scheduler.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "scheduler",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            }
+          ]
+        }
+      },
       "aws_secretsmanager": {
         "upstream": "https://secretsmanager.*.amazonaws.com",
         "aws_auth": {
@@ -1030,6 +2609,58 @@
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
           "service": "secretsmanager"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_secretsmanager_api_eu_west_1": {
+        "upstream": "https://secretsmanager.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "secretsmanager",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -1114,6 +2745,58 @@
           ]
         }
       },
+      "aws_sns_api_eu_west_1": {
+        "upstream": "https://sns.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "sns",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
       "aws_sqs": {
         "upstream": "https://sqs.*.amazonaws.com",
         "aws_auth": {
@@ -1132,6 +2815,58 @@
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
           "service": "sqs"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_sqs_api_eu_west_1": {
+        "upstream": "https://sqs.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "sqs",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -1216,6 +2951,58 @@
           ]
         }
       },
+      "aws_ssm_api_eu_west_1": {
+        "upstream": "https://ssm.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "ssm",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
       "aws_states": {
         "upstream": "https://states.*.amazonaws.com",
         "aws_auth": {
@@ -1267,6 +3054,141 @@
           ]
         }
       },
+      "aws_states_api_eu_west_1": {
+        "upstream": "https://states.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "states",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_sts": {
+        "upstream": "https://sts.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "sts"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "GetCallerIdentity"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "GetCallerIdentity"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_sts_api_eu_west_1": {
+        "upstream": "https://sts.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "sts",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "GetCallerIdentity"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "GetCallerIdentity"
+              ]
+            }
+          ]
+        }
+      },
       "aws_tagging": {
         "upstream": "https://tagging.*.amazonaws.com",
         "aws_auth": {
@@ -1285,6 +3207,161 @@
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
           "service": "tagging"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_tagging_api_eu_west_1": {
+        "upstream": "https://tagging.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "tagging",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_transfer": {
+        "upstream": "https://transfer.*.amazonaws.com",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "transfer"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "POST",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            },
+            {
+              "method": "GET",
+              "path": "/**",
+              "operations": [
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
+              ]
+            }
+          ]
+        }
+      },
+      "aws_transfer_api_eu_west_1": {
+        "upstream": "https://transfer.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "transfer",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -1369,8 +3446,8 @@
           ]
         }
       },
-      "aws_sts": {
-        "upstream": "https://sts.*.amazonaws.com",
+      "aws_wafv2_api_eu_west_1": {
+        "upstream": "https://wafv2.eu-west-1.api.aws",
         "aws_auth": {
           "profiles": {
             "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
@@ -1386,7 +3463,8 @@
             "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
             "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
           },
-          "service": "sts"
+          "service": "wafv2",
+          "region": "eu-west-1"
         },
         "endpoint_policy": {
           "default": {
@@ -1397,120 +3475,25 @@
               "method": "POST",
               "path": "/**",
               "operations": [
-                "GetCallerIdentity"
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
               ]
             },
             {
               "method": "GET",
               "path": "/**",
               "operations": [
-                "GetCallerIdentity"
+                "Describe*",
+                "List*",
+                "Get*",
+                "BatchGet*",
+                "Search*",
+                "Lookup*"
               ]
-            }
-          ]
-        }
-      },
-      "aws_apigateway": {
-        "upstream": "https://apigateway.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "apigateway"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "GET",
-              "path": "/**"
-            },
-            {
-              "method": "HEAD",
-              "path": "/**"
-            }
-          ]
-        }
-      },
-      "aws_lambda": {
-        "upstream": "https://lambda.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "lambda"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "GET",
-              "path": "/**"
-            },
-            {
-              "method": "HEAD",
-              "path": "/**"
-            }
-          ]
-        }
-      },
-      "aws_s3": {
-        "upstream": "https://s3.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "s3"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "GET",
-              "path": "/**"
-            },
-            {
-              "method": "HEAD",
-              "path": "/**"
             }
           ]
         }
@@ -1549,10 +3532,6 @@
             },
             {
               "method": "POST",
-              "path": "/Traces"
-            },
-            {
-              "method": "POST",
               "path": "/EncryptionConfig"
             },
             {
@@ -1561,11 +3540,23 @@
             },
             {
               "method": "POST",
-              "path": "/Groups"
+              "path": "/GetIndexingRules"
             },
             {
               "method": "POST",
-              "path": "/GetIndexingRules"
+              "path": "/GetRetrievedTracesGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/GetSamplingRules"
+            },
+            {
+              "method": "POST",
+              "path": "/GetTraceSegmentDestination"
+            },
+            {
+              "method": "POST",
+              "path": "/Groups"
             },
             {
               "method": "POST",
@@ -1585,11 +3576,15 @@
             },
             {
               "method": "POST",
-              "path": "/GetRetrievedTracesGraph"
+              "path": "/ListResourcePolicies"
             },
             {
               "method": "POST",
-              "path": "/GetSamplingRules"
+              "path": "/ListRetrievedTraces"
+            },
+            {
+              "method": "POST",
+              "path": "/ListTagsForResource"
             },
             {
               "method": "POST",
@@ -1609,11 +3604,91 @@
             },
             {
               "method": "POST",
+              "path": "/TraceSummaries"
+            },
+            {
+              "method": "POST",
+              "path": "/Traces"
+            }
+          ]
+        }
+      },
+      "aws_xray_api_eu_west_1": {
+        "upstream": "https://xray.eu-west-1.api.aws",
+        "aws_auth": {
+          "profiles": {
+            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
+            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
+            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
+            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
+            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
+            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
+            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
+            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
+            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
+            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
+            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
+            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
+          },
+          "service": "xray",
+          "region": "eu-west-1"
+        },
+        "endpoint_policy": {
+          "default": {
+            "decision": "deny"
+          },
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/**"
+            },
+            {
+              "method": "HEAD",
+              "path": "/**"
+            },
+            {
+              "method": "POST",
+              "path": "/EncryptionConfig"
+            },
+            {
+              "method": "POST",
+              "path": "/GetGroup"
+            },
+            {
+              "method": "POST",
+              "path": "/GetIndexingRules"
+            },
+            {
+              "method": "POST",
+              "path": "/GetRetrievedTracesGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/GetSamplingRules"
+            },
+            {
+              "method": "POST",
               "path": "/GetTraceSegmentDestination"
             },
             {
               "method": "POST",
-              "path": "/TraceSummaries"
+              "path": "/Groups"
+            },
+            {
+              "method": "POST",
+              "path": "/Insight"
+            },
+            {
+              "method": "POST",
+              "path": "/InsightEvents"
+            },
+            {
+              "method": "POST",
+              "path": "/InsightImpactGraph"
+            },
+            {
+              "method": "POST",
+              "path": "/InsightSummaries"
             },
             {
               "method": "POST",
@@ -1626,217 +3701,30 @@
             {
               "method": "POST",
               "path": "/ListTagsForResource"
-            }
-          ]
-        }
-      },
-      "aws_application_signals": {
-        "upstream": "https://application-signals.*.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "service": "application-signals"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "GET",
-              "path": "/**"
-            },
-            {
-              "method": "HEAD",
-              "path": "/**"
             },
             {
               "method": "POST",
-              "path": "/budget-report"
+              "path": "/SamplingStatisticSummaries"
             },
             {
               "method": "POST",
-              "path": "/get-instrumentation-configuration"
+              "path": "/ServiceGraph"
             },
             {
               "method": "POST",
-              "path": "/get-instrumentation-configuration-status"
+              "path": "/TimeSeriesServiceStatistics"
             },
             {
               "method": "POST",
-              "path": "/service"
+              "path": "/TraceGraph"
             },
             {
               "method": "POST",
-              "path": "/auditFindings"
+              "path": "/TraceSummaries"
             },
             {
               "method": "POST",
-              "path": "/events"
-            },
-            {
-              "method": "POST",
-              "path": "/grouping-attribute-definitions"
-            },
-            {
-              "method": "POST",
-              "path": "/list-instrumentation-configurations"
-            },
-            {
-              "method": "POST",
-              "path": "/service-dependencies"
-            },
-            {
-              "method": "POST",
-              "path": "/service-dependents"
-            },
-            {
-              "method": "POST",
-              "path": "/slos"
-            },
-            {
-              "method": "POST",
-              "path": "/service-operations"
-            },
-            {
-              "method": "POST",
-              "path": "/service/states"
-            }
-          ]
-        }
-      },
-      "aws_iam": {
-        "upstream": "https://iam.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "region": "us-east-1",
-          "service": "iam"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "POST",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            },
-            {
-              "method": "GET",
-              "path": "/**",
-              "operations": [
-                "Describe*",
-                "List*",
-                "Get*",
-                "BatchGet*",
-                "Search*",
-                "Lookup*"
-              ]
-            }
-          ]
-        }
-      },
-      "aws_route53": {
-        "upstream": "https://route53.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "region": "us-east-1",
-          "service": "route53"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "GET",
-              "path": "/**"
-            },
-            {
-              "method": "HEAD",
-              "path": "/**"
-            }
-          ]
-        }
-      },
-      "aws_cloudfront": {
-        "upstream": "https://cloudfront.amazonaws.com",
-        "aws_auth": {
-          "profiles": {
-            "NONOPLACEHOLDER092E0B52FF8D7147": "cn-cx-build-readonly",
-            "NONOPLACEHOLDERF59A54C6E7851105": "cn-cx-dev-readonly",
-            "NONOPLACEHOLDERCF63BAA352D40736": "cn-cx-prod-readonly",
-            "NONOPLACEHOLDEREEDF8E9F82E72902": "cn-cx-staging-readonly",
-            "NONOPLACEHOLDER4EC2B98058B1675F": "cn-terminal-build-readonly",
-            "NONOPLACEHOLDER853E2F5B86BCACB2": "cn-terminal-dev-readonly",
-            "NONOPLACEHOLDER164B1F906E46FCDE": "cn-terminal-prod-readonly",
-            "NONOPLACEHOLDER959E6736A4F44E29": "cn-terminal-staging-readonly",
-            "NONOPLACEHOLDER1ADAE3567BF7C674": "cnops-build-readonly",
-            "NONOPLACEHOLDER7FA4FFCDC84B4EDA": "cnops-dev-readonly",
-            "NONOPLACEHOLDER914A4EB8D17AFA76": "cnops-prod-readonly",
-            "NONOPLACEHOLDER9BEF0164D34C9DED": "cnops-staging-readonly"
-          },
-          "region": "us-east-1",
-          "service": "cloudfront"
-        },
-        "endpoint_policy": {
-          "default": {
-            "decision": "deny"
-          },
-          "allow": [
-            {
-              "method": "GET",
-              "path": "/**"
-            },
-            {
-              "method": "HEAD",
-              "path": "/**"
+              "path": "/Traces"
             }
           ]
         }

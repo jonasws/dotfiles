@@ -38,6 +38,7 @@
         "states:Describe*", "states:List*", "states:GetExecutionHistory",
         "sts:GetCallerIdentity",
         "tag:Get*",
+        "transfer:Describe*", "transfer:List*",
         "wafv2:Get*", "wafv2:List*",
         "xray:BatchGet*", "xray:Get*", "xray:List*"
       ]

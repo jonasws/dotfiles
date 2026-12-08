@@ -130,6 +130,7 @@
       "github-releases.githubusercontent.com",
       "ghcr.io",
       "pkg-containers.githubusercontent.com",
+      "github-registry-files.githubusercontent.com",
       "repo.maven.apache.org",
       "repo1.maven.org",
       "repo.eclipse.org",
@@ -154,6 +155,7 @@
       "www.superlogical.com",
       "ruteplan-mcp.trafficinfo.vydev.io",
       "auth.stasjon-mcp.common-services.vydev.io",
+      "stasjon-mcp.common-services.vydev.io",
       "code.claude.com",
       "proxy.golang.org",
       "sum.golang.org",
@@ -163,7 +165,16 @@
       "vygruppen.atlassian.net",
       "tdp-os.services.atlassian.com",
       "api.anthropic.com",
-      "platform.claude.com"
+      "platform.claude.com",
+      "status.toll.no",
+      "stspg.io",
+      "developer.1password.com",
+      "auth.atlassian.com",
+      "atlassian-mcp-micros.services.atlassian.com",
+      "object-store.atlassian.com",
+      "hub.docker.com",
+      "www.postgresql.org",
+      "www.nushell.sh"
     ],
     "approval_backends": {
       "tuios": {
@@ -377,6 +388,7 @@
       "DOCKER_CONTEXT"
     ],
     "set_vars": {
+      "CDK_DISABLE_CLI_TELEMETRY": "true",
       "MISE_DATA_DIR": "$HOME/.local/share/mise-agents",
       "MISE_STATE_DIR": "$HOME/.local/state/mise-agents",
       "MISE_CACHE_DIR": "$HOME/.cache/agents/mise",

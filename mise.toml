@@ -264,8 +264,9 @@ description = "Show which commands the agent hooks and permission rules allow, a
 run = "tuios tml show {{config_root}}/claude/hooks/overview.tml --pane"
 
 [tasks."nono:gen-aws"]
-description = "Regenerate the sandbox AWS config and nono's SigV4 routes from aws/config"
-run = "python3 -I {{config_root}}/nono/tools/gen-aws.py"
+description = "Regenerate the sandbox AWS config and nono's SigV4 routes from aws/config and aws/policies"
+# botocore supplies each service's endpoints and protocol; the newest one knows the newest endpoints.
+run = "uv run -q --with botocore python -I {{config_root}}/nono/tools/gen-aws.py"
 
 [tasks."forge:maven"]
 description = "Prefetch a Maven project's dependencies and their sources, for agents to read offline: [DIR...]"

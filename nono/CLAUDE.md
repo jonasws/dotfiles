@@ -36,6 +36,13 @@ fleet, not a generic setup.
 - **Agents start only through `launch-agent`.** Never suggest `nono run --allow`,
   a one-off profile, or `--allow-launch-services` as a fix. A missing grant
   goes into the profile that owns the concern, below.
+- **AWS goes through credential routes only.** Never put an AWS wildcard
+  (`*.amazonaws.com`, `*.api.aws`, `*.on.aws`) in `allow_domain`: anyone can
+  own a bucket, API or load balancer under those names, and an `allow_domain`
+  host is an opaque tunnel with neither re-signing nor the read-only filter. A
+  new AWS service is a line in `aws/policies/readonly.json`, then
+  `mise run nono:gen-aws`; the generator takes its endpoints and protocol from
+  botocore. Name a non-API AWS host, such as a docs site, exactly.
 - **Check the resolved result.** After a change, `nono profile validate <name>`
   and diff `nono profile show <name> --format profile` before and after.
 
