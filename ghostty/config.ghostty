@@ -48,8 +48,9 @@ background-opacity-cells = true
 # dock run to the window's border with no seam.
 window-padding-color = extend
 
-# WezTerm's window_decorations = 'RESIZE': no title bar. Native tabs still
-# appear once a window has more than one.
+# WezTerm's window_decorations = 'RESIZE': no title bar. The hidden style also
+# disallows native tabs, so new_tab opens a window; tuios's workspaces are the
+# tabs.
 macos-titlebar-style = hidden
 macos-non-native-fullscreen = false
 
@@ -139,12 +140,13 @@ split-preserve-zoom = navigation
 # Cmd+P, Cmd+N and Ctrl+(Shift+)Tab go to tuios (palette, new workspace,
 # workspaces); Ghostty's palette moves to Cmd+Shift+P. Unbinding Ctrl+Tab is
 # not enough, as with Cmd+.: macOS's own Show Next Tab takes it first. Send
-# tuios the kitty-protocol encodings instead.
+# tuios the kitty-protocol encodings instead. Cmd+Shift+T, Ghostty's default
+# undo (reopen a closed window), goes to tuios as well.
 keybind = super+shift+p=toggle_command_palette
 keybind = super+p=unbind
 keybind = super+n=unbind
 keybind = super+shift+n=new_window
-keybind = super+shift+t=new_tab
+keybind = super+shift+t=unbind
 keybind = ctrl+tab=csi:9;5u
 keybind = ctrl+shift+tab=csi:9;6u
 
