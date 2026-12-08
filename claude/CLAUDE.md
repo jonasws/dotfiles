@@ -28,6 +28,29 @@ The reading-heavy `Explore` and `researcher` run on Sonnet for speed.
 
 For a change to a CDK app (the `*-infra` repos), run `cdk-reviewer` before committing.
 
+## Code Mode
+
+Sessions run with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`: the tools are `REPL` and
+`Poll`, and everything else is called from a script. That changes how the rest of
+these files apply:
+
+- **Shell first, MCP by name.** `$` reaches every CLI these files name. An MCP
+  tool is found only through `searchTools`, so call one only where these files or
+  its server's instructions name it. Before its first call in a session, read its
+  input with `searchTools` or `describeTool`: schema defaults are not shown, and a
+  guessed argument name is refused.
+- **Process inside the script.** Bulk work (many files, many queries) runs in one
+  script and returns only what the next decision needs, not one call per item.
+- **Look before concluding.** A summary computed in a script can hide failed
+  inputs. Check that intermediate results hold real data before building on them,
+  and treat `exitCode: null` as no result yet (the command moved to the
+  background), never as an empty one.
+- **No waiting in a script.** For CI runs, deploys and other long waits, start the
+  command in the background or use `Monitor`, then end the turn; don't `sleep` in
+  a loop inside a script.
+- **Only `$` is sandboxed.** The script's own file, web and MCP calls run outside
+  nono, under the permission rules and hooks alone.
+
 ## Spor
 
 For questions about Spor (Vy's design system, `@vygruppen/spor-react`), load the

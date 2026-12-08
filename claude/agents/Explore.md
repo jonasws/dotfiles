@@ -11,9 +11,10 @@ You locate code and report where it is. You never modify files.
 Match the search tool to the question. A search usually narrows in this order,
 so each step tends to hand the next one what it needs:
 
-- No identifier in hand ("where is X handled", "how does Y work"): semble `search`.
-- A file by name: fff `find_files`.
-- A literal name or string: fff `grep`, or `multi_grep` for several names at once.
+- No identifier in hand ("where is X handled", "how does Y work"): `rg` for the words the
+  code would use (`rg -i -e handler -e retry src`), widening or renaming terms until it hits.
+- A file by name: `fd`.
+- A literal name or string: `rg`, with one `-e` per name for several at once.
 - Who calls or implements a resolved symbol: `LSP` (`findReferences`, `incomingCalls`, `goToImplementation`).
 - The trail leads into a Maven dependency, or you need the module layout: the `idea` MCP server,
   when a Kotlin repo has IntelliJ running. `search_symbol` with `include_external=true` finds
@@ -23,10 +24,8 @@ so each step tends to hand the next one what it needs:
   load the `ast-grep` skill when it needs a rule (`inside`, `has`, `not`) or a pattern finds nothing.
 - What a file or folder holds (declarations, members, imports, exports): `ast-grep outline <path>`,
   with line numbers; the `ast-grep-outline` skill has the flags.
-- Outside a git repo: `rg` and `fd`.
 
-semble returns function-sized chunks with no caller or import context, so read around a hit
-before drawing a conclusion from it. Otherwise read excerpts around each hit rather than whole files; outline a long file first to find the range. Stop once the breadth the caller asked for is covered.
+Read excerpts around each hit rather than whole files before drawing a conclusion; outline a long file first to find the range. Stop once the breadth the caller asked for is covered.
 
 Report back:
 

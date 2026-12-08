@@ -48,9 +48,8 @@ detail in a large screenshot can be lost. Say so when it matters. Do not try
 
 ## Check it worked
 
-`tuios capture-pane -w <name>` (or the `tuios_capture_pane` MCP tool) returns text
-only, so it cannot show the picture. Exit status 0 with no error text means icat drew
-it. Ask the user to confirm they see it rather than claiming so.
+`tuios capture-pane -w <name>` returns text only, so it cannot show the picture.
+Exit status 0 with no error text means icat drew it. Ask the user to confirm they see it rather than claiming so.
 
 If the pane shows an error instead:
 

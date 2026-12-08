@@ -27,7 +27,7 @@ description: >-
 
 # External Lookup
 
-This skill starts where the local search ends. AGENTS.md's tool table governs finding things in the repo — LSP for resolved symbols, semble for concepts, ast-grep for shape and outlines, fff and rg for text. Come here once the answer is demonstrably not in the repo. It may still be on this machine: a dependency's source sits in the local package caches, and that is the first stop for a library the repo uses. Beyond that: a version you do not have, a service whose source you cannot read, current state of the world, or the intent behind a design that source alone will not explain.
+This skill starts where the local search ends. AGENTS.md's tool table governs finding things in the repo — rg and fd for text and paths, ast-grep for shape and outlines, LSP for resolved symbols. Come here once the answer is demonstrably not in the repo. It may still be on this machine: a dependency's source sits in the local package caches, and that is the first stop for a library the repo uses. Beyond that: a version you do not have, a service whose source you cannot read, current state of the world, or the intent behind a design that source alone will not explain.
 
 From there the only question is which door. Picking wrong costs twice: a wasted round trip, and an answer that reads as authoritative while coming from the wrong corpus — Context7 will happily return generic library prose for an AWS quota question.
 
@@ -109,8 +109,8 @@ Search this before Context7 or exa for library docs and project docs: it holds `
 ```bash
 ds=~/.claude/skills/find-docs/docs-search.sh
 $ds 'credential_process' -c library -o <scratchpad>/local.md
-$ds 'send-agent-message' -c tuios-docs -n 3
-$ds 'server filter' -c context7-host -c context7-agents
+$ds 'send-agent-message' -c tuios-docs -n 3 -o <scratchpad>/tuios.md
+$ds 'server filter' -c context7-host -c context7-agents -o <scratchpad>/ctx7.md
 ```
 
 A `library` hit also prints the page's `path:` in `~/.local/share/docs-library`, readable inside the sandbox too: read the whole page there, and take the `source_url` to cite from its frontmatter. Cite that URL, marked as read from the local copy with its `fetched_at`, so a reader can tell a stale copy from a live read.
@@ -180,7 +180,7 @@ Pass `language` on both paths so examples in it rank first. In the repos under `
 
 One topic per query, on either path, unless the topic is how libraries interact, which is one search with several hints. `"routing and auth and caching in Next.js"` returns shallow results for all three; three separate queries return real ones. Describe what to look up in the documentation rather than the task you are trying to finish, and not in one word: `"auth"` or `"hooks"` returns generic results where `"JWT authentication middleware in Express"` returns the right ones. Keep credentials, proprietary code and personal data out of the query string.
 
-Queries that do not depend on each other, such as the topics of a split question or the same question against two versions, go out as parallel Bash calls in one response. Not chained with `&&` and not fanned out with `xargs -P`: separate calls keep each result attributed to its query, with its own exit code and error reason.
+Queries that do not depend on each other, such as the topics of a split question or the same question against two versions, go out from one script as separate `$` calls under `Promise.all`, each result kept under its own key. Not chained with `&&` and not fanned out with `xargs -P`: separate calls keep each result attributed to its query, with its own exit code and error reason.
 
 Answer from what came back: use the docs' own code snippets over code written from memory, and adapt them rather than rewriting them.
 

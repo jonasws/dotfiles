@@ -1,23 +1,7 @@
 {
-  "atuin": {
-    "type": "stdio",
-    "command": "$HOME/.local/share/mise/installs/atuin/latest/atuin-aarch64-apple-darwin/atuin",
-    "args": [
-      "mcp"
-    ],
-    "env": {}
-  },
   "aws-knowledge": {
     "type": "http",
     "url": "https://knowledge-mcp.global.api.aws"
-  },
-  "fff": {
-    "type": "stdio",
-    "command": "$HOME/.local/share/mise/installs/github-dmtr-kovalenko-fff/latest/fff-mcp",
-    "args": [
-      "--no-update-check"
-    ],
-    "env": {}
   },
   "journey": {
     "type": "http",
@@ -27,33 +11,18 @@
     "type": "http",
     "url": "https://ruteplan-mcp.trafficinfo.vydev.io/mcp"
   },
-  "semble": {
-    "type": "stdio",
-    "command": "uvx",
-    "args": [
-      "--from",
-      "semble[mcp]",
-      "semble"
-    ],
-    "env": {}
-  },
   "spor": {
     "type": "stdio",
     "command": "$HOME/.local/share/mise/shims/spor-mcp",
     "args": [],
     "env": {}
   },
+  "stasjon": {
+    "type": "http",
+    "url": "https://stasjon-mcp.common-services.vydev.io/mcp"
+  },
   "superlogical": {
     "type": "http",
     "url": "https://www.superlogical.com/rex/community-mcp"
-  },
-  "tuios": {
-    "type": "stdio",
-    "command": "$HOME/.local/bin/tuios",
-    "args": [
-      "mcp",
-      "--write"
-    ],
-    "env": {}
   }
 }

@@ -25,13 +25,13 @@ session)
            | select(.session_id != $sid and ($children[.atuin_id] | not))][:3][]
     | "- \(.updated_at[:10]) \((.title // .preview // "untitled") | gsub("\\s+"; " ") | .[:90]) [\(.harness) \(.atuin_id)]"')
   [ -n "$rows" ] || exit 0
-  emit SessionStart "Newest agent threads in this repo (atuin_threads_read takes the id):
+  emit SessionStart "Newest agent threads in this repo (atuin threads show <id> --style json reads one):
 $rows"
   ;;
 prompt)
   jq -e '(.prompt // "") | test("\\b(again|last time|like before|as before|previously|continue|resume|pick up|still|forrige gang|igjen|som sist|fortsett|tidligere)\\b"; "i")' \
     <<<"$input" >/dev/null 2>&1 || exit 0
-  emit UserPromptSubmit "This prompt may refer to earlier work. Look it up before acting: atuin_threads_search for what was tried or decided, atuin search --cwd . --exit 0 <terms> for commands that worked."
+  emit UserPromptSubmit "This prompt may refer to earlier work. Look it up before acting: atuin threads search <words> --style json for what was tried or decided, atuin search --cwd . --exit 0 <terms> for commands that worked."
   ;;
 esac
 exit 0
