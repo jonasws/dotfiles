@@ -120,7 +120,8 @@ tuios split-window right --no-focus --name 'tw data.csv' --cwd '/abs/dir' -- tw 
   to concatenate them. `-f <format>` overrides detection from the extension;
   `--separator ';'` for semicolon CSVs.
 - Without `admin` (a sandboxed agent) or outside tuios: give the user
-  `tw '/abs/dir/data.csv'` to run, then attach with `tw ctl ps`.
+  `agent-sandbox tw '/abs/dir/data.csv'` to run, then attach with `tw ctl ps`.
+  Started that way tabiew runs in the same nono profile as you (see below).
 
 ## Etiquette
 
@@ -131,6 +132,12 @@ tuios split-window right --no-focus --name 'tw data.csv' --cwd '/abs/dir' -- tw 
   shows.
 
 ## Inside nono
+
+Work with a tabiew started as `agent-sandbox tw <file>`: it reads its config
+and theme, answers `tw ctl` from inside the sandbox, and does its `import` and
+`export` under the same nono profile as you, so they reach no further than you
+do. A plain `tw` runs outside the sandbox, and the rest of this section is
+about that case.
 
 `tw ctl` has no authentication, and the **target instance does the file work**:
 `import` reads and `export` writes with tabiew's permissions, and the user's
@@ -155,7 +162,9 @@ file-reading table functions (`read_csv` is "not a supported table function").
   TUI.
 - `No reply received from <pid> within 2 seconds`: the pid is gone or not a
   tabiew. Run `tw ctl ps` again.
-- `tw ctl` talks to the instance over iceoryx2 shared memory, which works from
-  inside nono. There it also prints `[E] SharedMemory ... Failed to cleanup
-  shared memory` on stderr because the sandbox blocks unlinking the segment;
-  the command still succeeded. Keep `2>/dev/null` before piping to `jq`.
+- `tw ctl` talks to the instance over iceoryx2 shared memory under
+  `/private/tmp/iceoryx2` and `/private/tmp/tabiew_*`. tabiew swallows IPC
+  errors, so a broken channel shows only as `tw ctl ps` printing `[]` while a
+  tabiew is open. That happens when a process could not remove its segments
+  on exit and left the service half-destroyed: report it to the user rather
+  than clearing those files yourself. Keep `2>/dev/null` before piping to `jq`.

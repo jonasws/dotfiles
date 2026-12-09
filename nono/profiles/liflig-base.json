@@ -62,6 +62,7 @@
       "~/.config/bat",
       "~/.config/gh",
       "~/.config/presenterm",
+      "~/.config/tabiew",
       "~/.config/twg/skills",
       "~/Screenshots",
       "~/.local/state/collie/uploads",
@@ -508,7 +509,8 @@
     "(deny file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env((\\.|-|_)[^/]+)?$\"))",
     "(allow file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env(\\.|-|_)(example|sample|template|dist|defaults)$\"))",
     "(allow user-preference-read (preference-domain \"kCFPreferencesAnyApplication\"))",
-    "(deny mach-lookup (global-name \"1PASSWORD_SDK_INTEGRATIONS_PORT\"))"
+    "(deny mach-lookup (global-name \"1PASSWORD_SDK_INTEGRATIONS_PORT\"))",
+    "(allow ipc-posix-shm-write-unlink (ipc-posix-name-regex #\"^/?[0-9]+_[0-9]+_[0-9]+_[0-9]+$\"))"
   ],
   "diagnostics": {
     "suppress_system_services": [
