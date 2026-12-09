@@ -19,6 +19,11 @@
       "$HOME/.claude.lock"
     ]
   },
+  "network": {
+    "deny_domain": [
+      "downloads.claude.ai"
+    ]
+  },
   "environment": {
     "set_vars": {
       "CLAUDE_CODE_TMPDIR": "$HOME/.cache/claude/tmp",
