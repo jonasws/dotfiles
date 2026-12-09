@@ -47,6 +47,8 @@ node = "24"
 "npm:typescript-language-server" = "6"
 "npm:typescript" = "6"
 "pipx:awslogs" = "latest"
+# Interactive psql alternative with autocomplete; reads the same PG* env vars.
+"pipx:pgcli" = { version = "latest", with = ["catppuccin[pygments]"] }
 "pipx:xmlformatter" = "latest"
 python = "latest"
 rust = "latest"
@@ -102,7 +104,7 @@ pandoc = "latest"
 "cargo:vitaly" = "latest"
 herdr = "latest"
 # Preview build behind the herdrn alias; pinned by `mise run update:herdr-nightly`.
-"github:herdrdev/herdr" = "preview-2026-10-14-fbd2ae23927f"
+"github:herdrdev/herdr" = "preview-2026-12-05-47171967debc"
 "github:yazeed/proc-cli" = "latest"
 "github:agavra/tuicr" = "latest"
 hunk = "latest"
@@ -138,7 +140,10 @@ atuin = { version = "latest", postinstall = "for a in \"$MISE_TOOL_INSTALL_PATH\
 "aqua:asciinema/asciinema" = "latest"
 twg = { version = "latest", bin = "twg", checksum_url = "https://teamwork-graph.atlassian.com/cli/SHA256SUMS-v{{ version }}", platforms = { windows-arm64 = { bin = "twg.exe", url = "https://teamwork-graph.atlassian.com/cli/twg-windows-arm64-v{{ version }}.exe" }, windows-x64 = { bin = "twg.exe", url = "https://teamwork-graph.atlassian.com/cli/twg-windows-x64-v{{ version }}.exe" } }, url = 'https://teamwork-graph.atlassian.com/cli/twg-{{ os(macos="darwin") }}-{{ arch() }}-v{{ version }}', version_date_expr = "[[fromJSON(body).version, fromJSON(body).publishedAt]]", version_json_path = ".version", version_list_url = "https://teamwork-graph.atlassian.com/cli/manifest.json" }
 "github:AltanS/collie" = "latest"
+acli = "latest"
+shellcheck = "latest"
 "llama.cpp" = "latest"
+duckdb = "latest"
 
 [settings]
 # No `lockfile = true`: that creates a mise.lock in every project mise touches,
