@@ -1,6 +1,6 @@
 ---
 name: tabiew
-description: Drive a running tabiew (`tw`) table viewer from the CLI with `tw ctl`: find the instance the user already has open, read its tabs, schema and rows, and steer what they see with filters, column selections, ordering, SQL tabs, row selection and imports, or export the current view. Use whenever the user has a CSV, TSV, Parquet, JSON, Excel or SQLite file open in tabiew, mentions tabiew or `tw`, asks about "the table I'm looking at", or wants data shown, filtered, sorted or queried in a pane rather than printed into the conversation.
+description: Drive a running tabiew (`tw`) table viewer from the CLI with `tw ctl` — find the instance the user already has open, read its tabs, schema and rows, and steer what they see with filters, column selections, ordering, SQL tabs, row selection and imports, or export the current view. Use whenever the user has a CSV, TSV, Parquet, JSON, Excel or SQLite file open in tabiew, mentions tabiew or `tw`, asks about "the table I'm looking at", or wants data shown, filtered, sorted or queried in a pane rather than printed into the conversation.
 ---
 
 # tabiew remote control

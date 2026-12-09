@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Picks the right tool before starting, handing off, isolating or tracking a piece of work, where tsk, tuios and Claude Code each offer a competing "task" or "worktree". Use whenever work is about to be deferred, split off, started in parallel, handed to another agent, or moved into a worktree; when the user says "start T12", "in a worktree", "fan out", "delegate", "spin up an agent", "task card", "background this", or asks where a worktree went or how to clean one up; and before calling EnterWorktree, `claude --worktree`, an Agent with `isolation: worktree`, `tsk dispatch`, `tuios worktree`, `tuios fan` or `tuios delegate`. For the tsk commands themselves, it hands off to the `tsk-cli` skill.
+description: Picks the right tool before starting, handing off, isolating or tracking a piece of work, where tsk, tuios and Claude Code each offer a competing "task" or "worktree". Use whenever work is about to be deferred, split off, started in parallel, handed to another agent, or moved into a worktree; when the user says "start T12", "in a worktree", "fan out", "delegate", "spin up an agent", "task card", "background this", or asks where a worktree went or how to clean one up; and before calling EnterWorktree, `claude --worktree`, an Agent with `isolation` set to `worktree`, `tsk dispatch`, `tuios worktree`, `tuios fan` or `tuios delegate`. For the tsk commands themselves, it hands off to the `tsk-cli` skill.
 ---
 
 # Tasks and worktrees
