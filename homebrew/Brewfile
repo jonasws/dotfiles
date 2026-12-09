@@ -138,6 +138,8 @@ brew "tig"
 brew "tree-sitter-cli"
 # Generator for LS_COLORS with support for multiple color themes
 brew "vivid"
+# Internet file retriever
+brew "wget"
 # XML command-line utilities
 brew "xmlstarlet"
 # Blazing fast terminal file manager written in Rust, based on async I/O
@@ -156,7 +158,9 @@ brew "vjeantet/tap/alerter", trusted: true
 cask "1password"
 # Web browser
 cask "firefox"
+# Monospaced typeface with programming ligatures for terminals and editors
 cask "font-cascadia-code"
+# Monospaced coding face with a tall lowercase and programming ligatures
 cask "font-jetbrains-mono"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
