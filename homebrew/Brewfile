@@ -88,6 +88,8 @@ brew "libpq"
 brew "pango"
 # Library to render SVG files using Cairo
 brew "librsvg"
+# Linux virtual machines; runs the agents' Docker VM
+brew "lima"
 # Curses-based tool for viewing and analyzing log files
 brew "lnav"
 # Control external displays (USB-C/DisplayPort Alt Mode) using DDC/CI on M1 Macs
