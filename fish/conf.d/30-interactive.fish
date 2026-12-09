@@ -37,8 +37,16 @@ if status is-interactive
         zoxide init fish | source
     end
 
-    # fnox: auto-load secrets as env vars per directory (prompt + cwd hooks)
-    if command -q fnox
+    # fnox: auto-load secrets as env vars per directory (prompt + cwd hooks).
+    # Activate the global install, not whatever fnox is on PATH: mise activate
+    # has already added the start folder's tools, and the hook keeps the path
+    # of the binary that activated it, so a shell opened in a repo pinning an
+    # old fnox would run that version for its whole life. The `latest` symlink
+    # follows upgrades.
+    set -l fnox_bin ~/.local/share/mise/installs/fnox/latest/fnox
+    if test -x $fnox_bin
+        $fnox_bin activate fish | source
+    else if command -q fnox
         fnox activate fish | source
     end
 
