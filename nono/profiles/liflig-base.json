@@ -457,35 +457,40 @@
         "$HOME/dotfiles/bin/nono-token",
         "github_pat_basic"
       ],
-      "timeout_secs": 60
+      "timeout_secs": 60,
+      "cache_ttl_secs": 3600
     },
     "github_public": {
       "command": [
         "$HOME/dotfiles/bin/nono-token",
         "github_public"
       ],
-      "timeout_secs": 60
+      "timeout_secs": 60,
+      "cache_ttl_secs": 3600
     },
     "nexus_basic": {
       "command": [
         "$HOME/dotfiles/bin/nono-token",
         "nexus_basic"
       ],
-      "timeout_secs": 60
+      "timeout_secs": 60,
+      "cache_ttl_secs": 3600
     },
     "context7": {
       "command": [
         "$HOME/dotfiles/bin/nono-token",
         "context7"
       ],
-      "timeout_secs": 60
+      "timeout_secs": 60,
+      "cache_ttl_secs": 3600
     },
     "twg_basic": {
       "command": [
         "$HOME/dotfiles/bin/nono-token",
         "twg_basic"
       ],
-      "timeout_secs": 60
+      "timeout_secs": 60,
+      "cache_ttl_secs": 3600
     }
   },
   "session_hooks": {

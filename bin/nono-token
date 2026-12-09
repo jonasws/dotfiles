@@ -5,12 +5,13 @@
 # its cache_ttl_secs runs out; the agent only ever holds nono's placeholder.
 #
 #   nono-token github_pat_basic | github_public | nexus_basic | context7 | twg_basic
-#   nono-token warm      # one batch read of all of them, discarded
 #
-# `warm` runs from nono/hooks/agent-before.sh, so a cold fnox daemon costs one
-# Touch ID when an agent starts. The later single reads hit the daemon cache,
-# which needs `share_across_commands = true` (fnox >= 1.51, fnox/secrets.toml):
-# without it an `export` fills no entry that a `get` reads.
+# Every call reads all the brokered secrets in one batch export, so a cold fnox
+# daemon costs one Touch ID for the lot, at the first request that needs any
+# of them. The reads share one lock: routes captured at the same moment wait
+# for that one prompt instead of each asking macOS for its own, which fails
+# with OSStatus -25308. Later reads hit the daemon cache, which needs
+# `share_across_commands = true` (fnox >= 1.51, fnox/secrets.toml).
 #
 # Every read runs from $HOME with the same flags: the daemon keys its cache by
 # the fnox config files a command loads, so a read from a repo that has its own
@@ -22,18 +23,26 @@ fnox="$HOME/.local/share/mise/installs/fnox/latest/fnox"
 [ -x "$fnox" ] || { echo "nono-token: fnox is not installed at $fnox" >&2; exit 1; }
 cd "$HOME"
 
-get() { "$fnox" get "$1"; }
-
 case "${1:-}" in
+  github_pat_basic | github_public | nexus_basic | context7 | twg_basic) ;;
+  *) echo "usage: nono-token github_pat_basic|github_public|nexus_basic|context7|twg_basic" >&2; exit 2 ;;
+esac
+
+if [ -z "${NONO_TOKEN_LOCKED:-}" ]; then
+  lockdir="${XDG_CACHE_HOME:-$HOME/.cache}/nono-token"
+  mkdir -p "$lockdir"
+  NONO_TOKEN_LOCKED=1 exec /usr/bin/lockf -k -t 120 "$lockdir/read.lock" "$0" "$@"
+fi
+
+all="$("$fnox" export --format json \
+  GITHUB_PERSONAL_ACCESS_TOKEN MISE_GITHUB_TOKEN NEXUS_PASSWORD CONTEXT7_API_KEY \
+  TWG_EMAIL TWG_API_TOKEN)"
+get() { printf '%s' "$all" | /usr/bin/jq -er --arg k "$1" '.secrets[$k]'; }
+
+case "$1" in
   github_pat_basic) printf 'x-access-token:%s' "$(get GITHUB_PERSONAL_ACCESS_TOKEN)" ;;
   github_public) get MISE_GITHUB_TOKEN ;;
   nexus_basic) printf '%s:%s' "$(id -un)" "$(get NEXUS_PASSWORD)" ;;
   context7) get CONTEXT7_API_KEY ;;
   twg_basic) printf '%s:%s' "$(get TWG_EMAIL)" "$(get TWG_API_TOKEN)" ;;
-  warm)
-    "$fnox" export --format json \
-      GITHUB_PERSONAL_ACCESS_TOKEN MISE_GITHUB_TOKEN NEXUS_PASSWORD CONTEXT7_API_KEY \
-      TWG_EMAIL TWG_API_TOKEN >/dev/null
-    ;;
-  *) echo "usage: nono-token github_pat_basic|github_public|nexus_basic|context7|twg_basic|warm" >&2; exit 2 ;;
 esac

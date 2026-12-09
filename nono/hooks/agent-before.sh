@@ -21,12 +21,6 @@ if [ ! -s "$HOME/.local/share/nono-agent/java-truststore.p12" ]; then
   echo "agent-before: Maven will not trust nono's CA: run 'mise -C ~/dotfiles run nono:java-truststore'" >&2
 fi
 
-# Warm fnox's daemon cache with the tokens nono's proxy injects: one Touch ID
-# when it is cold, so the per-token reads nono makes later in the session
-# (bin/nono-token) are cache hits rather than a prompt each.
-"$HOME/dotfiles/bin/nono-token" warm \
-  || echo "agent-before: could not read the brokered tokens from fnox; nono will ask again at first use" >&2
-
 dir="$HOME/.local/state/nono-agent/docker"
 mkdir -p "$dir"
 chmod 700 "$dir"
