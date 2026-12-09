@@ -291,8 +291,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/help-allow.py\"",
-            "timeout": 5
+            "command": "python3 -I \"$HOME/.claude/hooks/tabiew-ctl-guard.py\"",
+            "timeout": 5,
+            "onFailure": "block"
           }
         ]
       },
@@ -301,9 +302,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$HOME/.claude/hooks/tabiew-ctl-guard.py\"",
-            "timeout": 5,
-            "onFailure": "block"
+            "command": "python3 -I \"$HOME/.claude/hooks/help-allow.py\"",
+            "timeout": 5
           }
         ]
       },
