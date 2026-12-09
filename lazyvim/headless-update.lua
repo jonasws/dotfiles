@@ -29,6 +29,13 @@ end
 
 local failed = false
 
+-- MASON_SKIP=jdtls,foo leaves those packages where they are, for when an
+-- upstream registry entry is broken.
+local skip = {}
+for name in (os.getenv("MASON_SKIP") or ""):gmatch("[^,%s]+") do
+  skip[name] = true
+end
+
 local function mason_update()
   local registry = require("mason-registry")
   if not await("mason registry", function(cb) registry.update(cb) end) then
@@ -41,12 +48,17 @@ local function mason_update()
   await("mason versions", function(cb)
     a.run(function()
       for _, pkg in ipairs(registry.get_installed_packages()) do
+        if skip[pkg.name] then
+          log(("mason %s: skipped (MASON_SKIP)"):format(pkg.name))
+          goto continue
+        end
         local ok, current, latest = pcall(function()
           return pkg:get_installed_version(), pkg:get_latest_version()
         end)
         if ok and current ~= latest then
           table.insert(outdated, { pkg = pkg, from = current, to = latest })
         end
+        ::continue::
       end
     end, cb)
   end)

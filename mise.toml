@@ -14,10 +14,7 @@
 
 [tasks."update:brew"]
 description = "Upgrade homebrew formulae"
-run = [
-  "brew update",
-  "brew upgrade",
-]
+run = ["brew update", "brew upgrade"]
 
 [tasks."update:brew-weekly"]
 description = "Refresh casks and reclaim homebrew disk space"
@@ -28,10 +25,7 @@ depends = ["update:brew"]
 # 1Password) self-update, so a daily greedy pass re-downloads full installers
 # to arrive where they already were. --prune=all drops homebrew's 120-day
 # cache grace, so it belongs on the same slower cadence.
-run = [
-  "brew upgrade --cask --greedy",
-  "brew cleanup --prune=all",
-]
+run = ["brew upgrade --cask --greedy", "brew cleanup --prune=all"]
 
 [tasks."update:mise"]
 description = "Upgrade mise tools and refresh mise.lock"
@@ -94,6 +88,7 @@ run = "ya pkg upgrade"
 
 [tasks."update:nvim"]
 description = "Sync lazy.nvim plugins, upgrade mason packages and treesitter parsers"
+env = { MASON_SKIP = "jdtls" }
 run = [
   "nvim --headless '+Lazy! sync' +qa",
   "nvim --headless '+luafile {{config_root}}/lazyvim/headless-update.lua'",
@@ -502,12 +497,24 @@ echo "karabiner.json synced"
 
 [tasks.update]
 description = "Daily upgrade, then show what changed"
-depends = ["update:brew", "update:mise", "update:skills", "update:herdr-plugins", "update:yazi", "update:nvim"]
+depends = [
+  "update:brew",
+  "update:mise",
+  "update:skills",
+  "update:herdr-plugins",
+  "update:yazi",
+  "update:nvim",
+]
 run = "git status --short"
 
 [tasks."update:weekly"]
 description = "Everything in `update`, plus casks, pruning and manifests"
-depends = ["update", "update:brew-weekly", "update:mise-prune", "update:manifests"]
+depends = [
+  "update",
+  "update:brew-weekly",
+  "update:mise-prune",
+  "update:manifests",
+]
 # `update` prints its own status before the manifests are rewritten; this is
 # the one that reflects the finished run.
 run = "git status --short"
