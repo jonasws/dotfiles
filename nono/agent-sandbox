@@ -55,4 +55,9 @@ mkdir -p -m 700 "$HOME/.local/state/nono-registry-gate"
 # --allow-cwd: the folder it starts in is read-only unless a workspace
 # root already grants more (workdir.access in the profile). Without it nono
 # would stop to ask, which it cannot do in a pane.
-exec mise exec -- nono run --silent --allow-cwd --profile "liflig-${AGENT_HARNESS:-claude}" --proxy-port "$port" -- "$@"
+#
+# nono forks the command and stays the pane's foreground process, and tuios
+# labels a pane by that process's argv[0]; naming nono after the command shows
+# "claude" (or "fish") rather than "nono". Until tuios reads through wrappers
+# for the label too (tsk T324 in tuios).
+exec mise exec -- "$(dirname "$0")/exec-as" "$(basename "$1")" nono run --silent --allow-cwd --profile "liflig-${AGENT_HARNESS:-claude}" --proxy-port "$port" -- "$@"

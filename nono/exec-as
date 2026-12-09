@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# exec-as NAME CMD [ARGS...]: runs CMD with NAME as its argv[0].
+set -eu
+name="$1"
+shift
+exec -a "$name" "$@"
