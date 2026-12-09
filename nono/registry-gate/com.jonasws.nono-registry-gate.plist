@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Registry logins for agents in nono (nono/registry-gate/gate.py), read from
+     the host-secrets keychain at the pull that needs them. Linked into
+     ~/Library/LaunchAgents by the nono-registry-gate-launchd dotfile group; load
+     it with `mise -C ~/dotfiles run sync:nono-registry-gate`. launchd expands no
+     ~ or $HOME, hence the absolute paths. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.jonasws.nono-registry-gate</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/jonasws/.local/share/mise/shims/python3</string>
+		<string>-I</string>
+		<string>/Users/jonasws/dotfiles/nono/registry-gate/gate.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>/Users/jonasws/.local/state/nono-registry-gate-log/gate.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/jonasws/.local/state/nono-registry-gate-log/gate.log</string>
+</dict>
+</plist>

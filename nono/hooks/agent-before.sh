@@ -2,16 +2,18 @@
 # nono before-hook for the liflig-base profile. Runs on the host, outside the
 # sandbox, before the agent starts.
 #
-# Writes the Docker client config the agent uses. Docker sends registry
-# credentials from the client to the daemon (X-Registry-Auth), so a pull-only
-# token has to be readable in the sandbox; nono's proxy cannot carry it. The
-# token is the classic PAT with read:packages only, kept in the host-secrets
-# keychain under service nono, account github_packages. It can pull from GHCR
-# and nothing else.
+# Writes the Docker client config the agent uses. The daemon in the agents'
+# Lima VM pulls with the login the client sends it (X-Registry-Auth), outside
+# nono's proxy, so the client needs the real token. Instead of a stored login,
+# the config names bin/docker-credential-nono for ghcr.io and Docker Hub: it
+# asks the registry gate on the host (nono/registry-gate) at the pull that needs
+# a login, and the gate reads it from the host-secrets keychain, with a Touch
+# ID only when that is locked.
 #
 # The agent gets its own DOCKER_CONFIG so ~/.docker (contexts pointing at
 # colima, the osxkeychain credential store) never applies inside, while
 # cliPluginsExtraDirs keeps `docker compose` and `docker buildx` working.
+# DOCKER_AUTH_CONFIG carries the same helpers to Testcontainers.
 
 set -eu
 
@@ -25,36 +27,23 @@ fi
 "$HOME/dotfiles/bin/nono-token" warm \
   || echo "agent-before: could not read the brokered tokens from fnox; nono will ask again at first use" >&2
 
-# Unlock the host-secrets keychain for the GHCR pull token below, with a Touch
-# ID when it is locked.
-keychain="$HOME/Library/Keychains/host-secrets.keychain-db"
-"$HOME/dotfiles/bin/host-secrets-keychain" unlock \
-  || echo "agent-before: the host-secrets keychain is locked; brokered credentials will fail" >&2
-
 dir="$HOME/.local/state/nono-agent/docker"
 mkdir -p "$dir"
 chmod 700 "$dir"
 
-token="$(security find-generic-password -s nono -a github_packages -w "$keychain" 2>/dev/null || true)"
-auths='{}'
-if [ -n "$token" ]; then
-  auth="$(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
-  auths="{\"ghcr.io\":{\"auth\":\"$auth\"}}"
-else
-  echo "agent-before: no host-secrets keychain item nono/github_packages; GHCR pulls will be anonymous" >&2
-fi
+helpers='{"ghcr.io":"nono","https://index.docker.io/v1/":"nono"}'
 
 umask 077
 cat >"$dir/config.json" <<EOF
 {
-  "auths": $auths,
+  "credHelpers": $helpers,
   "cliPluginsExtraDirs": ["$HOME/.docker/cli-plugins", "/opt/homebrew/lib/docker/cli-plugins"]
 }
 EOF
 
 {
   echo "DOCKER_CONFIG=$dir"
-  echo "DOCKER_AUTH_CONFIG={\"auths\":$auths}"
+  echo "DOCKER_AUTH_CONFIG={\"credHelpers\":$helpers}"
 } >>"$NONO_ENV_FILE"
 
 # Maven's settings for this session: nono/maven/proxy-settings.xml with the

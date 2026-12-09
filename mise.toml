@@ -300,12 +300,14 @@ description = "Run the sandbox and docs probes that need no human; PASS/FAIL per
 run = "bash {{config_root}}/nono/battle/probe.sh"
 
 [tasks."nono:keychain"]
-description = "Copy the Exa key and the GHCR pull token into the host-secrets keychain items their readers use"
-# The exa gate and nono/hooks/agent-before.sh read these from the host-secrets
-# keychain, service "nono"; the sandbox cannot open that file. nono's proxy
+description = "Copy the Exa key and the registry logins into the host-secrets keychain items their readers use"
+# The exa gate and the registry gate (nono/registry-gate) read these from the
+# host-secrets keychain, service "nono"; the sandbox cannot open that file. nono's proxy
 # tokens (GitHub, Nexus, Context7) come from fnox through bin/nono-token instead.
 # Run again after rotating a token. github_packages is the classic PAT with
 # read:packages only, which fnox does not hold; pass it as NONO_GITHUB_PACKAGES.
+# docker_hub is "username:token" for Docker Hub; pass it as NONO_DOCKER_HUB.
+# The registry gate restarts afterwards: it remembers a missing login until then.
 # Values reach security through its stdin, hex-encoded, never through argv.
 run = '''
 set -eu
@@ -326,6 +328,13 @@ if [ -n "${NONO_GITHUB_PACKAGES:-}" ]; then
 else
   echo "nono/github_packages not changed: set NONO_GITHUB_PACKAGES to a read:packages PAT"
 fi
+if [ -n "${NONO_DOCKER_HUB:-}" ]; then
+  put docker_hub "$NONO_DOCKER_HUB"
+else
+  echo "nono/docker_hub not changed: set NONO_DOCKER_HUB to username:token"
+fi
+launchctl kickstart -k "gui/$(id -u)/com.jonasws.nono-registry-gate" 2>/dev/null \
+  || echo "the registry gate is not loaded: run 'mise run sync:nono-registry-gate'"
 '''
 
 [tasks."nono:java-truststore"]
@@ -374,6 +383,17 @@ set -euo pipefail
 plist="$HOME/Library/LaunchAgents/com.jonasws.nono-exa-gate.plist"
 [[ -e $plist ]] || { echo "$plist is missing: run 'mise dotfiles apply' first" >&2; exit 1; }
 mkdir -p "$HOME/.local/state/nono-exa-gate"
+launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+"""
+
+[tasks."sync:nono-registry-gate"]
+description = "(Re)load the LaunchAgent that hands registry logins to agents in nono at pull time"
+run = """
+set -euo pipefail
+plist="$HOME/Library/LaunchAgents/com.jonasws.nono-registry-gate.plist"
+[[ -e $plist ]] || { echo "$plist is missing: run 'mise dotfiles apply' first" >&2; exit 1; }
+mkdir -p "$HOME/.local/state/nono-registry-gate-log"
 launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$plist"
 """
@@ -698,6 +718,12 @@ root = "nono/exa-gate"
 target = "~/Library/LaunchAgents"
 exclude = ["gate.py"]
 
+# Registry logins for agents' docker pulls; see nono/registry-gate.
+[dotfile_groups.nono-registry-gate-launchd]
+root = "nono/registry-gate"
+target = "~/Library/LaunchAgents"
+exclude = ["gate.py"]
+
 # qmd's docs index for agents; see nono/qmd-docs.
 [dotfile_groups.nono-qmd-docs-launchd]
 root = "nono/qmd-docs"
@@ -797,5 +823,6 @@ mode = "symlink"
 "~/.local/bin/aws-role-credentials" = { source = "bin/aws-role-credentials", mode = "symlink" }
 "~/.local/bin/aws-cached-credentials" = { source = "bin/aws-cached-credentials", mode = "symlink" }
 "~/.local/bin/host-secrets-keychain" = { source = "bin/host-secrets-keychain", mode = "symlink" }
+"~/.local/bin/docker-credential-nono" = { source = "bin/docker-credential-nono", mode = "symlink" }
 "~/.config/herdr-automatic-rename" = { source = "herdr/automatic-rename", mode = "symlink" }
 "~/.collie/config.toml" = { source = "collie/config.toml", mode = "symlink" }

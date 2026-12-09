@@ -48,6 +48,9 @@ mkdir -p -m 700 "$HOME/.cache/claude/tmp" "$HOME/.cache/claude/tmp/claude-$(id -
 # Collie's phone uploads; it keeps its state folder owner-only.
 mkdir -p -m 700 "$HOME/.local/state/collie" "$HOME/.local/state/collie/uploads"
 mkdir -p "$HOME/.cache/claude" "$HOME/.local/state/claude/locks"
+# The registry gate's socket folder (nono/registry-gate), granted for connect
+# only; the gate makes the socket.
+mkdir -p -m 700 "$HOME/.local/state/nono-registry-gate"
 
 # --allow-cwd: the folder it starts in is read-only unless a workspace
 # root already grants more (workdir.access in the profile). Without it nono

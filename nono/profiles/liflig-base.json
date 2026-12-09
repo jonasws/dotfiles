@@ -89,7 +89,8 @@
       "~/.config/nushell/plugin.msgpackz"
     ],
     "unix_socket_dir": [
-      "~/.lima/agents/sock"
+      "~/.lima/agents/sock",
+      "~/.local/state/nono-registry-gate"
     ],
     "unix_socket": [
       "/private/tmp/tuios-$UID/tuios.sock",
