@@ -20,6 +20,10 @@
     ]
   },
   "network": {
+    "allow_domain": [
+      "api.anthropic.com",
+      "platform.claude.com"
+    ],
     "deny_domain": [
       "downloads.claude.ai"
     ]

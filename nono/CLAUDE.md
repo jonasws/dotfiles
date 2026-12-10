@@ -32,7 +32,10 @@ fleet, not a generic setup.
   so both turn it off. Sandboxed Claude Code reaches `api.anthropic.com` and
   `platform.claude.com` directly and keeps its login, MCP logins from `/mcp`
   included, in `~/.claude/.credentials.json`. Claude Code refreshes that file
-  under its own lock, so parallel sessions share it.
+  under its own lock, so parallel sessions share it. The cost is an opaque
+  tunnel to `api.anthropic.com` for every sandboxed process, which could carry
+  data out under someone else's API key; that risk is accepted while Code Mode
+  needs its own login.
 - **Agents start only through `launch-agent`.** Never suggest `nono run --allow`,
   a one-off profile, or `--allow-launch-services` as a fix. A missing grant
   goes into the profile that owns the concern, below.
