@@ -195,6 +195,7 @@ Try the recorder against a throwaway database:
 | Phase | Adds |
 |---|---|
 | 2 | git-push-guard.py and the main/master ask rules; guards record which hook asked (record_ask); agent-decisions recall and top; ~/.local/bin/agent-decisions link in mise.toml; letting the sandbox read the log |
+| 2b | a policy hash on each prompt; agent-decisions simulate to replay a rule change against recent calls (DESIGN.md 15, proposed) |
 | 3 | import-transcripts; "seen before: approved 3×" in guard prompts; the decisions-recall skill; a History tab in overview.tml |
 
 Target context is recorded for git push, branch-changing git commands, Edit,

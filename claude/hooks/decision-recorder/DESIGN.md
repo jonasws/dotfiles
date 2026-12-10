@@ -545,6 +545,8 @@ the [dotfiles] table in mise.toml.
 | why [--since 30d] | agent and you | prompts by reason_code and asking hook: which rule or guard costs you the most prompts |
 | show <id> | you | one prompt, its context, ask rows, transcript link |
 | import-transcripts [--since] | you | rows from past transcripts, origin import |
+| simulate --add-allow R \| --remove-ask R \| --add-ask R [--holdout 7d] | you | replay a rule change against recent calls: prompts removed, declines let through (15.2, Phase 2b) |
+| policy show H, policy diff A B | you | the policy in force at a prompt, and what changed between two (15.1, Phase 2b) |
 | forget, ttl, init, migrate, sweep, doctor | you | maintenance |
 
     $ cd ~/CX/cn-cx-booking-service && agent-decisions recall git push --force
@@ -716,6 +718,7 @@ Phase 0 (cmdshape.py) is the first step either way.
 | – | help-allow reference queries | <cmd> --skill [name] and <cmd> skill [name] are allowed like --help (help_only.is_reference_query) |
 | – | main/master cost | Accepted: the eight ask rules plus git-push-guard, dotfiles included |
 | – | Next | Phases 0 and 1 now, built by the implementer subagent; registration in settings.json stays with the user |
+| – | Rule changes (2026-12-10) | Proposed (15): a policy hash on each prompt, and simulate to replay a candidate rule with a holdout. Nothing is applied automatically |
 
 ---
 
@@ -726,9 +729,191 @@ Phase 0 (cmdshape.py) is the first step either way.
 | 0 | cmdshape.py from slackcli-guard and help_only, one self-test; both guards use it | Self-tests pass and guard verdicts are unchanged |
 | 1 | gitctx.py with self-tests (main checkout, worktree, detached HEAD, packed-refs only). decision_log.py (hmac, redaction, normalisation, record_ask) with --self-test. decision-recorder.py capture, post, reconcile, sweep. agent-decisions init, log, show, why, doctor. Deny rules. Register after mise dot apply | A week of rows. Every prompt resolves through the transcript. Check the unverified items of 1.3 |
 | 2 | git-push-guard.py and the main/master ask rules. record_ask in pane-control, slackcli, run-script and help-allow asks. recall, top. Sandbox allowRead test | A push to main asks in every form of 7. Prompts name the guard that asked |
+| 2b | Policy fingerprint and migrate to schema 2 (15.1). why --by policy, policy show and diff, rule attribution in why. The matcher in cmdshape.py and simulate (15.2). top --until | doctor shows matcher agreement of 90% or more. One rule change judged on a holdout |
 | 3 | import-transcripts. history_hint in guard asks. decisions-recall skill. Overview History tab | Hints show in prompts |
 | later | Consolidated policy hook (12) | When the guards on Bash become a problem |
 
 Phases 0 to 2 are mechanical. Brief the implementer subagent with this doc,
 the self-test cases, and: python3 -I claude/hooks/decision-recorder/decision_log.py --self-test;
 mise dot apply && agent-decisions doctor.
+
+---
+
+## 15. Phase 2b: policy fingerprint and rule replay (proposal)
+
+Status: proposed 2026-12-10. Nothing here is built.
+
+Two ideas taken from HarnessMinusMinus (https://arxiv.org/abs/2610.32813):
+
+- Each action it reuses carries a hash of the graph that authored it (its
+  certificates, section 4.3). Here: each prompt carries a hash of the
+  permission policy in force when it was asked.
+- A rule change is kept only if it is judged on tasks that weren't used to
+  choose it (4.4, appendix B.2). Two conditions are checked separately: the
+  cost removed is larger than the cost added (the "Substitution Paradox",
+  3.3), and quality loss stays within a tolerance fixed in advance (3.2).
+  Here: a candidate rule is replayed against the calls of the last weeks.
+  Prompts it removes are the cost removed. Calls you declined that it would
+  have let through are the quality loss.
+
+Why: why names the class of rule that caused a prompt (rule:userSettings),
+not the rule itself, and nothing says whether a rule change helped. top
+(Phase 2) ranks candidates by count. A count says nothing about what an allow
+rule would have let through.
+
+### 15.1 Policy fingerprint
+
+At capture, hash the policy in force and store the hash on the prompt row.
+
+| Part | Read from |
+|---|---|
+| user | ~/.claude/settings.json |
+| project | $CLAUDE_PROJECT_DIR/.claude/settings.json. Claude Code reads it from the session's primary working directory [docs] and exports CLAUDE_PROJECT_DIR to command hooks [docs] |
+| local | .claude/settings.local.json at the repository root of $CLAUDE_PROJECT_DIR, or the main checkout's root in a worktree [docs]. gitctx already finds main_path |
+| managed | /Library/Application Support/ClaudeCode/managed-settings.json, when it exists. Server-managed settings have no file and are left out |
+| hook scripts | sha256 of each script that a hooks command names under ~/.claude/hooks or $CLAUDE_PROJECT_DIR, with symlinks resolved |
+
+From each settings file the policy keeps permissions (allow, ask, deny,
+defaultMode, additionalDirectories), sandbox and hooks. It is stored as
+canonical JSON (sorted keys, no whitespace), run through redact_text. The
+hash is the first 16 bytes of sha256 over that JSON. A plain hash is enough,
+because the policy text is stored in clear next to it anyway. Not included:
+plugin hooks, and the auto-mode classifier rules **[unverified]**, until it is
+known where these live.
+
+    CREATE TABLE policies (
+      hash        BLOB PRIMARY KEY,
+      first_seen  INTEGER NOT NULL,
+      last_seen   INTEGER NOT NULL,
+      content     TEXT NOT NULL           -- the canonical JSON above
+    ) WITHOUT ROWID;
+    ALTER TABLE prompts ADD COLUMN policy BLOB;   -- policies.hash; null before 2b and for rows the reconciler made
+    CREATE INDEX prompts_policy ON prompts(policy, ts_prompt);
+
+Rows made by the reconciler (ctx_partial) get no policy: the policy may have
+changed between the prompt and the end of the turn. Capture runs only when a
+prompt opens, and reads at most four small JSON files and about ten scripts.
+Measure it against a 2 ms budget. If it goes over, cache script hashes in meta
+by (path, mtime_ns, size).
+
+What it adds:
+
+| Command | Does |
+|---|---|
+| why --by policy | per policy: active from and to, prompts a day, shares of approved, declined and cancelled, and which rules were added or removed since the previous policy |
+| policy show H, policy diff A B | the stored policy; the rule-level difference between two |
+| why (attribution) | a rule:* prompt is matched against the ask rules of its own policy (15.2), and the line names the rule: rule:userSettings Bash(git push*main*). A prompt no stored rule matches counts as a matcher miss in doctor |
+
+### 15.2 Rule replay: agent-decisions simulate
+
+    agent-decisions simulate --add-allow 'Bash(tuios capture-pane *)' [--since 28d] [--holdout 7d]
+    agent-decisions simulate --remove-ask 'Edit(~/dotfiles/**)'
+    agent-decisions simulate --add-ask 'Bash(git push *)'
+
+It reads two sources, writes nothing, and never edits settings:
+
+- **Calls**: every tool_use in the transcripts in the window, subagents
+  included, with its permissionDecision. Transcripts last cleanupPeriodDays,
+  30 by default [docs], and claude/settings.json doesn't set it, so the
+  default window is 28d. The input is matched in memory, unredacted, so
+  matching doesn't depend on text_days. Classifier and rule denials are read
+  from here too: decision 1 stands, and they are still not stored.
+- **Answers**: prompts rows joined on tool_use_id, with their policy.
+
+Per candidate:
+
+| Measure | add-allow | remove-ask | add-ask |
+|---|---|---|---|
+| removed | prompts whose reason_code is bashMiss or subcommands, where every segment that isn't read-only matches the new rule or an allow rule of the row's policy | prompts whose attributed rule is the removed one, and that no other ask rule or guard ask row covers | – |
+| let through | declined, cancelled and inbox_declined prompts that **any** segment of the new rule matches | the same for the removed rule. In auto mode they go to the classifier, not straight through [docs] | – |
+| classifier denials now run | denied calls the rule matches. In auto mode an allow rule resolves before the classifier [docs] | – | – |
+| added | – | – | calls that ran without a prompt and that the rule matches |
+| sessions | distinct sessions behind removed or added | | |
+
+It reports two verdicts and doesn't combine them into one score, as the paper
+keeps its two conditions apart:
+
+1. **Regret**: let through plus classifier denials now run must be at most
+   --max-regret, 0 by default. One past decline is enough to flag a rule.
+2. **Net**: removed must exceed added. For a rule, nothing else is added. A
+   new guard instead adds a process to every call it matches. That cost is
+   measured by running the guard, not simulated.
+
+The counts lean pessimistic on purpose: removed needs every segment to match,
+so it is a lower bound. Let through needs one segment, so it is an upper bound.
+
+**Holdout.** With --holdout 7d, every count is printed for both parts of the
+window. You pick a candidate from the earlier part (top --until 7d), and you
+judge it on the last 7 days, which played no part in choosing it.
+
+**Matcher agreement.** Before it replays a candidate, simulate replays each
+row's own policy against that row's prompt. A rule:* prompt has to match an
+ask rule. A bashMiss prompt has to have a segment that no allow rule matches.
+The share that agrees is printed first. Below 90%, the result comes with a
+warning. The paper treats proof the same way: it claims only what an observed
+receipt confirms.
+
+**Refusals.** A candidate that would cover a git push to a protected branch
+is refused, because section 7 makes those always ask. Approvals of such pushes
+are never stored, so the counts would also be wrong.
+
+Example output (illustrative numbers):
+
+    $ agent-decisions simulate --add-allow 'Bash(tuios capture-pane *)' --holdout 7d
+    policy     3fa9c1e0 (current); matcher agrees with 96% of 1,204 prompts
+                                  first 21d   holdout 7d
+    removed                          61         18       11 sessions
+    let through                       2          1       declined 1 (show 1893)
+    classifier denials now run        0          0
+    regret     fails on the holdout: 1 declined call would have run
+    net        removed 18, added 0
+
+#### Matching
+
+Implemented in cmdshape.py, next to the splitting the guards already share.
+It follows the rules in https://code.claude.com/docs/en/permissions.md
+[docs]:
+
+- Rule order is deny, then ask, then allow. The first match decides, and a
+  more specific rule doesn't win.
+- In a Bash rule, * matches any text, spaces included. A trailing " *" also
+  matches the bare command, but only when it is the rule's only *. :* at the
+  end is the same as " *".
+- Compound commands split on &&, ||, ;, |, |&, & and newlines. Every
+  subcommand must be allowed. An ask or deny rule matches any subcommand,
+  including one in $(...), in a subshell or in a loop body.
+- Before matching, the wrappers timeout, time, nice, nohup, stdbuf, command,
+  builtin and noglob are stripped.
+- Env assignments: an allow rule matches only past certain known-safe
+  variables. The docs don't list them, so here any assignment stops an allow
+  match, which errs low. Ask and deny rules match past any assignment.
+- Read-only commands: the built-in set isn't fully documented. Here it is the
+  documented names (ls, cat, echo, pwd, head, tail, grep, find, wc, which,
+  diff, stat, du, cd) plus cmdshape's trivial list. Anything else counts as
+  not read-only, which errs low.
+- Path rules for Edit, Write and Read follow the gitignore-style forms in
+  the same document (//, ~/, /, ./).
+
+### 15.3 What it doesn't do
+
+- Apply anything. It prints, and you edit settings.json.
+- Revive auto-allow (8.4).
+- Simulate guards. They show up only through their ask rows.
+
+### 15.4 Schema and rollout
+
+SCHEMA_VERSION 2. Hooks open the database only at SCHEMA_VERSION (open_db),
+and the folder is a symlink, so the new code is live as soon as it is pulled.
+Run agent-decisions migrate right after pulling. Until then the hooks record
+nothing and fail open. migrate adds the policies table, the policy column and
+its index, and sets user_version = 2. The sweep deletes policies that no
+prompt refers to and that were last seen longer ago than the longest
+keep_days.
+
+Self-tests:
+
+- The fingerprint doesn't change with key order or whitespace, and changes
+  when a rule or a hook script changes.
+- The matcher passes every row of the wildcard table in permissions.md.
+- simulate gives the expected counts on a fixture transcript with one
+  approval, one decline and one classifier denial.
