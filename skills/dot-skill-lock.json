@@ -20,24 +20,24 @@
   ],
   "skills": {
     "ast-grep": {
-      "commit": "0613dc7f82bbfb3b557380b54726b92f73358460",
+      "commit": "eeaf83b410a230308f611dccdb8c701c1c667e20",
       "installedAt": "2026-12-03T13:37:49.754Z",
-      "skillFolderHash": "6348724abcf567de5944e0ed0dfd7ec280ffced2",
+      "skillFolderHash": "f6910f14ad9dc5d2546ba0da28696c4806c43e4c",
       "skillPath": "ast-grep/skills/ast-grep/SKILL.md",
       "source": "ast-grep/agent-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/ast-grep/agent-skill.git",
-      "updatedAt": "2026-12-03T13:40:11.121Z"
+      "updatedAt": "2026-12-11T10:39:58.657Z"
     },
     "ast-grep-outline": {
-      "commit": "0613dc7f82bbfb3b557380b54726b92f73358460",
+      "commit": "eeaf83b410a230308f611dccdb8c701c1c667e20",
       "installedAt": "2026-12-03T13:40:11.127Z",
-      "skillFolderHash": "674e18dc4236cf9ce407c908c11b8b9bf1c94d79",
-      "skillPath": "ast-grep/skills/outline/SKILL.md",
+      "skillFolderHash": "cb68ff3048ba296872c8b98fa17e9d4df2bd6ec0",
+      "skillPath": "ast-grep/skills/ast-grep-outline/SKILL.md",
       "source": "ast-grep/agent-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/ast-grep/agent-skill.git",
-      "updatedAt": "2026-12-03T13:40:11.127Z"
+      "updatedAt": "2026-12-11T10:39:58.684Z"
     },
     "context7": {
       "installedAt": "2026-03-16T07:55:03.701Z",
@@ -77,14 +77,14 @@
       "updatedAt": "2026-08-10T07:11:24.606Z"
     },
     "proc-cli": {
-      "commit": "1ef7256be791dcb0018da276536731a7a97ad1bd",
+      "commit": "d7935b6ed847254b6cfe07f8f9f538acde5d3b3a",
       "installedAt": "2026-10-27T12:07:52.433Z",
-      "skillFolderHash": "52415f203e44c008f0a8e46d3a21577dc3efd39a",
+      "skillFolderHash": "f30ab1c0c1ed7821991b54597ea4df0a2add580f",
       "skillPath": "skills/proc-cli/SKILL.md",
       "source": "yazeed/proc-cli",
       "sourceType": "github",
       "sourceUrl": "https://github.com/yazeed/proc-cli.git",
-      "updatedAt": "2026-12-08T14:56:13.810Z"
+      "updatedAt": "2026-12-11T11:19:00.581Z"
     },
     "tuicr": {
       "commit": "e257cd7d15f61ae5416bfb15ebcf093b73dec8b1",

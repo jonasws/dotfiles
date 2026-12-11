@@ -99,14 +99,14 @@ url_api = "https://api.github.com/repos/FiloSottile/age/releases/assets/81776528
 provenance = "github-attestations"
 
 [[tools."aqua:anthropics/claude-code"]]
-version = "2.1.340"
+version = "2.1.345"
 backend = "aqua:anthropics/claude-code"
 specifiers = ["latest"]
 
 [tools."aqua:anthropics/claude-code"."platforms.macos-arm64"]
-checksum = "sha256:96fda964ffca41146d3e370ea55be15e773c1f4654587abd6122a9bc686b6a22"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.340/claude-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/852097227"
+checksum = "sha256:f79e04f660ea956124bdbdafac5b0ac6cae0a3304b5cf59edfde029fe48a1926"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.345/claude-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/861752644"
 
 [[tools."aqua:asciinema/asciinema"]]
 version = "3.2.1"
@@ -168,34 +168,34 @@ url = "https://github.com/ast-grep/ast-grep/releases/download/0.51.3/app-aarch64
 url_api = "https://api.github.com/repos/ast-grep/ast-grep/releases/assets/753396910"
 
 [[tools.atuin]]
-version = "18.26.0"
+version = "18.27.0"
 backend = "aqua:atuinsh/atuin"
 specifiers = ["latest"]
 
 [tools.atuin."platforms.macos-arm64"]
-checksum = "sha256:d339516ed61ea550b0bfd3c5376f54d1b33a76aadaa3afb8485720b9abdd1c97"
-url = "https://github.com/atuinsh/atuin/releases/download/v18.26.0/atuin-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/atuinsh/atuin/releases/assets/825289722"
+checksum = "sha256:a408a3fb974ef52e145bb849f839e6d77c5aa66ffea929f4248a9f382d508abe"
+url = "https://github.com/atuinsh/atuin/releases/download/v18.27.0/atuin-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/atuinsh/atuin/releases/assets/853082808"
 provenance = "github-attestations"
 
 [[tools.aws-cli]]
-version = "2.43.4"
+version = "2.43.6"
 backend = "aqua:aws/aws-cli"
 specifiers = ["latest"]
 
 [tools.aws-cli."platforms.macos-arm64"]
-checksum = "blake3:ee512a873d6c8f0125c67ae2aecb62e34169f1b2dc4f68ecc6994e1dfd8a7a2f"
-url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.4.pkg"
+checksum = "blake3:cb187b636dce865ed3c9e8a2830f333fa0066c6aac6f81e833512f3b38116184"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.6.pkg"
 
 [[tools.aws-vault]]
-version = "7.19.3"
+version = "7.19.4"
 backend = "aqua:ByteNess/aws-vault"
 specifiers = ["latest"]
 
 [tools.aws-vault."platforms.macos-arm64"]
-checksum = "sha256:2a268eef7860729dbbb30ce2e664a9cb828c730f4489c06276fc003ee3fea7b8"
-url = "https://github.com/ByteNess/aws-vault/releases/download/v7.19.3/aws-vault-darwin-arm64"
-url_api = "https://api.github.com/repos/ByteNess/aws-vault/releases/assets/826877698"
+checksum = "sha256:86851b283f6a023e76a0bbd807adc0fa39770d9ddabf627a6f07bd115b7ff0ec"
+url = "https://github.com/ByteNess/aws-vault/releases/download/v7.19.4/aws-vault-darwin-arm64"
+url_api = "https://api.github.com/repos/ByteNess/aws-vault/releases/assets/851085385"
 
 [[tools.bun]]
 version = "1.4.5"
@@ -342,14 +342,14 @@ url_api = "https://api.github.com/repos/cli/cli/releases/assets/829690947"
 provenance = "github-attestations"
 
 [[tools."github:AltanS/collie"]]
-version = "1.32.1"
+version = "1.32.2"
 backend = "github:AltanS/collie"
 specifiers = ["latest"]
 
 [tools."github:AltanS/collie"."platforms.macos-arm64"]
-checksum = "sha256:7e53b3e4faab3f8e5210590a84b5ab630a145179653fbfb685e8c14b9b835f45"
-url = "https://github.com/AltanS/collie/releases/download/v1.32.1/collie-1.32.1-macos-arm64.tar.gz"
-url_api = "https://api.github.com/repos/AltanS/collie/releases/assets/852219799"
+checksum = "sha256:32b90506944ae57678b31bbc9d2fb1ebf9e23f42f05466809af7cc9abd36c93b"
+url = "https://github.com/AltanS/collie/releases/download/v1.32.2/collie-1.32.2-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/AltanS/collie/releases/assets/861990131"
 
 [[tools."github:BurntSushi/bttf"]]
 version = "0.2.0"
@@ -657,13 +657,13 @@ url_api = "https://api.github.com/repos/charmbracelet/glow/releases/assets/81645
 provenance = "cosign"
 
 [[tools.go]]
-version = "1.27.4"
+version = "1.27.5"
 backend = "core:go"
 specifiers = ["latest"]
 
 [tools.go."platforms.macos-arm64"]
-checksum = "sha256:91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4"
-url = "https://dl.google.com/go/go1.27.4.darwin-arm64.tar.gz"
+checksum = "sha256:fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
+url = "https://dl.google.com/go/go1.27.5.darwin-arm64.tar.gz"
 
 [[tools."go:github.com/isaacphi/mcp-language-server"]]
 version = "0.1.1"
@@ -774,7 +774,7 @@ url = "https://github.com/jesseduffield/lazygit/releases/download/v0.67.0/lazygi
 url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/822212986"
 
 [[tools."llama.cpp"]]
-version = "13070"
+version = "13141"
 backend = "github:ggml-org/llama.cpp"
 specifiers = ["latest"]
 
@@ -782,9 +782,9 @@ specifiers = ["latest"]
 version_prefix = "b"
 
 [tools."llama.cpp"."platforms.macos-arm64"]
-checksum = "sha256:3e0f70da95798e3f4821adc02218b5c50383b5721748063163034314b8c4a2e6"
-url = "https://github.com/ggml-org/llama.cpp/releases/download/b13070/llama-b13070-bin-macos-arm64.tar.gz"
-url_api = "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/849522997"
+checksum = "sha256:3a605462bbff8cff992df21b82e2582b45add405650dcc4789923f53a9737a73"
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13141/llama-b13141-bin-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/859899619"
 provenance = "github-attestations"
 
 [[tools.lua-language-server]]
@@ -813,13 +813,13 @@ specifiers = ["latest"]
 uv = { path = ".mise/locks/mitmproxy/12.3.1", digest = "sha256:9cb95703085d257b1a7a5ac476ddeb000b18114b2eb65d18a7c764172c92d317" }
 
 [[tools.neovim]]
-version = "0.12.7"
+version = "0.13.0"
 backend = "vfox:mise-plugins/vfox-neovim"
-specifiers = ["latest"]
+specifiers = ["0.13"]
 
 [tools.neovim."platforms.macos-arm64"]
-checksum = "sha256:465d836c7a5bf950f026c4f2debc4764f5699a26e56f431da098bcbbfeab2c70"
-url = "https://github.com/neovim/neovim/releases/download/v0.12.7/nvim-macos-arm64.tar.gz"
+checksum = "sha256:e7370c530d093f0e3091fb49a0251f541bfa2dcadc09f39acc78521e0f011c47"
+url = "https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-macos-arm64.tar.gz"
 
 [[tools.node]]
 version = "24.24.0"
@@ -831,8 +831,8 @@ checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126
 url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"
 
 [[tools."npm:@earendil-works/pi-coding-agent"]]
-version = "1.8.0"
-aube = { path = ".mise/locks/npm-earendil-works-pi-coding-agent/1.8.0", digest = "sha256:1c142010c8275b1b442b7cb6d00bfea21d996988eeead95c2c91f850eb97248c" }
+version = "1.9.0"
+aube = { path = ".mise/locks/npm-earendil-works-pi-coding-agent/1.9.0", digest = "sha256:8d42277b0476274522d10bb786941ea3a4117e7dce7ba12e8b7b032e055e5184" }
 backend = "npm:@earendil-works/pi-coding-agent"
 specifiers = ["latest"]
 
@@ -876,8 +876,8 @@ specifiers = ["latest"]
 allow_low_downloads = "true"
 
 [[tools."npm:ctx7"]]
-version = "0.13.1"
-aube = { path = ".mise/locks/npm-ctx7/0.13.1", digest = "sha256:9ff7fcacee050b5b22c0ee78fc23d3fb88c41d4b966581424edc0f2d258dd435" }
+version = "0.13.3"
+aube = { path = ".mise/locks/npm-ctx7/0.13.3", digest = "sha256:ac8a7f8f2e8f486b0b66d0c529630ee4df6349282d3b4518743b44fa4ee4f784" }
 backend = "npm:ctx7"
 specifiers = ["latest"]
 
@@ -974,13 +974,13 @@ url = "https://github.com/pre-commit/pre-commit/releases/download/v4.7.0/pre-com
 url_api = "https://api.github.com/repos/pre-commit/pre-commit/releases/assets/637459099"
 
 [[tools.python]]
-version = "3.15.2"
+version = "3.15.3"
 backend = "core:python"
 specifiers = ["latest"]
 
 [tools.python."platforms.macos-arm64"]
-checksum = "blake3:20b7ad4c4944023af58dee5d5ce5551509b1bbd13c4bb62534005b9ff43ed674"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.15.2+20261026-aarch64-apple-darwin-install_only_stripped.tar.gz"
+checksum = "sha256:5d75fe92c02d180e277a44a474bef6048480c8c55f13533498c356b9bc0c5a94"
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261210/cpython-3.15.3+20261210-aarch64-apple-darwin-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [[tools.rust]]
@@ -1089,16 +1089,6 @@ specifiers = ["latest"]
 checksum = "sha256:46e9f219299e6a012075b46191fed21663bd916cea95f1e419b787a87ddd48bf"
 url = "https://github.com/sachaos/viddy/releases/download/v1.3.1/viddy-v1.3.1-macos-arm64.tar.gz"
 url_api = "https://api.github.com/repos/sachaos/viddy/releases/assets/447333781"
-
-[[tools.watchexec]]
-version = "2.8.0"
-backend = "aqua:watchexec/watchexec"
-specifiers = ["latest"]
-
-[tools.watchexec."platforms.macos-arm64"]
-checksum = "sha256:8da8bdbfb8568138616a082c05a87224e08d5cb2994feb956426291cf0c6fe10"
-url = "https://github.com/watchexec/watchexec/releases/download/v2.8.0/watchexec-2.8.0-aarch64-apple-darwin.tar.xz"
-url_api = "https://api.github.com/repos/watchexec/watchexec/releases/assets/616138836"
 
 [[tools.zellij]]
 version = "0.46.1"

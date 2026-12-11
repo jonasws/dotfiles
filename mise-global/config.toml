@@ -36,7 +36,8 @@ node = "24"
 # chromium-bidi@157.0.8090-0. That release has no npm provenance where earlier
 # ones did, so aube refuses it (trustPolicy=no-downgrade). Unpin once
 # chromium-bidi publishes with provenance again, or presenterm ships a mermaid
-# renderer that doesn't need mmdc (mfontanini/presenterm#909).
+# renderer that doesn't need mmdc (mfontanini/presenterm#909). Not wanted instead:
+# trust_policy_excludes, npm.shell_out, or an mmdc-to-sketch wrapper.
 "npm:@mermaid-js/mermaid-cli" = "11.15.0"
 "npm:@pb33f/openapi-changes" = "latest"
 "npm:defuddle" = "latest"
@@ -61,7 +62,7 @@ docker-cli = "latest"
 gitu = "latest"
 lazydocker = "latest"
 lazygit = "latest"
-neovim = "latest"
+neovim = "0.13"
 "github:docker/buildx" = "latest"
 superfile = "latest"
 uv = "latest"
@@ -79,7 +80,6 @@ mitmproxy = "latest"
 caddy = "latest"
 zellij = "latest"
 "github:pb33f/wiretap" = "latest"
-watchexec = "latest"
 "cargo:rgrc" = { version = "latest", features = "embed-configs" }
 # Safer rm: rip (the maintained rip2 fork) for everyday removals, gomi for its
 # searchable restore (`gomi -b`).
@@ -181,6 +181,7 @@ minimum_release_age_excludes = [
   "github:walles/moor",
   "github:pamburus/hl",
   "carapace",
+  "neovim",
 ]
 
 [settings.github]
@@ -261,7 +262,6 @@ fnox sync -g -p sync-age -f
 # reads LIFLIG_GITHUB_PAT and NEXUS_PASSWORD (env = "exec" in fnox) through
 # ~/.m2/settings.xml.
 mvn = "fnox exec -- mvn"
-nvn = "~/.local/share/mise/installs/neovim/nightly/bin/nvim"
 herdrn = "~/.local/share/mise/installs/github-herdrdev-herdr/nightly/herdr"
 n = "nvim"
 
