@@ -48,6 +48,10 @@ these files apply:
 - **No waiting in a script.** For CI runs, deploys and other long waits, start the
   command in the background or use `Monitor`, then end the turn; don't `sleep` in
   a loop inside a script.
+- **No stdin in `$`.** A `$` call has nothing on stdin: `git commit -F -`,
+  `< /dev/stdin` or a tool's `--stdin` hangs until the user interrupts it. Write the
+  input to a scratchpad file and pass its path (`git commit -F <path>`), or use the
+  tool's one-item form instead of its stdin batch form.
 - **Only `$` is sandboxed.** The script's own file, web and MCP calls run outside
   nono, under the permission rules and hooks alone.
 

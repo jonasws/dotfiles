@@ -30,3 +30,9 @@ When resolution fails, read the whole error before changing anything:
 
 Never filter a build's output down to `ERROR` lines — that hides exactly these
 failures, and a build that never ran looks identical to one that passed.
+
+## Building one module
+
+`-pl <module>` on its own resolves sibling modules from the jars installed in `~/.m2`, not from the reactor, so a change in `dtos/` shows up in `service` as bogus "Unresolved reference" or type-mismatch errors. Add `-am` whenever a sibling changed: `mvn verify -pl service -am`. A full `mvn verify` without `-pl` builds the whole reactor and needs neither.
+
+Keep the whole output: `mvn verify -q 2>&1 | tee <scratchpad>/mvn.txt`, then read the file. Piping straight into `grep` or `tail` drops the lines that explain the failure.

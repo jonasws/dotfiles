@@ -48,6 +48,11 @@ fleet, not a generic setup.
   botocore. Name a non-API AWS host, such as a docs site, exactly.
 - **Check the resolved result.** After a change, `nono profile validate <name>`
   and diff `nono profile show <name> --format profile` before and after.
+- **Test sockets from inside.** `nono why --unix-socket <path>` answers ALLOWED
+  (`macos_socket_unrestricted`) for every socket on macOS, because it evaluates the
+  profile without the session's proxy mode; a real session connects only to
+  `filesystem.unix_socket*` grants. Check reachability with a connect from inside,
+  `agent-sandbox sh -c 'nc -U -w 1 <sock> </dev/null'`, never with `nono why`.
 
 ## Where things live
 
