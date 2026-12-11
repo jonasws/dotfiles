@@ -33,7 +33,7 @@ mise does three jobs here, configured in two files:
 
 | File | Linked to | Holds |
 | ---- | --------- | ----- |
-| [`mise-global/config.toml`](mise-global/config.toml) | `~/.config/mise/config.toml` | Every CLI tool (around 100, mostly `latest`), the `nvn` and `herdrn` aliases, global env, and the `sync-secrets` task. Locked in [`mise-global/mise.lock`](mise-global/mise.lock). |
+| [`mise-global/config.toml`](mise-global/config.toml) | `~/.config/mise/config.toml` | Every CLI tool (around 100, mostly `latest`), the `herdrn` alias, global env, and the `sync-secrets` task. Locked in [`mise-global/mise.lock`](mise-global/mise.lock). |
 | [`mise.toml`](mise.toml) | not linked | This repo's dotfile groups and maintenance tasks. They resolve only from here: `mise run …` inside the repo, or `mise -C ~/dotfiles run …` from anywhere. |
 
 Homebrew ([`homebrew/Brewfile`](homebrew/Brewfile)) installs the GUI apps
@@ -58,7 +58,6 @@ belong directly in `$HOME` are named `dot-<name>` in the repo.
 | `mise run update` | Daily: brew, mise tools (with `mise lock --global`), agent skills, nvim plugins, yazi, herdr plugins, then `git status` so changed lockfiles show. |
 | `mise run update:weekly` | Adds cask upgrades with `--greedy`, `brew cleanup` and `mise prune`. |
 | `mise run update:tuios-nightly` | Builds tuios from main ([tuios/README.md](tuios/README.md#installing)). |
-| `mise run update:nvim-nightly` | Reinstalls Neovim nightly for `nvn` when the nightly tag has moved. |
 | `mise run update:tv-nightly` | Reinstalls television (a mise tool on `branch:main`) when main has moved. |
 | `mise run update:herdr-nightly` | Installs the newest herdr preview build for `herdrn`. |
 

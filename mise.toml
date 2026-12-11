@@ -94,22 +94,6 @@ run = [
   "nvim --headless '+luafile {{config_root}}/lazyvim/headless-update.lua'",
 ]
 
-[tasks."update:nvim-nightly"]
-description = "Reinstall the neovim nightly build behind the nvn alias"
-# Not in `update`: nightly is opt-in. --force because "nightly" is a fixed
-# version name, so mise otherwise treats an existing install as current.
-# Skipped when the installed build already carries the nightly tag's commit.
-run = """
-set -euo pipefail
-nvim="$HOME/.local/share/mise/installs/neovim/nightly/bin/nvim"
-sha=$(git ls-remote https://github.com/neovim/neovim refs/tags/nightly | cut -c1-7)
-if [ -x "$nvim" ] && "$nvim" --version | grep -q "+g$sha"; then
-  echo "neovim nightly is already at $sha"
-  exit 0
-fi
-mise install --force neovim@nightly
-"""
-
 [tasks."update:tuios-nightly"]
 description = "Build tuios from main and link it as tuios in ~/.local/bin"
 # Not in `update`: nightly is opt-in. tuios is not a mise tool: `restart-server`

@@ -4,9 +4,8 @@ A [LazyVim](https://lazyvim.github.io) config, linked as a whole directory to
 `~/.config/nvim` (the `lazyvim` dotfile group). The whole directory is linked so
 that `lazy-lock.json` changes land in the repo.
 
-- **`nvim`**: Neovim `latest` from mise (0.12 at the moment).
-- **`nvn`**: the nightly build (`mise run update:nvim-nightly`). It's needed for
-  the built-in multicursor below.
+- **`nvim`**: Neovim 0.13 from mise, pinned to the minor version so patch
+  releases come in with `mise run update`.
 - **Updates**: `mise run update:nvim` runs `Lazy! sync`, then
   [`headless-update.lua`](headless-update.lua), which upgrades Mason packages and
   treesitter parsers. Neither of those upgrades itself. The daily
@@ -35,7 +34,7 @@ that `lazy-lock.json` changes land in the repo.
     so with no Rex it moves between Neovim windows only.
 - **Multicursor** (`util/multicursor.lua`, `plugins/multicursor.lua`): Neovim
   0.13's built-in multicursor, with a lualine count and which-key labels
-  (`Q`, `zq`, `gQ`, `]C`/`[C`). It only shows up when running `nvn`. Ctrl+L
+  (`Q`, `zq`, `gQ`, `]C`/`[C`). Ctrl+L
   clears the cursors first and moves to the right split only when there are
   none.
 - **claudecode.nvim**: the terminal is on the right at 40%.
