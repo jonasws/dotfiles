@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "connect": {
+      "type": "http",
+      "url": "http://localhost:8765/mcp"
+    },
+    "connect-dev": {
+      "type": "http",
+      "url": "https://connect.dev.cnops.vydev.io/mcp",
+      "oauth": {
+        "clientId": "3gcic02kkj5c76fo3krk2fe7jp",
+        "authServerMetadataUrl": "https://connect.dev.cnops.vydev.io/.well-known/oauth-authorization-server",
+        "scopes": "openid profile email https://connect.dev.cnops.vydev.io/mcp/invoke"
+      }
+    },
+    "connect-staging": {
+      "type": "http",
+      "url": "https://connect.staging.cnops.vydev.io/mcp",
+      "oauth": {
+        "clientId": "4bb3bm0p6qpcegr9qhs6c6110r",
+        "authServerMetadataUrl": "https://connect.staging.cnops.vydev.io/.well-known/oauth-authorization-server",
+        "scopes": "openid profile email https://connect.staging.cnops.vydev.io/mcp/invoke"
+      }
+    },
+    "connect-prod": {
+      "type": "http",
+      "url": "https://connect.cargonet.no/mcp",
+      "oauth": {
+        "clientId": "1rsp5ag7tu48rv1p99frgl7dfl",
+        "authServerMetadataUrl": "https://connect.cargonet.no/.well-known/oauth-authorization-server",
+        "scopes": "openid profile email https://connect.cargonet.no/mcp/invoke"
+      }
+    }
+  }
+}
