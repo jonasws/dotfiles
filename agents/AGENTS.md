@@ -95,6 +95,9 @@ user to paste a token.
 - **Docs:** Exa (`exa.sh`), Context7 (`context7.sh`, keyed inside the agent sandbox
   only) and the aws-knowledge MCP, all routed by the `find-docs` skill. Prefer them
   to fetching pages directly.
+- **Atlassian:** twg reaches Jira and Confluence through a token nono brokers.
+  Never run `twg login` or `twg auth` inside the sandbox: a login there
+  overrides the brokered token.
 - **AWS:** `aws --profile <account>-<env>-readonly` (for example
   `cnops-dev-readonly`) and boto3, for read operations. Other
   profiles do not exist here, and writes are refused: give the user the command.

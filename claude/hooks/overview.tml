@@ -14,7 +14,7 @@
           "on": "Bash",
           "gives": "allow / ask",
           "fail": "open",
-          "why": "--help / --version, atuin reads; ask for other twg and atuin"
+          "why": "--help / --version, atuin reads, plain twg calls; ask for other twg and atuin"
         },
         {
           "hook": "inline-script-guard",

@@ -113,9 +113,8 @@ DENY = [
 
 
 REFERENCE_ALLOW = [
-    "twg --skill", "twg --skill jira", "tuios --skill tml", "twg jira --skill",
-    "mise --version; twg --skill", "twg --skill | head -50", "tuios --skill\nmise --help",
-    "tuios --skill && tuios --skill tml",
+    "tuios --skill", "tuios --skill tml", "tuios ask-agent --skill", "mise --version; tuios --skill",
+    "tuios --skill | head -50", "tuios --skill\nmise --help", "tuios --skill && tuios --skill tml",
 ]
 REFERENCE_DENY = [
     "foo skill install x", "twg skill install x", "twg --skill jira x", "twg --skill -x", "twg skill 'a b'",

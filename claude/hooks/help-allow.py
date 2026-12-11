@@ -2,17 +2,25 @@
 """PreToolUse hook for Bash: auto-allow plain help and version queries.
 
 Allows `tuios --help`, `git commit --help`, `rg --version` and chains of
-them (`tuios --help; mise --help`), and the reference forms `twg --skill` and
-`tuios --skill tml` that print a CLI's own usage guide. A bare `skill` word is
+them (`tuios --help; mise --help`), and the reference form
+`tuios --skill tml` that prints a CLI's own usage guide. A bare `skill` word is
 not one: in `rm skill` or `git commit skill` it is an argument. The rules are in
 help_only.py. On a
 match it prints an allow decision, otherwise nothing, so the normal
 permission flow decides. Deny and ask rules, and other hooks returning ask or
 deny (pane-control-guard), still win over this allow.
 
-Commands in ASK_COMMANDS get an ask decision instead whenever they are not
-help-only. They stand in for a settings ask rule such as `Bash(twg:*)`,
-which would also catch `twg --help` and outrank the allow above.
+Commands in ASK_COMMANDS get an ask decision whenever no rule here allows
+them. They stand in for a settings ask rule such as `Bash(twg:*)`, which
+would also catch `twg --help` and outrank the allows here.
+
+twg is split by form (twg_decision). Its writes to Jira and Confluence are
+gated by nono's proxy (the twg_gateway endpoint_policy in liflig-base.json),
+so one plain twg call is allowed: no `;`, `&&`, `||` or subshell, no
+expansion, piped only into READ_SINKS and redirected only as atuin reads may
+be (below). Subcommands that change twg's own state or publish outside Jira
+and Confluence (TWG_SENSITIVE: auth, login, artifacts, skills, ...) get ask,
+as does any other command line that runs twg.
 
 `twg help describe <target>...` is allowed too (twg_describe): it prints a
 command's or skill's reference and takes the quoted targets help_only.py
@@ -20,7 +28,8 @@ rejects (`twg help describe "jira workitem get"`, `"skill:twg-jira"`).
 These twg forms may start with the opt-in that twg's own docs tell agents to
 add, `TWG_AGENT_DEFAULTS=1 twg ...` or `export TWG_AGENT_DEFAULTS=1; twg ...`
 (the REPL's `.env()` form), or carry `--mode agent` right after `twg`; only that
-variable with the value 1, and only that mode, are stripped.
+variable with the value 1, and only that mode, are stripped. The same holds
+for the plain twg calls above.
 
 atuin is split by form (atuin_decision): plain reads such as `atuin search
 <query>` are allowed, and every other atuin call, `search --delete` among
@@ -45,8 +54,7 @@ import shlex
 import sys
 import tempfile
 
-# twg writes to Jira and Confluence; its read commands are not told apart here.
-ASK_COMMANDS = {"twg": "twg can write to Jira and Confluence"}
+ASK_COMMANDS = {"twg": "twg call that is not one plain Jira or Confluence command"}
 # A word on its own, not part of a path (~/.config/twg/...) or a longer name.
 ASK_RE = re.compile(r"(?<![\w./-])(" + "|".join(map(re.escape, ASK_COMMANDS)) + r")(?![\w./-])")
 
@@ -67,8 +75,8 @@ ATUIN_READ = {
     ("scripts", "list"), ("scripts", "get"),
 }
 ATUIN_GROUPS = {"history", "output", "threads", "store", "kv", "scripts"}
-# Programs an atuin read may pipe into: none of them writes a file or runs one.
-ATUIN_SINKS = {"head", "tail", "wc", "jq"}
+# Programs an atuin or twg read may pipe into: none of them writes a file or runs one.
+READ_SINKS = {"head", "tail", "wc", "jq"}
 ATUIN_CMD_RE = re.compile(r"(^|[;&|(\n]\s*)(\S*/)?atuin\s")
 DEVNULL_RE = re.compile(r"\s2>/dev/null(?=\s|\||$)")
 OPERATOR_RE = re.compile(r"^[;&|<>()]+$")
@@ -131,12 +139,8 @@ def twg_describe(command):
             and all(TWG_TARGET_RE.match(t) for t in tokens[3:]))
 
 
-def atuin_decision(command):
-    """allow for a read-only atuin call, ask for any other atuin call, None otherwise."""
-    try:
-        tokens = _tokens(command)
-    except ValueError:
-        return "ask" if ATUIN_CMD_RE.search(command) else None
+def _segments(tokens):
+    """[(words, operator after them)] split at shell operators."""
     segments, current = [], []
     for tok in tokens:
         if OPERATOR_RE.match(tok):
@@ -145,25 +149,72 @@ def atuin_decision(command):
         else:
             current.append(tok)
     segments.append((current, None))
-    words = [seg[0] if seg else "" for seg, _ in segments]
-    if not any(w == "atuin" or w.endswith("/atuin") for w in words):
-        return None
+    return segments
+
+
+def _read_pipeline(command, segments):
+    """The first stage's words when the command is one call piped only into
+    READ_SINKS, with at most a final redirect into REDIRECT_ROOTS; else None."""
     if "\n" in command or _expands(command):
-        return "ask"
+        return None
     if len(segments) > 1 and segments[-2][1] in (">", ">>"):
         target = segments[-1][0]
         if len(target) != 1 or FD_REDIRECT_RE.search(DEVNULL_RE.sub("", command)) \
                 or not redirect_target_ok(target[0]):
-            return "ask"
+            return None
         segments = segments[:-2] + [(segments[-2][0], None)]
     if any(op not in (None, "|") for _, op in segments):
+        return None
+    if any(not seg or seg[0] not in READ_SINKS for seg, _ in segments[1:]):
+        return None
+    return segments[0][0]
+
+
+# twg subcommands that change twg's own state (login, profiles, installed
+# skills, config) or publish files outside Jira and Confluence.
+TWG_SENSITIVE = {"artifacts", "auth", "login", "logout", "admin", "setup", "upkeep", "config", "env",
+                 "skills", "skill"}
+
+
+def twg_decision(command):
+    """allow for one plain non-sensitive twg call, ask for any other command running twg, None otherwise."""
+    if not ASK_RE.search(command):
+        return None
+    try:
+        first = _read_pipeline(command, _segments(_tokens(command)))
+    except ValueError:
         return "ask"
-    first = segments[0][0]
+    if not first or first[0] != "twg":
+        return "ask"
+    # The subcommand is the first word not taken as a flag's value. Flag values
+    # before it are checked too, so `twg --profile x auth` cannot slip by.
+    after_flag = False
+    for token in first[1:]:
+        if token.startswith("-"):
+            after_flag = "=" not in token
+            continue
+        if token in TWG_SENSITIVE:
+            return "ask"
+        if not after_flag:
+            break
+        after_flag = False
+    return "allow"
+
+
+def atuin_decision(command):
+    """allow for a read-only atuin call, ask for any other atuin call, None otherwise."""
+    try:
+        tokens = _tokens(command)
+    except ValueError:
+        return "ask" if ATUIN_CMD_RE.search(command) else None
+    segments = _segments(tokens)
+    words = [seg[0] if seg else "" for seg, _ in segments]
+    if not any(w == "atuin" or w.endswith("/atuin") for w in words):
+        return None
+    first = _read_pipeline(command, segments)
     if not first or first[0] != "atuin" or len(first) < 2:
         return "ask"
     if any(t.startswith("--del") for t in first):
-        return "ask"
-    if any(seg[0] not in ATUIN_SINKS for seg, _ in segments[1:] if seg) or any(not seg for seg, _ in segments[1:]):
         return "ask"
     form = tuple(first[1:3]) if first[1] in ATUIN_GROUPS else (first[1],)
     if form not in ATUIN_READ:
@@ -181,6 +232,8 @@ def decide(help_only, command):
         return "allow", "help or skill reference query only"
     if twg_describe(bare):
         return "allow", "twg command reference only"
+    if twg_decision(bare) == "allow":
+        return "allow", "plain twg call; nono's proxy gates its writes"
     atuin = atuin_decision(command)
     if atuin == "allow":
         return "allow", "read-only atuin query"
@@ -201,28 +254,37 @@ def emit(decision, reason):
 
 
 ASK = [
-    "twg jira workitem create --summary x", "twg jira space list",
     "cd x && twg jira space list", "twg --help; twg jira space list",
     "mise exec -- twg confluence page get 1", "twg jira space --help > out",
     "twg skill install x", "twg skill install", "twg --skill > out", "twg --skill; twg jira space list",
     "twg help describe jira > out", "twg help describe jira; twg jira space list",
-    "twg help describe \"$(id)\"", "twg help describe 'jira; rm x'", "twg help describe x | sh",
-    "twg help describe --refresh-cache jira", "cd x && twg help describe jira",
-    "TWG_AGENT_DEFAULTS=1 twg jira space list", "export TWG_AGENT_DEFAULTS='1'; twg jira space list",
+    "twg help describe \"$(id)\"", "twg help describe x | sh", "cd x && twg help describe jira",
     "export TWG_AGENT_DEFAULTS=1; twg help describe jira; rm x", "TWG_AGENT_DEFAULTS=2 twg help describe jira",
     "PATH=/tmp TWG_AGENT_DEFAULTS=1 twg help describe jira", "export PATH=/tmp; twg help describe jira",
     "export TWG_AGENT_DEFAULTS=1; export PATH=/tmp; twg --help", "TWG_AGENT_DEFAULTS=\"$(id)\" twg --help",
-    "twg --mode agent jira space list", "twg --mode user help describe jira", "twg --mode agent help describe jira; rm x",
+    "twg --mode agent help describe jira; rm x",
+    "twg artifacts file create x", "twg auth profile list", "twg login", "twg logout", "twg skills install",
+    "twg jira workitem get X; rm y", "twg jira workitem get $(id)", "twg --profile x auth login",
+    "twg -o json config set x", "twg jira workitem get X | sh", "twg jira workitem get X > out",
+    "twg jira workitem get X &", "env twg jira workitem get X", "twg jira workitem get X | tee f",
+    "TWG_AGENT_DEFAULTS=1 twg auth login",
 ]
 ALLOW = ["twg --help", "twg -h", "twg jira space --help", "twg jira workitem create -h",
-         "twg --skill", "twg --skill jira", "tuios --skill tml", "mise --help; twg --skill",
+         "tuios --skill tml",
          "twg help describe bitbucket", "twg help describe \"jira workitem get\"",
          "twg help describe 'skill:twg-status-rollups'", "twg help describe jira workitem get",
          "export TWG_AGENT_DEFAULTS='1'; twg help describe \"jira workitem search\"",
          "export TWG_AGENT_DEFAULTS=1; twg help describe jira", "TWG_AGENT_DEFAULTS=1 twg help describe 'jira workitem get'",
          "TWG_AGENT_DEFAULTS=1 twg --help", "export TWG_AGENT_DEFAULTS=\"1\"; twg jira space --help",
-         "TWG_AGENT_DEFAULTS=1 twg --skill jira", "twg --mode agent help describe \"jira workitem search\"",
-         "twg --mode=agent --help", "TWG_AGENT_DEFAULTS=1 twg --mode agent help describe jira"]
+         "twg --mode agent help describe \"jira workitem search\"",
+         "twg --mode=agent --help", "TWG_AGENT_DEFAULTS=1 twg --mode agent help describe jira",
+         "twg jira workitem get CDS-1 -o json",
+         "TWG_AGENT_DEFAULTS=1 twg confluence content get 123 --format md -o json | jq .title",
+         "twg jira workitem create --summary x", "twg jira space list", "twg help describe 'jira; rm x'",
+         "twg help describe --refresh-cache jira", "TWG_AGENT_DEFAULTS=1 twg jira space list",
+         "export TWG_AGENT_DEFAULTS='1'; twg jira space list", "twg --mode agent jira space list",
+         "twg --mode user help describe jira", "twg jira workitem search --jql 'project = CDS' | head -5",
+         "twg jira workitem get CDS-1 -o json > /private/tmp/claude-%d/p/s/scratchpad/i.json" % os.getuid()]
 NONE = ["cat ~/.config/twg/consent.json", "ls ~/Library/Caches/twg", "rg twg-jira x", "echo hi",
         "rm skill", "git commit skill"]
 

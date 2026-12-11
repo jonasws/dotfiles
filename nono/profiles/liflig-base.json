@@ -374,15 +374,28 @@
         "env_var": "TWG_TOKEN",
         "phantom_format": "ATATT3xFfGF0{}",
         "endpoint_policy": {
-          "default": { "decision": "deny" },
+          "default": { "decision": "approve" },
+          "deny": [
+            { "method": "DELETE", "path": "/**", "reason": "agents never delete Jira or Confluence content" }
+          ],
+          "approve": [
+            { "method": "PUT", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/*", "reason": "edit a Jira issue" },
+            { "method": "POST", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content/update", "reason": "edit a Confluence page" },
+            { "method": "PUT", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**", "reason": "change Confluence content" },
+            { "method": "POST", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content/*/trash", "reason": "trash a Confluence page" },
+            { "method": "POST", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content/*/attachment-prepare", "reason": "attach a file to a Confluence page" }
+          ],
           "allow": [
             { "method": "POST", "path": "/graphql" },
             { "method": "GET", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
-            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
-            { "method": "PUT", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/search/jql" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issueLink" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/CDS-*/transitions" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/CDS-*/remotelink" },
+            { "method": "POST", "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/CDS-*/comment" },
             { "method": "GET", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
-            { "method": "POST", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
-            { "method": "PUT", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**" },
+            { "method": "POST", "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content" },
             { "method": "GET", "path": "/gateway/api/**" },
             { "method": "POST", "path": "/gateway/api/**" }
           ]
