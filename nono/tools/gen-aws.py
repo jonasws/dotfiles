@@ -56,6 +56,18 @@ OPERATION_PROTOCOLS = {"json", "query", "ec2", "smithy-rpc-v2-cbor"}
 # Operations named like reads that are not: SDKs report X-Ray sampling
 # statistics with GetSamplingTargets.
 NOT_READS = {"GetSamplingTargets"}
+# Unauthenticated GETs a service serves beside its API: Cognito's OIDC discovery
+# and JWKS, which OAuth clients (MCP logins among them) read before a login. They
+# carry no SigV4 header, so the proxy forwards them unsigned.
+PUBLIC_GET_PATHS = {
+    "cognito-idp": [
+        "/*/.well-known/openid-configuration",
+        "/*/.well-known/jwks.json",
+        "/.well-known/openid-configuration/*",
+        "/.well-known/oauth-authorization-server/*",
+    ],
+}
+
 # Global endpoints the endpoint rules no longer return but tools still call.
 EXTRA_GLOBAL_HOSTS = {"s3": "s3.amazonaws.com"}
 GLOBAL_SIGNING_REGION = "us-east-1"
@@ -370,6 +382,9 @@ def main():
             policy_rules = operation_policy(READ_OPERATIONS)
         else:
             policy_rules = rest_policy(service.post_paths)
+        public = [{"method": "GET", "path": p} for p in PUBLIC_GET_PATHS.get(service.prefix, [])]
+        if public:
+            policy_rules = {**policy_rules, "allow": policy_rules["allow"] + public}
         auth = {**aws_auth, "service": service.signing_name}
         name = "aws_" + re.sub(r"[.-]", "_", service.endpoint_prefix)
         if service.global_host:
