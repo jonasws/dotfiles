@@ -724,6 +724,13 @@ target = "~/Library/LaunchAgents"
 root = "ripgrep"
 dot_prefix = true
 
+# Only config.yml: the rest of ~/.rovo is sessions, logs and prompt history.
+# rovo rewrites config.yml when a setting changes inside it; if a git status
+# shows the link replaced by a file, switch this group to mode = "copy".
+[dotfile_groups.rovo]
+root = "rovo"
+target = "~/.rovo"
+
 [dotfile_groups.skills]
 root = "skills"
 target = "~/.agents"

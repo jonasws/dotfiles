@@ -16,6 +16,16 @@ if [ $# -eq 0 ]; then
   set -- fish --no-config --private
 fi
 
+# A command with a profile of its own gets it without AGENT_HARNESS.
+if [ -z "${AGENT_HARNESS:-}" ]; then
+  case "$(basename "$1")" in
+    # The real binary: inside the sandbox a bare "rovo" finds the shim again.
+    # TWG_TOKEN: the bundled twg rides rovo's route, which accepts its one placeholder.
+    rovo) AGENT_HARNESS=rovo; shift
+      set -- sh -c 'TWG_TOKEN="$USER_API_TOKEN" exec "$@"' rovo "$HOME/.local/bin/rovo" "$@" ;;
+  esac
+fi
+
 # Inside nono already, there is nothing more to do.
 if [ -n "${NONO_CAP_FILE:-}" ]; then
   exec mise exec -- "$@"

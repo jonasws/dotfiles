@@ -15,8 +15,22 @@ set -eu
 harness="${1:?usage: launch-agent HARNESS [ARGS...]}"
 shift
 real="$(mise which "$harness" 2>/dev/null || true)"
+# A harness with its own installer (rovo in ~/.local/bin): the next one on PATH
+# after the shims.
 if [ -z "$real" ]; then
-  echo "$harness: mise provisions no $harness for $PWD" >&2
+  shims="$(cd "$(dirname "$0")/../tuios/shims" && pwd -P)"
+  IFS=:
+  for d in $PATH; do
+    [ "$d" = "$shims" ] && continue
+    if [ -x "$d/$harness" ]; then
+      real="$d/$harness"
+      break
+    fi
+  done
+  unset IFS
+fi
+if [ -z "$real" ]; then
+  echo "$harness: neither mise nor PATH provides $harness for $PWD" >&2
   exit 127
 fi
 
@@ -41,6 +55,8 @@ while read -r root _; do
     case $p in "$root"/*) sandboxed=true ;; esac
   done
 done <"$(dirname "$0")/sandboxed-roots"
+# rovo carries broad Atlassian access and its own tool runner: sandboxed in any folder.
+case $harness in rovo) sandboxed=true ;; esac
 if [ "$sandboxed" = false ]; then
   # Commits the agent makes are signed with its own key, as inside the sandbox
   # (GIT_CONFIG_* in liflig-base), so no 1Password prompt is involved.

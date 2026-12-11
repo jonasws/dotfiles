@@ -4,7 +4,7 @@
 # run it outside the sandbox at the first request a route sees, and again when
 # its cache_ttl_secs runs out; the agent only ever holds nono's placeholder.
 #
-#   nono-token github_pat_basic | github_public | nexus_basic | context7 | twg_basic
+#   nono-token github_pat_basic | github_public | nexus_basic | context7 | twg_basic | rovo_basic
 #
 # Every call reads all the brokered secrets in one batch export, so a cold fnox
 # daemon costs one Touch ID for the lot, at the first request that needs any
@@ -24,8 +24,8 @@ fnox="$HOME/.local/share/mise/installs/fnox/latest/fnox"
 cd "$HOME"
 
 case "${1:-}" in
-  github_pat_basic | github_public | nexus_basic | context7 | twg_basic) ;;
-  *) echo "usage: nono-token github_pat_basic|github_public|nexus_basic|context7|twg_basic" >&2; exit 2 ;;
+  github_pat_basic | github_public | nexus_basic | context7 | twg_basic | rovo_basic) ;;
+  *) echo "usage: nono-token github_pat_basic|github_public|nexus_basic|context7|twg_basic|rovo_basic" >&2; exit 2 ;;
 esac
 
 if [ -z "${NONO_TOKEN_LOCKED:-}" ]; then
@@ -36,7 +36,7 @@ fi
 
 all="$("$fnox" export --format json \
   GITHUB_PERSONAL_ACCESS_TOKEN MISE_GITHUB_TOKEN NEXUS_PASSWORD CONTEXT7_API_KEY \
-  TWG_EMAIL TWG_API_TOKEN)"
+  TWG_EMAIL TWG_API_TOKEN ROVO_EMAIL ROVO_API_TOKEN)"
 get() { printf '%s' "$all" | /usr/bin/jq -er --arg k "$1" '.secrets[$k]'; }
 
 case "$1" in
@@ -45,4 +45,5 @@ case "$1" in
   nexus_basic) printf '%s:%s' "$(id -un)" "$(get NEXUS_PASSWORD)" ;;
   context7) get CONTEXT7_API_KEY ;;
   twg_basic) printf '%s:%s' "$(get TWG_EMAIL)" "$(get TWG_API_TOKEN)" ;;
+  rovo_basic) printf '%s:%s' "$(get ROVO_EMAIL)" "$(get ROVO_API_TOKEN)" ;;
 esac

@@ -1,0 +1,240 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nolabs-ai/nono/refs/heads/main/crates/nono-cli/data/nono-profile.schema.json",
+  "extends": [
+    "default"
+  ],
+  "meta": {
+    "name": "liflig-rovo",
+    "description": "Atlassian's Rovo CLI (rovo), on its own: built on nono's default profile, not liflig-base, because rovo is only for reading and writing Atlassian content. Reads its install under ~/.local/share/rovo but cannot upgrade it; writes its own state (~/.rovo, ~/.rovodev, ~/.nemo) and the bundled twg's config and home. Logs in with a brokered Rovo Dev API token (AUTH_METHOD=api_token), never its keychain OAuth: One route, rovo_atlassian, carries both rovo's own API and the bundled twg's with email:token from fnox through bin/nono-token rovo_basic; agent-sandbox hands twg the same placeholder (TWG_TOKEN from USER_API_TOKEN), since nono applies every route's rules on a shared host. Telemetry is allowed (statsig, Atlassian analytics, Sentry): blocking it only stalled rovo. The route allows what it has no rule for; only Jira/Confluence edits ask and DELETE is refused."
+  },
+  "security": {
+    "signal_mode": "allow_same_sandbox",
+    "process_info_mode": "allow_same_sandbox",
+    "ipc_mode": "full",
+    "capability_elevation": false
+  },
+  "groups": {
+    "include": [
+      "user_caches_macos",
+      "unlink_protection",
+      "git_config"
+    ]
+  },
+  "workdir": {
+    "access": "read"
+  },
+  "filesystem": {
+    "allow": [
+      "~/.rovo",
+      "~/.rovodev",
+      "~/.nemo",
+      "~/.local/share/rovo/twg-config",
+      "~/.local/share/rovo/twg-home"
+    ],
+    "read": [
+      "~/.local/share/rovo",
+      "~/dotfiles/rovo",
+      "~/catppuccin",
+      "~/.agents/skills"
+    ],
+    "read_file": [
+      "~/.local/bin/rovo",
+      "~/.gitignore"
+    ]
+  },
+  "network": {
+    "block": false,
+    "allow_domain": [
+      "api.atlassian.com",
+      "auth.atlassian.com",
+      "vygruppen.atlassian.net",
+      "devai-core.services.atlassian.com",
+      "context-engine-mcp.atlassian.com",
+      "raw.githubusercontent.com",
+      "api.statsig.com",
+      "as.atlassian.com",
+      "teamwork-graph.atlassian.com",
+      "o1.ingest.sentry.io",
+      "acli.atlassian.com",
+      "xp.atlassian.com"
+    ],
+    "approval_backends": {
+      "tuios": {
+        "type": "webhook",
+        "url": "unix:///Users/jonasws/.local/state/nono-approvals/approval.sock",
+        "timeout_secs": 300
+      }
+    },
+    "approval_defaults": {
+      "backend": "tuios"
+    },
+    "tls_intercept": {
+      "ca_lifecycle": "trusted",
+      "ca_validity": "365d"
+    },
+    "credentials": [
+      "rovo_atlassian"
+    ],
+    "custom_credentials": {
+      "rovo_atlassian": {
+        "upstream": "https://api.atlassian.com",
+        "credential_key": "cmd://rovo_basic",
+        "inject_mode": "basic_auth",
+        "env_var": "USER_API_TOKEN",
+        "phantom_format": "ATATT3xFfGF0{}",
+        "endpoint_policy": {
+          "default": {
+            "decision": "allow"
+          },
+          "deny": [
+            {
+              "method": "DELETE",
+              "path": "/**",
+              "reason": "agents never delete Jira or Confluence content"
+            }
+          ],
+          "approve": [
+            {
+              "method": "PUT",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/*",
+              "reason": "edit a Jira issue"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content/update",
+              "reason": "edit a Confluence page"
+            },
+            {
+              "method": "PUT",
+              "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**",
+              "reason": "change Confluence content"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content/*/trash",
+              "reason": "trash a Confluence page"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content/*/attachment-prepare",
+              "reason": "attach a file to a Confluence page"
+            }
+          ],
+          "allow": [
+            {
+              "method": "GET",
+              "path": "/me"
+            },
+            {
+              "method": "GET",
+              "path": "/rovodev/v3/rovo/**"
+            },
+            {
+              "method": "POST",
+              "path": "/rovodev/v3/rovo/**"
+            },
+            {
+              "method": "POST",
+              "path": "/rovodev/v2/prompt-moderation"
+            },
+            {
+              "method": "POST",
+              "path": "/rovodev/v2/prompt-moderation/**"
+            },
+            {
+              "method": "POST",
+              "path": "/rovodev/v2/rovo/proxy/ai/**"
+            },
+            {
+              "method": "POST",
+              "path": "/graphql"
+            },
+            {
+              "method": "GET",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/**"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/search/jql"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issueLink"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/CDS-*/transitions"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/CDS-*/remotelink"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/jira/4d0b7a5f-7504-4e76-9078-270d49da62aa/rest/api/3/issue/CDS-*/comment"
+            },
+            {
+              "method": "GET",
+              "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/**"
+            },
+            {
+              "method": "POST",
+              "path": "/ex/confluence/4d0b7a5f-7504-4e76-9078-270d49da62aa/wiki/api/v2/agentic/content"
+            },
+            {
+              "method": "GET",
+              "path": "/gateway/api/**"
+            },
+            {
+              "method": "POST",
+              "path": "/gateway/api/**"
+            },
+            {
+              "method": "POST",
+              "path": "/v2/accessed-products"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "open_urls": {
+    "allow_origins": [
+      "https://auth.atlassian.com"
+    ]
+  },
+  "credential_capture": {
+    "rovo_basic": {
+      "command": [
+        "$HOME/dotfiles/bin/nono-token",
+        "rovo_basic"
+      ],
+      "timeout_secs": 60,
+      "cache_ttl_secs": 3600
+    }
+  },
+  "environment": {
+    "deny_vars": [
+      "SSH_AUTH_SOCK",
+      "OP_*",
+      "FNOX_*",
+      "GITHUB_TOKEN",
+      "MISE_GITHUB_TOKEN",
+      "DOCKER_CONTEXT"
+    ],
+    "set_vars": {
+      "AUTH_METHOD": "api_token",
+      "USER_EMAIL": "agent@nono.invalid",
+      "TWG_USER": "agent@nono.invalid",
+      "ROVO_UPGRADE_MODE": "off"
+    }
+  },
+  "unsafe_macos_seatbelt_rules": [
+    "(allow user-preference-read (preference-domain \"kCFPreferencesAnyApplication\"))",
+    "(deny mach-lookup (global-name \"1PASSWORD_SDK_INTEGRATIONS_PORT\"))"
+  ]
+}
