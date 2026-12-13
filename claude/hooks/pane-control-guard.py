@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse hook for Bash and the tuios MCP tools: ask before commands that
+"""PreToolUse hook for Bash and the tuios MCP tools: ask before herdr, tuios or
+rex commands that
 read from a pane, type into a shell, launch panes or agents, close or kill
 them, or change grants, config, plugins or code.
 
@@ -110,6 +111,44 @@ HERDR = {
     ("server", "reload-config"): DESTROY,
 }
 
+# Subcommands from `rex --help` and `rex <group> --help`, mapped like TUIOS. The
+# sandbox reaches no Rex socket, so this guards agents outside it. `do` runs
+# actions and Lua, and `api call` and `block call` any server or block method, so
+# they count as typing. Focus, zoom, swap and resize pass, as in tuios.
+REX = {
+    "capture": READ,
+    "events": READ,
+    "speaker": READ,
+    "send": TYPE,
+    "send-key": TYPE,
+    "do": TYPE,
+    "microphone": TYPE,
+    "api": {"call": TYPE},
+    "new": LAUNCH,
+    "run": LAUNCH,
+    "split": LAUNCH,
+    "open": LAUNCH,
+    "kill": DESTROY,
+    "move": DESTROY,
+    "cp": ADMIN,
+    "forward": {"*": ADMIN},
+    "fwd": {"*": ADMIN},
+    "login-server": ADMIN,
+    "session": {"new": LAUNCH, "kill": DESTROY, "move": DESTROY},
+    "window": {"new": LAUNCH, "close": DESTROY, "move": DESTROY},
+    "block": {
+        "new": LAUNCH, "send": TYPE, "send-key": TYPE, "call": TYPE, "capture": READ,
+        "stream": READ, "close": DESTROY, "move": DESTROY,
+    },
+    "server": {
+        "run": LAUNCH, "start": LAUNCH, "stop": DESTROY, "install": ADMIN,
+        "uninstall": ADMIN, "tailscale": ADMIN,
+    },
+    "config": {"reload": ADMIN},
+    "hosts": {"add": ADMIN, "edit": ADMIN, "remove": ADMIN},
+    "skill": {"setup": ADMIN, "remove": ADMIN},
+}
+
 # Top-level subcommands from `tuios --help`; a dict maps the second word, "*"
 # for any. `call`, `run-command`, `tape`, `tmux`, `tmux-shim` and `mcp` can
 # issue any of the others, so they count as typing.
@@ -161,6 +200,8 @@ TUIOS = {
     "checkpoint": {"restore": ADMIN},
     "ship": {"commit": ADMIN, "merge": ADMIN, "push": ADMIN, "pr": ADMIN},
 }
+
+TABLES = {"tuios": TUIOS, "rex": REX}
 
 VIEW_LAUNCH = {"split-window", "new-window"}
 LAUNCH_FLAGS = {
@@ -220,11 +261,13 @@ VALUE_OPTS = {
         "--window-button-position", "--window-button-style", "--window-title-position",
         "--zoom-max-width",
     },
+    "rex": {"-C", "--client", "-S", "--server", "--timeout", "--color"},
 }
 # Options that print something and exit before any subcommand runs.
 EXIT_OPTS = {
     "herdr": {"--help", "-h", "--version", "-V"},
     "tuios": {"--help", "-h", "--version", "-v", "--skill", "--list-themes", "--preview-theme"},
+    "rex": {"--help", "-h"},
 }
 KNOWN_FLAGS = {
     "herdr": set(),
@@ -232,11 +275,12 @@ KNOWN_FLAGS = {
               "--confirm-quit", "--hide-clock", "--show-clock", "--hide-scrollbar",
               "--hide-window-buttons", "--shared-borders", "--show-cpu", "--show-ram",
               "--show-keys"},
+    "rex": {"--autostart", "-v", "--verbose"},
 }
 
 # The program name at a command position or inside a quoted string, not a
 # longer word: herdr-agent-state.sh and ~/.config/herdr/ do not match.
-CALL = re.compile(r"""(?:^|[\s;&|(`'"=/])(herdr|tuios)(?=[\s'")`;&|]|$)""")
+CALL = re.compile(r"""(?:^|[\s;&|(`'"=/])(herdr|tuios|rex)(?=[\s'")`;&|]|$)""")
 # Where an invocation's own arguments end.
 BOUNDARY = re.compile(r"[;&|)\n`]|\$\(")
 UNQUOTE = re.compile(r"""[\\'"]""")
@@ -442,7 +486,7 @@ def agent_flags_risky(args):
 def lookup(prog, rest, args):
     if prog == "herdr":
         return HERDR.get(tuple(rest[:2]))
-    entry = TUIOS.get(rest[0])
+    entry = TABLES[prog].get(rest[0])
     if isinstance(entry, dict):
         sub = rest[1] if len(rest) > 1 else None
         return entry.get(sub, entry.get("*")) if sub else None
@@ -476,7 +520,7 @@ def classify(prog, args):
         own = args[:args.index("--")]
     else:
         own = args
-    if prog == "tuios" and ("--help" in own or "-h" in own):
+    if prog in TABLES and ("--help" in own or "-h" in own):
         return None  # cobra prints help wherever the flag sits before --
     opts, exits, known = VALUE_OPTS[prog], EXIT_OPTS[prog], KNOWN_FLAGS[prog]
     i, unsure = 0, False
@@ -506,7 +550,7 @@ def classify(prog, args):
         return None
     if kind == LAUNCH and prog == "tuios" and viewer_launch(rest):
         return None
-    if isinstance(TUIOS.get(rest[0]), dict) and prog == "tuios" and len(rest) > 1:
+    if prog in TABLES and isinstance(TABLES[prog].get(rest[0]), dict) and len(rest) > 1:
         words = rest[:2]
     return (f"{prog} {' '.join(words)}", kind)
 
@@ -715,8 +759,20 @@ ASK = [
     ("tuios ask-agent -w a --force 'q'", AGENT),
     ("tuios ask-agent --select 'group:x' --yes 'q'", AGENT),
     ("tuios ask-agent --select 'group:x' --confirm T 'q'", AGENT),
+    ("rex send -b agent 'ls'", TYPE),
+    ("rex -S build capture --block x", READ),
+    ("rex run --split right -- make", LAUNCH),
+    ("rex block send x hi", TYPE),
+    ("rex api call session.new_layer '{}'", TYPE),
+    ("rex do tuios_split", TYPE),
+    ("rex window close 2", DESTROY),
+    ("rex fwd new 8080", ADMIN),
+    ("cd /tmp && rex kill work", DESTROY),
 ]
 PASS = [
+    "rex ls", "rex block ls", "rex api list", "rex api describe session.view", "rex send --help",
+    "rex focus x", "rex zoom", "rex keymap", "rex whoami", "rex --help", "cd ~/dotfiles/rex",
+    "ls ~/dotfiles/rex", "bat ~/dotfiles/rex/README.md",
     "herdr pane list", "herdr pane current", "herdr pane get p", "herdr pane focus p",
     "herdr workspace list", "herdr tab list", "herdr agent list", "herdr agent wait x --state idle",
     "herdr status", "herdr --version", "herdr",
