@@ -106,8 +106,9 @@ file (`nu`, `jq`) instead of pulling it through `rows`.
 
 ## 5. Open a new instance
 
-Only when nothing is open, or the user asks for a fresh one. Inside tuios with
-the `admin` grant (`tuios pane-grants --json | jq -r '.grants | join(",")'`):
+Only when nothing is open, or the user asks for a fresh one. Inside tuios,
+sandboxed or not (a sandboxed agent's split runs through the tuios gate and
+starts tabiew in the sandbox too):
 
 ```bash
 tuios split-window right --no-focus --name 'tw data.csv' --cwd '/abs/dir' -- tw '/abs/dir/data.csv'
@@ -119,7 +120,8 @@ tuios split-window right --no-focus --name 'tw data.csv' --cwd '/abs/dir' -- tw 
 - Several files: list them all (one tab each), or `--multiparts a.csv b.csv`
   to concatenate them. `-f <format>` overrides detection from the extension;
   `--separator ';'` for semicolon CSVs.
-- Without `admin` (a sandboxed agent) or outside tuios: give the user
+- If `split-window` answers `forbidden` (an older setup that drops the
+  `admin` grant), or outside tuios: give the user
   `agent-sandbox tw '/abs/dir/data.csv'` to run, then attach with `tw ctl ps`.
   Started that way tabiew runs in the same nono profile as you (see below).
 

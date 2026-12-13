@@ -44,16 +44,10 @@ to open.
    Use its absolute path from here on. leaf renders a commit message or plain
    text fine as markdown.
 
-2. **Check you are in tuios, and what your pane may do:**
-
-   ```bash
-   test "${TUIOS_ENV:-}" = 1 && tuios pane-grants --json | jq -r '.grants | join(",")'
-   ```
-
-   Outside tuios, give the user `leaf -w <file>` to run and stop. With
-   `admin` in the list, go on with step 3. Without it (a sandboxed agent
-   holds `read,write,mail,task`) `split-window` and `popup` are refused:
-   follow [Without admin](#without-admin) instead.
+2. **Check you are in tuios:** `test "${TUIOS_ENV:-}" = 1`. Outside tuios,
+   give the user `leaf -w <file>` to run and stop. Inside it, sandboxed or
+   not, go on with step 3: a sandboxed agent's split runs through the tuios
+   gate, which starts the new pane in the sandbox too.
 
 3. **Reuse an open pane.** One pane per file, named `draft <basename>`:
 
@@ -80,17 +74,22 @@ to open.
    - `down` instead of `right` suits a narrow window.
    - **Do not pass `--grants`.** The pane is the user's, not a helper's.
      Neovim's Ctrl+hjkl crosses into other panes through tuios, and moving
-     focus needs the `admin` grant, so a pane with `none`, `read` or
-     `read,write` silently loses pane navigation.
+     focus needs the `admin` grant, which the pane gets when `--grants` is
+     left out. A pane with `none`, `read` or `read,write` silently loses
+     pane navigation.
    - leaf is the pane's only program, so quitting it (`q`) closes the pane.
+   - If `split-window` answers `forbidden`, the pane runs an older setup
+     that drops the `admin` grant: follow
+     [Fallback: TML surface](#fallback-tml-surface) instead.
 
 5. **Tell the user** in one line: the pane is open, it reloads on save,
    `Ctrl+E` edits it in Neovim and `q` closes it. Don't repeat the draft's
    text in the conversation; the pane shows it.
 
-## Without admin
+## Fallback: TML surface
 
-A pane opens a TML surface with only the `write` grant, so show the draft as
+Only for an older setup where `split-window` answered `forbidden`. A pane
+opens a TML surface with only the `write` grant, so show the draft as
 a rendered, read-only pane at once, and leave editing to a key the user
 presses.
 

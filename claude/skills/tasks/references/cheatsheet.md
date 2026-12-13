@@ -3,11 +3,13 @@
 The flags agents most often look up or guess wrong. tsk 0.14, tuios nightly.
 `tsk help <command>` and `tuios <command> --help` remain the reference.
 
-Agents run in nono, and their pane holds `read,write,mail,task`
-(`tuios pane-grants` shows it). That decides most of what follows: an agent
-reads and types in its own session, mails any session, keeps its session's
-task cards, and starts nothing. Starting agents, worktrees, merging and
-pushing are the user's; give them the exact command.
+Agents run in nono, and reach tuios through a gate (`nono/tuios-gate`). That
+decides most of what follows: an agent reads and lays out its own session,
+mails any session, keeps its session's task cards, and opens windows, splits
+and agents (`start-agent`, `delegate`) that the gate starts in the sandbox
+too. It refuses popups, typing into panes, `fan`, `worktree new`, a
+`delegate --isolation worktree` and `run-command`. Those, merging and pushing are the user's; give them the
+exact command.
 
 ## tsk: hand back, block, reply
 
@@ -58,12 +60,16 @@ tsk list --all --json | jq -r '.[] | select(.title | test("beads"; "i")) | .numb
 
 ## Work in parallel: subagents here, panes by the user
 
-An agent cannot start another agent: `tuios delegate`, `fan`, `start-agent`
-and `worktree new` need the `fan` or `admin` grant. Two ways instead:
+An agent can start another one with `tuios start-agent` or `tuios delegate`:
+the gate runs the child in the sandbox, gated like you. `fan`,
+`worktree new` and a worktree `delegate` are refused. Three ways:
 
 - **In this conversation:** the Agent tool (`implementer`, `researcher`). No
   isolation flag; tuios runs the panes.
-- **In a pane of its own:** ask the user to start it, with the command ready
+- **In a pane of its own, no new worktree:** `tuios start-agent` or
+  `tuios delegate` yourself (see compare.md for the flags).
+- **Parallel attempts or a new worktree (`fan`, `worktree new`,
+  `delegate --isolation worktree`, or anything the gate refuses):** ask the user to start it, with the command ready
   to paste. Always pass `--grants`, or the child would get the user's `admin`:
 
   ```sh

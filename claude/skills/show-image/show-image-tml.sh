@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Show an image as a tiled TML pane, for a pane without the admin grant. TML
-# reads no absolute path, so the image goes in as a data: URI, and a document
+# Show an image as a tiled TML pane, the fallback when new-window answers
+# forbidden. TML reads no absolute path, so the image goes in as a data: URI, and a document
 # from a pane may be at most 256 KiB: a bigger image is scaled down to a JPEG
 # that fits. Prints the surface id; close it with `tuios tml close <id>`.
 set -euo pipefail

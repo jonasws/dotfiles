@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Show a markdown draft as a tiled TML pane. Needs only the write grant, so it
-# works from a pane without admin, which cannot split. Run it again after each
-# revision: it replaces the surface it opened instead of opening a second one.
+# Show a markdown draft as a tiled TML pane. Needs only the write grant: the
+# fallback for a pane whose split-window answers forbidden. Run it again after
+# each revision: it replaces the surface it opened instead of opening a second one.
 set -euo pipefail
 
 file=${1:?usage: draft-tml.sh <file.md>}

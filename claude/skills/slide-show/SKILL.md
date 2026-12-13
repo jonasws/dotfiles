@@ -161,14 +161,15 @@ Check which multiplexer you are in, in this order:
 
 | Check | Where | Open the deck |
 |---|---|---|
-| `TUIOS_ENV=1` and `tuios pane-grants --json` lists `admin` | tuios | `tuios new-window -s "$TUIOS_SESSION" slides --cwd "$DECK_DIR" --no-focus -- presenterm deck.md` |
-| `TUIOS_ENV=1` without `admin` (a sandboxed agent) | tuios | A TML surface, below. |
+| `TUIOS_ENV=1` | tuios | `tuios new-window -s "$TUIOS_SESSION" slides --cwd "$DECK_DIR" --no-focus -- presenterm deck.md`; a TML surface, below, if it answers `forbidden`. |
 | `REX_SESSION` set | Rex | Load the `rex` skill and open a pane beside yours running `presenterm deck.md` in the deck's folder. |
 | `HERDR_ENV=1` | herdr | `herdr pane split --current --direction right --cwd "$DECK_DIR" --no-focus`, then `herdr pane run <pane> "presenterm deck.md"` with the pane id it returns. |
 | none of these | plain terminal | Give the user the command to run, with `!` in front if they want it in this session's terminal. |
 
-Without `admin`, `new-window` is refused, so don't try it: give the deck as a TML
-surface instead, which needs only `write`: one `<tab>` per slide holding a `<markdown>` block
+A sandboxed agent opens the window too: the tuios gate starts it in the sandbox.
+If `new-window` answers `forbidden` (an older setup that drops the `admin`
+grant), don't retry it: give the deck as a TML surface instead, which needs
+only `write`: one `<tab>` per slide holding a `<markdown>` block
 (escape `&`, `<`, `>`) and, for a diagram, a `<mermaid>` block, then
 `tuios tml show deck.tml --pane`. Rebuild and `tuios tml replace <surface> deck.tml`
 after edits. Also tell the user `presenterm deck.md` to run in a pane of their own if

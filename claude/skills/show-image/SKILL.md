@@ -14,8 +14,8 @@ Ghostty has no `imgcat` of its own, and wezterm's `imgcat` is not an option here
 
 ## The command
 
-Before opening a pane, check that yours may: `tuios pane-grants --json | jq -r '.grants | join(",")'`.
-Starting a pane needs `admin`; a sandboxed agent holds `read,write,mail,task`. With `admin`:
+Open a new window, sandboxed or not (a sandboxed agent's window runs through the
+tuios gate and starts in the sandbox too):
 
 ```bash
 tuios new-window <name> --no-focus --keep-open -- \
@@ -23,7 +23,8 @@ tuios new-window <name> --no-focus --keep-open -- \
   kitten icat <absolute-path>
 ```
 
-Without `admin`, show it as a TML pane, which needs only `write`:
+If `new-window` answers `forbidden` (an older setup that drops the `admin`
+grant), show it as a TML pane instead, which needs only `write`:
 
 ```bash
 ~/.claude/skills/show-image/show-image-tml.sh <absolute-path> [<name>]
@@ -32,8 +33,8 @@ Without `admin`, show it as a TML pane, which needs only `write`:
 It prints the surface id; `tuios tml close <id>` closes it. TML takes no absolute
 path, so the script embeds the picture as a `data:` URI, and a document from a pane
 may be at most 256 KiB: a bigger image is scaled down to a JPEG that fits, so fine
-detail in a large screenshot can be lost. Say so when it matters. Do not try
-`new-window` first: the refusal costs the user a permission prompt for nothing.
+detail in a large screenshot can be lost. Say so when it matters. Do not retry
+`new-window` after the refusal.
 
 - `--keep-open`: icat draws and exits at once; without it the window closes and the
   picture goes with it. The pane then shows "[The program exited with status 0.]"
