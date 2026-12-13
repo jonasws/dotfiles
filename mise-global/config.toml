@@ -265,10 +265,10 @@ mvn = "fnox exec -- mvn"
 herdrn = "~/.local/share/mise/installs/github-herdrdev-herdr/nightly/herdr"
 n = "nvim"
 
-# Local AWS Emulator in Docker (aws/emulator/aws-emu): start, seed, exec, stop.
+# Local AWS Emulator in Docker (aws-emulator/aws-emu): start, seed, exec, stop.
 # Point a watcher at it: mise run aws-emu exec -- mise run watch-ecs-deployment emu-web
 [tasks.aws-emu]
 description = "Local AWS Emulator for testing AWS-backed viewers"
 raw = true
 dir = "{{ cwd }}"
-run = '"$HOME/dotfiles/aws/emulator/aws-emu"'
+run = '"$HOME/dotfiles/aws-emulator/aws-emu"'
