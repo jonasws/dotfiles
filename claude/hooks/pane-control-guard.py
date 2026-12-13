@@ -52,7 +52,18 @@ It errs towards asking. Not covered: a program that talks to the herdr or
 tuios socket directly, and commands assembled at run time (`$cmd` is asked
 about, a string built in a script's own variables is not).
 
+Inside nono with tuios behind the session's own gate (`gated()`: TUIOS_SOCKET
+under ~/.local/state/nono-tuios-gate/ and the host-secrets keychain present but
+unreadable, the proof agent-sandbox uses), tuios reads, launches and closes
+are not asked about: the gate keeps reads and closes to the agent's own session
+and runs every launch through agent-sandbox, so an agent launch needs no
+`--grants` either. Typing, admin, risky ask-agent flags, `ship merge` (ask)
+and `ship push|pr` (deny) stay as they are, and so does herdr, whose socket the
+sandbox does not reach.
+
 `python3 -I pane-control-guard.py --self-test` checks the tables below.
+`--gate-dir DIR --keychain PATH` stand in for the real paths of `gated()`,
+to try a payload as a gated session would see it.
 """
 
 import importlib.util
@@ -251,6 +262,28 @@ MCP_ASK = {
 }
 
 
+GATE_DIR = "~/.local/state/nono-tuios-gate"
+KEYCHAIN = "~/Library/Keychains/host-secrets.keychain-db"
+# What the gate itself keeps to the own session or sandboxes (nono/tuios-gate).
+GATED_PASS = {READ, LAUNCH, DESTROY}
+
+
+def gated(tuios_socket=None, keychain=KEYCHAIN, gate_dir=GATE_DIR):
+    """True when tuios goes through this session's gate inside nono."""
+    sock = os.environ.get("TUIOS_SOCKET", "") if tuios_socket is None else tuios_socket
+    if not sock:
+        return False
+    root = os.path.realpath(os.path.expanduser(gate_dir)) + os.sep
+    if not os.path.realpath(os.path.expanduser(sock)).startswith(root):
+        return False
+    keychain = os.path.expanduser(keychain)
+    return os.path.exists(keychain) and not os.access(keychain, os.R_OK)
+
+
+def gate_passes(name, kind, is_gated):
+    return is_gated and kind in GATED_PASS and name.startswith("tuios ")
+
+
 USER_SHIPS = {"push", "pr"}
 USER_SHIP = (
     "Pane control: `tuios ship {sub}` sends work off this machine, and pushing is the "
@@ -298,7 +331,7 @@ def ungranted(prog, args):
     return hit[0]
 
 
-def deny_reason(command):
+def deny_reason(command, is_gated=False):
     if is_help_only(command):
         return None
     for variant in variants(command):
@@ -306,7 +339,7 @@ def deny_reason(command):
             hit = classify(prog, args)
             if hit and hit[0] in {f"tuios ship {s}" for s in USER_SHIPS}:
                 return USER_SHIP.format(sub=hit[0].split()[2])
-            name = ungranted(prog, args)
+            name = None if is_gated else ungranted(prog, args)
             if name:
                 return UNGRANTED.format(name=name)
     return None
@@ -530,25 +563,27 @@ def reason(direct, scripts):
     return "Pane control: " + "; ".join(lines) + ". Check the target pane and what it will run."
 
 
-def evaluate(command, cwd=None):
+def evaluate(command, cwd=None, is_gated=False):
     if is_help_only(command):
         return None
-    direct = hits_in(command)
-    scripts = script_hits(command, cwd)
+    direct = [h for h in hits_in(command) if not gate_passes(*h, is_gated)]
+    scripts = [h for h in script_hits(command, cwd) if not gate_passes(*h[1:], is_gated)]
     return reason(direct, scripts) if direct or scripts else None
 
 
-def deny_mcp(tool, params):
+def deny_mcp(tool, params, is_gated=False):
     name = tool[len(MCP_PREFIX):] if tool.startswith(MCP_PREFIX) else tool
-    if name not in {"delegate", "fan"} or params.get("grants"):
+    if is_gated or name not in {"delegate", "fan"} or params.get("grants"):
         return None
     if name == "delegate" and params.get("role") in READ_ROLES:
         return None
     return UNGRANTED.format(name=tool)
 
 
-def evaluate_mcp(tool, params):
+def evaluate_mcp(tool, params, is_gated=False):
     name = tool[len(MCP_PREFIX):] if tool.startswith(MCP_PREFIX) else tool
+    if is_gated and MCP_ASK.get(name) in GATED_PASS:
+        return None
     if name == "ask_agent":
         risky = params.get("allow_blocked") or params.get("force") or (
             params.get("select") and params.get("confirm"))
@@ -568,20 +603,25 @@ def main():
     params = data.get("tool_input") or {}
     decision, why = "ask", None
     try:
+        paths = {}
+        for flag, key in (("--gate-dir", "gate_dir"), ("--keychain", "keychain")):
+            if flag in sys.argv:
+                paths[key] = sys.argv[sys.argv.index(flag) + 1]
+        is_gated = gated(**paths)
         if tool == "Bash":
             command = params.get("command")
             if isinstance(command, str) and command:
-                denied = deny_reason(command)
+                denied = deny_reason(command, is_gated)
                 if denied:
                     decision, why = "deny", denied
                 else:
-                    why = evaluate(command, data.get("cwd"))
+                    why = evaluate(command, data.get("cwd"), is_gated)
         elif tool.startswith("mcp__tuios__"):
-            denied = deny_mcp(tool, params)
+            denied = deny_mcp(tool, params, is_gated)
             if denied:
                 decision, why = "deny", denied
             else:
-                why = evaluate_mcp(tool, params)
+                why = evaluate_mcp(tool, params, is_gated)
     except Exception as e:  # a broken guard asks rather than waves through
         decision, why = "ask", f"pane-control-guard failed ({type(e).__name__}: {e}); asking instead"
     if why:
@@ -776,6 +816,46 @@ MCP_DENY = [
     ("fan", {"prompt": "x", "grants": ["read"]}, False),
     ("send_text", {"text": "x"}, False),
 ]
+# Under the gate: (command, "deny" | "ask" | None).
+GATED = [
+    ("tuios capture-pane -w x", None),
+    ("tuios -s s pane-view x", None),
+    ("tuios split-window right -- make test", None),
+    ("tuios new-window x --grants admin -- less f", None),
+    ("tuios start-agent claude --prompt 'do x'", None),
+    ("tuios delegate --role implementation 'x'", None),
+    ("tuios fan 2 --agent claude 'x'", None),
+    ("tuios close-window x", None),
+    ("tuios close-workspace", None),
+    ("tuios kill-session s", None),
+    ("tuios send-text -w b ls", "ask"),
+    ("tuios run -w b -- make", "ask"),
+    ("tuios list-windows; tuios send-keys enter", "ask"),
+    ("tuios ask-agent -w a --force 'q'", "ask"),
+    ("tuios set-pane-grants -w x --respond", "ask"),
+    ("tuios ship merge -s s", "ask"),
+    ("tuios ship push -s s", "deny"),
+    ("tuios ship pr -s s --draft", "deny"),
+    ("tuios $SUB x", "ask"),
+    ("herdr pane read p", "ask"),
+    ("herdr pane split --current", "ask"),
+    ("herdr pane close p", "ask"),
+]
+# (tool, params, "deny" | "ask" | None)
+MCP_GATED = [
+    ("capture_pane", {}, None),
+    ("events", {}, None),
+    ("delegate", {"prompt": "x"}, None),
+    ("fan", {"prompt": "x", "count": 2}, None),
+    ("send_text", {"text": "x"}, "ask"),
+    ("respond", {"action": "approve"}, "ask"),
+    ("ask_agent", {"text": "q", "force": True}, "ask"),
+    ("brand_new_tool", {}, "ask"),
+]
+
+
+def outcome(denied, asked):
+    return "deny" if denied else ("ask" if asked else None)
 
 
 def self_test():
@@ -817,12 +897,43 @@ def self_test():
         check("script without hits", evaluate(f"bash {quiet}", d), None)
         check("missing script", evaluate("bash /nonexistent/x.sh", d), None)
         check("script --help still scanned", bool(evaluate("viewer.sh --help", d)), True)
+    for command, want in GATED:
+        check(f"gated {command!r}", outcome(deny_reason(command, True), evaluate(command, None, True)), want)
+    for command, _ in GATED:
+        check(f"ungated {command!r}", bool(deny_reason(command) or evaluate(command)), True)
+    for name, params, want in MCP_GATED:
+        tool = MCP_PREFIX + name
+        check(f"gated mcp {name} {params}",
+              outcome(deny_mcp(tool, params, True), evaluate_mcp(tool, params, True)), want)
+    with tempfile.TemporaryDirectory() as d:
+        gates = os.path.join(d, "nono-tuios-gate")
+        sock = os.path.join(gates, "123-ab", "tuios", "tuios.sock")
+        locked, readable = os.path.join(d, "locked.keychain-db"), os.path.join(d, "open.keychain-db")
+        for path in (locked, readable):
+            open(path, "w").close()
+        os.chmod(locked, 0)
+        check("gated: sandbox", gated(sock, locked, gates), True)
+        check("gated: keychain readable (host)", gated(sock, readable, gates), False)
+        check("gated: no keychain", gated(sock, os.path.join(d, "none"), gates), False)
+        check("gated: real socket", gated("/tmp/tuios-501/tuios.sock", locked, gates), False)
+        check("gated: escape", gated(os.path.join(gates, "..", "x.sock"), locked, gates), False)
+        check("gated: sibling prefix", gated(gates + "-evil/tuios.sock", locked, gates), False)
+        check("gated: no socket", gated("", locked, gates), False)
+        script = os.path.join(d, "s.sh")
+        with open(script, "w") as f:
+            f.write("#!/bin/sh\ntuios split-window right -- make\ntuios close-window x\n")
+        check("gated script, launch and close", evaluate(f"bash {script}", d, True), None)
+        with open(script, "a") as f:
+            f.write("tuios send-text -w b ls\n")
+        check("gated script, typing", bool(evaluate(f"bash {script}", d, True)), True)
+        os.chmod(locked, 0o600)
     out = evaluate("herdr pane run p ls")
     check("reason text", bool(out) and "types into a pane" in out, True)
     check("help_only loaded", help_only is not None, True)
     print(f"{len(ASK)} ask, {len(PASS)} pass, {len(MCP_CASES)} mcp, "
           f"{len(DENY) + len(NO_DENY) + len(MCP_DENY)} grant, "
-          f"{len(DATA_PASS) + len(DATA_ASK)} data, 5 script cases: {failures} failed")
+          f"{len(DATA_PASS) + len(DATA_ASK)} data, 5 script cases, "
+          f"{2 * len(GATED) + len(MCP_GATED) + 9} gated: {failures} failed")
     return 1 if failures else 0
 
 
