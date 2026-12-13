@@ -91,9 +91,11 @@ account is in [fnox/README.md](fnox/README.md); in short:
   copies in the `host-secrets` keychain (below) and adds them to requests on
   the host.
 
-**AWS** has two routes, both built on one MFA session:
+**AWS** profiles, the agents' scope-down policy and the fnox AWS leases per
+work tree live in `~/work-config`, a local repository that is not published
+(see its README). What stays here is the machinery they call:
 
-- [`aws/config`](aws/config) → `~/.aws/config`. The `capra-auth` profile keeps
+- `~/.aws/config`: the `capra-auth` profile keeps
   the IAM user keys in 1Password through **aws-vault**'s `op-desktop` backend
   (1Password's SDK integration; nono denies agents its Mach port). The sessions
   built on it are cached in the dedicated `host-secrets` keychain:
@@ -122,23 +124,21 @@ account is in [fnox/README.md](fnox/README.md); in short:
   ([`fish/functions/aws-vault.fish`](fish/functions/aws-vault.fish)) defaults
   `AWS_MFA_SERIAL` for direct `aws-vault exec|login` calls. `credential_process`
   and the AWS CLI don't go through it and don't need it.
-- [`fnox-trees/`](fnox-trees/) → `~/CX`, `~/CNOPS`, `~/CN-TERMINAL`
-  `fnox.toml`. Each work tree has profiles per environment and role, `build`,
-  `dev`, `staging` and `prod`, each with a `--admin` variant. Each is a 1-hour
-  `aws-sts` lease on top of `capra-auth`:
-  `fnox -P staging exec -- aws s3 ls`.
 - [`utils/aws-console`](utils/aws-console) (fish: `console <profile>`) opens the
   web console for a profile in a Firefox container. The `aws` CLI resolves the
   profile through `capra-auth`'s session, [Granted](https://docs.commonfate.io/granted/usage/console)
   (`granted console`) builds the sign-in URL, and its Firefox add-on opens the
   container. aws-vault is no longer involved, so there is no extra MFA prompt.
-  The `color` key in `aws/config` sets the container colour.
-- `<account>-<env>-readonly` profiles in [`aws/config`](aws/config)
-  narrow the matching `-developer` session with STS GetScopedCredentials,
-  through [`bin/aws-scoped-credentials`](bin/aws-scoped-credentials) and the
-  policies in [`aws/policies/`](aws/policies). The identity stays the developer
+  The `color` key in `~/.aws/config` sets the container colour.
+- The `-readonly` profiles narrow the matching `-developer` session with STS
+  GetScopedCredentials, through
+  [`bin/aws-scoped-credentials`](bin/aws-scoped-credentials) and the policies
+  in `~/.aws/policies/`. The identity stays the developer
   session; CloudTrail logs the profile's purpose on the GetScopedCredentials
-  call. They allow control-plane reads only. The script caches the credentials
+  call. They allow control-plane reads only, plus log events of the stacks
+  and log groups `~/work-config/aws/agent-logs.toml` lists per profile, through
+  a second layer per profile that [`nono/tools/gen-aws.py`](nono/tools/gen-aws.py)
+  generates. The script caches the credentials
   in the host-secrets keychain and reuses them until 5 minutes before they expire with
   the developer session. nono runs the `credential_process` on every signed
   request, so that cache is what keeps the STS calls down. Agents reach AWS only through the CLI and boto3 with these

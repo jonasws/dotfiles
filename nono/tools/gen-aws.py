@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the AWS half of the nono agent profile from aws/config.
+"""Generate the AWS half of the nono agent profile from ~/work-config/aws/config.
 
-Writes two committed files and one local one:
+The inputs are work-specific and live in ~/work-config (WORK_CONFIG), a local
+repository nono denies agents. Writes these files, none of them tracked:
 
 - nono/aws/config: the AWS config the sandbox sees (AWS_CONFIG_FILE). One
-  profile per `-readonly` profile in aws/config, same name and region, with a
+  profile per `-readonly` profile in the work config, same name and region, with a
   placeholder access key and `nono_scope = readonly`. The placeholder keys are
   not credentials: nono's proxy reads the key ID from each request's signature
   and re-signs with the host profile it maps to.
@@ -13,14 +14,22 @@ Writes two committed files and one local one:
   profile, with an endpoint policy that allows read operations only.
 - ~/.local/share/nono-agent/aws-context.md, not tracked: what the agent can
   and cannot read, from the policy in aws/policies and the routes above.
+- ~/.aws/policies/generated/<profile>.json, host-only: each -readonly profile's
+  second scope-down layer, which limits the log events the shared
+  aws/policies/readonly.json allows to the stacks and log groups
+  aws/agent-logs.toml lists for that profile. A profile it does not list gets
+  no log events.
   launch-agent's SessionStart hook hands it to sandboxed Claude sessions, which
   can read that folder (liflig-base.json).
+
+The first two stay where nono finds them (~/.config/nono links to
+~/dotfiles/nono), gitignored, since they name the work profiles.
 
 Agents get read-only AWS: the host profiles are scoped by an STS scope-down policy,
 and nono refuses any operation that is not a read before it is signed. Writes
 are left to you, outside the sandbox.
 
-Run after changing aws/config or aws/policies:  mise run nono:gen-aws
+Run after changing ~/work-config/aws:  mise run nono:gen-aws
 (uv run --with botocore python -I nono/tools/gen-aws.py; a newer botocore knows newer services.)
 """
 
@@ -28,21 +37,36 @@ import configparser
 import fnmatch
 import hashlib
 import json
+import os
 import pathlib
 import re
 import shlex
+import tomllib
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-AWS_CONFIG = ROOT / "aws" / "config"
+WORK = pathlib.Path(os.environ.get("WORK_CONFIG", "~/work-config")).expanduser()
+AWS_CONFIG = WORK / "aws" / "config"
 OUT_CONFIG = ROOT / "nono" / "aws" / "config"
 OUT_PROFILE = ROOT / "nono" / "profiles" / "liflig-aws.json"
 OUT_CONTEXT = pathlib.Path.home() / ".local" / "share" / "nono-agent" / "aws-context.md"
-POLICY_DIR = ROOT / "aws" / "policies"
+POLICY_DIR = WORK / "aws" / "policies"
+AGENT_LOGS = WORK / "aws" / "agent-logs.toml"
+GENERATED_DIR = pathlib.Path.home() / ".aws" / "policies" / "generated"
+BASE_POLICY = "readonly"
 SCHEMA = "https://raw.githubusercontent.com/nolabs-ai/nono/refs/heads/main/crates/nono-cli/data/nono-profile.schema.json"
 
 READ_OPERATIONS = ["Describe*", "List*", "Get*", "BatchGet*", "Search*", "Lookup*"]
 POST_READ_OPERATIONS = ("Get", "List", "BatchGet")
+# Reads named like no read, forwarded for one service only: log events, which each
+# profile's generated layer limits to the stacks and log groups in agent-logs.toml.
+EXTRA_READ_OPERATIONS = {"logs": ["FilterLogEvents", "StartQuery"]}
+
+# The log content actions the shared policy allows and the generated layer narrows.
+LOG_CONTENT = ["logs:FilterLogEvents", "logs:StartQuery", "logs:GetQueryResults", "logs:GetLogEvents"]
+STACK_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,127}$")
+LOG_GROUP_NAME = re.compile(r"^[A-Za-z0-9_./#*-]{1,512}$")
+MAX_POLICY = 2048
 
 # Everything else about a service (endpoint prefix, signing name, protocol, which
 # operations read over POST, whether it has one global endpoint) comes from
@@ -93,10 +117,9 @@ WITHHELD = {
     "ecs:DescribeTaskDefinition": "ECS task definitions, which hold container environments",
     "lambda:GetFunction": "Lambda function code and configuration, which hold environments",
     "lambda:GetFunctionConfiguration": "Lambda function code and configuration, which hold environments",
-    "logs:Get*": "CloudWatch log events and Logs Insights queries",
-    "logs:FilterLogEvents": "CloudWatch log events and Logs Insights queries",
-    "logs:StartQuery": "CloudWatch log events and Logs Insights queries",
-    "logs:StartLiveTail": "CloudWatch log events and Logs Insights queries",
+    "logs:DescribeQueries": "Other people's Logs Insights queries in the account (their text and ids)",
+    "logs:StartLiveTail": "CloudWatch live tails and masked log fields",
+    "logs:Unmask": "CloudWatch live tails and masked log fields",
     "rds:DownloadDBLogFilePortion": "RDS log files",
     "s3:GetObject*": "S3 object contents",
     "sqs:ReceiveMessage": "SQS messages",
@@ -174,7 +197,8 @@ def nono_forwards(action, services):
         return operation == "GetCallerIdentity"
     if service.kind == "rest":
         return operation not in NOT_READS
-    return any(operation.startswith(p.rstrip("*")) for p in READ_OPERATIONS)
+    return (any(operation.startswith(p.rstrip("*")) for p in READ_OPERATIONS)
+            or operation in EXTRA_READ_OPERATIONS.get(prefix, []))
 
 
 def scoped_profile(parser, name):
@@ -182,12 +206,83 @@ def scoped_profile(parser, name):
     argv = shlex.split(parser.get(f"profile {name}", "credential_process", fallback=""))
     if not argv or pathlib.Path(argv[0]).name != "aws-scoped-credentials":
         raise SystemExit(f"profile {name} does not use aws-scoped-credentials")
-    pairs = list(zip(argv, argv[1:]))
-    parent = next((v for k, v in pairs if k == "--profile"), None)
-    policies = tuple(v for k, v in pairs if k == "--policy")
+    parent, policies, rest = None, [], argv[1:]
+    while rest:
+        if rest[0] == "--print-policies":
+            rest = rest[1:]
+            continue
+        key, value, rest = rest[0], rest[1] if len(rest) > 1 else None, rest[2:]
+        if key == "--profile":
+            parent = value
+        elif key == "--policy":
+            policies.append(value)
+    policies = tuple(policies)
     if not parent or not policies:
         raise SystemExit(f"profile {name} names no --profile or --policy")
     return parent, policies
+
+
+def read_agent_logs(profiles):
+    """{profile: {"stacks": [...], "log_groups": [...]}} from agent-logs.toml, validated."""
+    if not AGENT_LOGS.exists():
+        return {}
+    try:
+        data = tomllib.loads(AGENT_LOGS.read_text())
+    except tomllib.TOMLDecodeError as e:
+        raise SystemExit(f"{AGENT_LOGS}: {e}")
+    unknown = set(data) - {"profiles"}
+    if unknown:
+        raise SystemExit(f"{AGENT_LOGS}: unknown keys {', '.join(sorted(unknown))}; only [profiles.<name>] tables")
+    entries = data.get("profiles", {})
+    if not isinstance(entries, dict):
+        raise SystemExit(f"{AGENT_LOGS}: profiles is not a table")
+    access = {}
+    for name, entry in entries.items():
+        where = f"{AGENT_LOGS}: profiles.{name}"
+        if name not in profiles:
+            raise SystemExit(f"{where}: no -readonly profile of that name in {AWS_CONFIG}")
+        if not isinstance(entry, dict) or set(entry) - {"stacks", "log_groups"}:
+            raise SystemExit(f"{where}: takes only stacks and log_groups")
+        stacks, groups = entry.get("stacks", []), entry.get("log_groups", [])
+        for key, values, pattern in (("stacks", stacks, STACK_NAME), ("log_groups", groups, LOG_GROUP_NAME)):
+            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                raise SystemExit(f"{where}.{key} must be a list of strings")
+            bad = [v for v in values if not pattern.match(v)]
+            if bad:
+                raise SystemExit(f"{where}.{key}: not a valid name: {', '.join(bad)}")
+        if stacks or groups:
+            access[name] = {"stacks": sorted(set(stacks)), "log_groups": sorted(set(groups))}
+    return access
+
+
+def log_layer(entry):
+    """The second scope-down layer: everything but log content, plus the listed log content."""
+    statements = [{"Effect": "Allow", "NotAction": LOG_CONTENT, "Resource": "*"}]
+    if entry.get("stacks"):
+        statements.append({"Effect": "Allow", "Action": LOG_CONTENT, "Resource": "*", "Condition": {
+            "StringEquals": {"aws:ResourceTag/aws:cloudformation:stack-name": entry["stacks"]}}})
+    if entry.get("log_groups"):
+        statements.append({"Effect": "Allow", "Action": LOG_CONTENT, "Resource": [
+            f"arn:aws:logs:*:*:log-group:{g}:*" for g in entry["log_groups"]]})
+    return json.dumps({"Version": "2012-10-17", "Statement": statements}, separators=(",", ":"))
+
+
+def write_log_layers(profiles, access):
+    """Write every profile's layer before any is replaced, so a size error leaves the old set."""
+    docs = {}
+    for name in sorted(profiles):
+        doc = log_layer(access.get(name, {}))
+        if len(doc) > MAX_POLICY:
+            raise SystemExit(f"the generated policy for {name} is {len(doc)} characters minified, over STS's "
+                             f"{MAX_POLICY}: list fewer stacks or log groups in {AGENT_LOGS}")
+        docs[name] = doc
+    GENERATED_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    GENERATED_DIR.chmod(0o700)
+    for name, doc in docs.items():
+        path = GENERATED_DIR / f"{name}.json"
+        path.write_text(doc + "\n")
+        path.chmod(0o600)
+    return {name: len(doc) for name, doc in docs.items()}
 
 
 def grouped(actions):
@@ -233,7 +328,7 @@ def could_overlap(a, b):
             or fnmatch.fnmatchcase(ob.replace("*", "X"), oa))
 
 
-def agent_context(profiles, parents, policy_name, policy, services):
+def agent_context(profiles, parents, policy_name, policy, services, log_access):
     statements = policy["Statement"]
     allowed = [a for s in statements if s["Effect"] == "Allow" for a in s["Action"]]
     denied = [a for s in statements if s["Effect"] == "Deny" for a in s["Action"]]
@@ -253,7 +348,7 @@ def agent_context(profiles, parents, policy_name, policy, services):
     lines = [
         "# AWS in this sandbox",
         "",
-        f"(Generated by nono/tools/gen-aws.py from aws/config and aws/policies/{policy_name}.json.)",
+        f"(Generated by nono/tools/gen-aws.py from ~/work-config/aws/config and aws/policies/{policy_name}.json.)",
         "",
         "Read-only control-plane metadata: which resources exist, their configuration, status,",
         "tags and metrics. Content stored in or passing through them (see Withheld) and every",
@@ -271,7 +366,9 @@ def agent_context(profiles, parents, policy_name, policy, services):
     lines += [f"- {meaning}: {grouped(actions)}" for meaning, actions in withheld.items()]
     proxy = (
         "The CLI and SDKs also pass nono's proxy, which forwards only operations named "
-        + "/".join(p.rstrip("*") for p in READ_OPERATIONS) + "*, GET/HEAD for "
+        + "/".join(p.rstrip("*") for p in READ_OPERATIONS) + "*"
+        + "".join(f" (and {s} {', '.join(ops)})" for s, ops in EXTRA_READ_OPERATIONS.items())
+        + ", GET/HEAD for "
         + ", ".join(sorted(s.prefix for s in services.values() if s.kind == "rest" and not s.post_paths))
         + ", GET/HEAD and POST to the read operations' paths for "
         + ", ".join(sorted(s.prefix for s in services.values() if s.kind == "rest" and s.post_paths))
@@ -290,7 +387,8 @@ def agent_context(profiles, parents, policy_name, policy, services):
         "",
         "Need content? Don't try a denied call (AccessDenied, a wasted round trip). Answer from"
         " metadata, then give the user the command to run in another pane outside the sandbox,"
-        f" for example `aws logs tail <log-group> --since 1h --profile {parents[example]}`.",
+        f" for example `aws logs tail <log-group> --since 1h --profile {parents[example]}` for a"
+        " log group outside Log events (below).",
         "",
         "`sts get-caller-identity` on a `-readonly` profile answers with the parent role"
         f" (`assumed-role/...`, the session of `{parents[example]}`): scoped credentials keep their"
@@ -298,6 +396,29 @@ def agent_context(profiles, parents, policy_name, policy, services):
         " withheld read seems to have worked, check that your own call produced the result,"
         " then make one denied call and quote its error: `AccessDenied` naming the session"
         " policy is IAM refusing it, a bare HTTP 403 is nono's proxy.",
+        "",
+        "## Log events",
+        "",
+        "Log events (FilterLogEvents, GetLogEvents, Logs Insights through StartQuery and"
+        " GetQueryResults) pass the shared policy, but each profile's own second layer limits them"
+        " to the log groups listed here:",
+        "",
+    ]
+    for name in sorted(log_access):
+        entry = log_access[name]
+        parts = []
+        if entry["stacks"]:
+            parts.append("log groups tagged `aws:cloudformation:stack-name` = "
+                         + ", ".join(f"`{s}`" for s in entry["stacks"]))
+        if entry["log_groups"]:
+            parts.append("log groups " + ", ".join(f"`{g}`" for g in entry["log_groups"]))
+        lines.append(f"- `{name}`: " + "; ".join(parts))
+    if not log_access:
+        lines.append("- none: no profile reads log events.")
+    lines += [
+        "",
+        "Every other profile and log group gets AccessDenied for log events. The user grants more in"
+        " ~/work-config/aws/agent-logs.toml, on the host, followed by `mise run nono:gen-aws`.",
         "",
     ]
     return "\n".join(lines)
@@ -323,27 +444,27 @@ def main():
     parser.read(AWS_CONFIG)
     profiles = {}
     parents = {}
-    policy_sets = set()
     for section in parser.sections():
         if section.startswith("profile ") and section.endswith("-readonly"):
             name = section.removeprefix("profile ")
             profiles[name] = parser.get(section, "region", fallback="eu-west-1")
             parents[name], policies = scoped_profile(parser, name)
-            policy_sets.add(policies)
+            # The agent context describes the shared policy; the second layer only narrows log events.
+            expected = (BASE_POLICY, f"generated/{name}")
+            if policies != expected:
+                raise SystemExit(f"profile {name} applies {' '.join(policies)}; it must apply "
+                                 f"--policy {expected[0]} --policy {expected[1]}, in that order")
     if not profiles:
         raise SystemExit(f"no -readonly profiles in {AWS_CONFIG}")
-    if len(policy_sets) != 1 or len(next(iter(policy_sets))) != 1:
-        raise SystemExit("the agent context describes one policy, but the -readonly profiles use "
-                         + ", ".join("+".join(p) for p in sorted(policy_sets)))
-    policy_name = next(iter(policy_sets))[0]
-    if "/" in policy_name:
-        raise SystemExit(f"the -readonly profiles name a policy by path ({policy_name}); name one in aws/policies")
+    policy_name = BASE_POLICY
     policy = json.loads((POLICY_DIR / f"{policy_name}.json").read_text())
+    log_access = read_agent_logs(profiles)
+    sizes = write_log_layers(profiles, log_access)
 
     keys = {placeholder_key(name): name for name in sorted(profiles)}
 
     lines = [
-        "; Generated by nono/tools/gen-aws.py from aws/config. Do not edit.",
+        "; Generated by nono/tools/gen-aws.py from ~/work-config/aws/config. Do not edit.",
         "; The AWS config agents see inside nono (AWS_CONFIG_FILE). The keys are",
         "; placeholders: nono's proxy maps each to the host profile of the same name",
         "; and re-signs the request, so no usable credential is in the sandbox.",
@@ -379,7 +500,7 @@ def main():
         if service.kind == "sts":
             policy_rules = operation_policy(["GetCallerIdentity"])
         elif service.kind == "operation":
-            policy_rules = operation_policy(READ_OPERATIONS)
+            policy_rules = operation_policy(READ_OPERATIONS + EXTRA_READ_OPERATIONS.get(service.prefix, []))
         else:
             policy_rules = rest_policy(service.post_paths)
         public = [{"method": "GET", "path": p} for p in PUBLIC_GET_PATHS.get(service.prefix, [])]
@@ -433,7 +554,11 @@ def main():
     }
     OUT_PROFILE.write_text(json.dumps(profile, indent=2) + "\n")
     OUT_CONTEXT.parent.mkdir(parents=True, exist_ok=True)
-    OUT_CONTEXT.write_text(agent_context(profiles, parents, policy_name, policy, services))
+    OUT_CONTEXT.write_text(agent_context(profiles, parents, policy_name, policy, services, log_access))
+    for name, size in sizes.items():
+        print(f"{GENERATED_DIR / name}.json: {size}/{MAX_POLICY} characters"
+              + (f" ({', '.join(log_access[name]['stacks'] + log_access[name]['log_groups'])})"
+                 if name in log_access else ""))
     print(f"{len(keys)} profiles, {len(routes)} routes -> {OUT_CONFIG.relative_to(ROOT)}, "
           f"{OUT_PROFILE.relative_to(ROOT)}, {OUT_CONTEXT}")
 

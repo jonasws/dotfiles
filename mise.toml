@@ -243,7 +243,7 @@ description = "Show which commands the agent hooks and permission rules allow, a
 run = "tuios tml show {{config_root}}/claude/hooks/overview.tml --pane"
 
 [tasks."nono:gen-aws"]
-description = "Regenerate the sandbox AWS config and nono's SigV4 routes from aws/config and aws/policies"
+description = "Regenerate the sandbox AWS config and nono's SigV4 routes from ~/work-config/aws"
 # botocore supplies each service's endpoints and protocol; the newest one knows the newest endpoints.
 run = "uv run -q --with botocore python -I {{config_root}}/nono/tools/gen-aws.py"
 
@@ -524,9 +524,7 @@ dotfiles.relative_symlinks = true
 root = "atuin"
 target = "~/.atuin"
 
-[dotfile_groups.aws]
-root = "aws"
-target = "~/.aws"
+# The AWS profiles and policies live in ~/work-config (its own aws group).
 
 [dotfile_groups.bash]
 root = "bash"
@@ -576,9 +574,6 @@ mode = "symlink-each"
 root = "fnox"
 target = "~/.config/fnox"
 exclude = ["README.md"]
-
-[dotfile_groups.fnox-trees]
-root = "fnox-trees"
 
 [dotfile_groups.gh-dash]
 root = "gh-dash"

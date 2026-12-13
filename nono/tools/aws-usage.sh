@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reports which AWS operations sandboxed agents ran through nono's proxy, from
 # nono's local audit logs, against the agents' scope-down policy
-# (aws/policies/readonly.json): what was called and how it went, what nono or
+# (~/work-config/aws/policies/readonly.json): what was called and how it went, what nono or
 # IAM refused, and which allowed services went unused, with the characters each
 # would free in the policy. Run by an agent from time to time to decide what
 # the 2,048-character policy should hold.
@@ -17,8 +17,7 @@ set -euo pipefail
 
 days="${1:-30}"
 case "$days" in ''|*[!0-9]*) echo "usage: $0 [DAYS]" >&2; exit 2 ;; esac
-here="$(cd "$(dirname "$0")" && pwd)"
-policy="$here/../../aws/policies/readonly.json"
+policy="${WORK_CONFIG:-$HOME/work-config}/aws/policies/readonly.json"
 since_ms=$(( ($(date +%s) - days * 86400) * 1000 ))
 
 dirs=()

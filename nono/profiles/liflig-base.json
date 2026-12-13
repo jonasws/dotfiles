@@ -116,7 +116,7 @@
       "~/.config/twg/tenant-contexts",
       "~/Library/Caches/twg",
       "~/.config/herdr/herdr.sock",
-      "~/dotfiles/aws",
+      "~/work-config",
       "~/Library/Keychains/host-secrets.keychain-db",
       "~/dotfiles/fnox/age-se.txt",
       "~/.cache/qmd",
