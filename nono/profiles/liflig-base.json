@@ -93,9 +93,10 @@
       "~/.lima/agents/sock",
       "~/.local/state/nono-registry-gate"
     ],
+    "unix_socket_subtree": [
+      "~/.local/state/nono-tuios-gate"
+    ],
     "unix_socket": [
-      "/private/tmp/tuios-$UID/tuios.sock",
-      "/private/tmp/tuios-$UID/tuios.sock.herdr",
       "~/.local/share/atuin/atuin.sock",
       "~/.local/state/collie/walky/sock"
     ],
@@ -116,6 +117,7 @@
       "~/.config/twg/tenant-contexts",
       "~/Library/Caches/twg",
       "~/.config/herdr/herdr.sock",
+      "/private/tmp/tuios-$UID",
       "~/work-config",
       "~/Library/Keychains/host-secrets.keychain-db",
       "~/dotfiles/fnox/age-se.txt",

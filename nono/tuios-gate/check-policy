@@ -1,0 +1,47 @@
+#!/usr/bin/env -S python3 -I
+"""Compare policy.toml with the verbs of the installed tuios.
+
+    check-policy [POLICY]
+
+Lists every verb `tuios list-verbs` has that policy.toml does not name (the gate
+denies those until they are placed), and every verb policy.toml names that tuios
+no longer has. Exits 1 when there is either.
+"""
+
+import json
+import pathlib
+import subprocess
+import sys
+import tomllib
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def main():
+    path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "policy.toml"
+    groups = tomllib.loads(path.read_text()).get("verbs", {})
+    named = {}
+    for group, verbs in groups.items():
+        for verb in verbs:
+            named.setdefault(verb, []).append(group)
+    out = subprocess.run(["tuios", "list-verbs", "--json"], capture_output=True, text=True, check=True).stdout
+    live = {v["verb"] for v in json.loads(out)["verbs"]}
+    problems = 0
+    for verb in sorted(live - named.keys()):
+        print(f"unclassified: {verb}")
+        problems += 1
+    for verb in sorted(named.keys() - live):
+        print(f"gone from tuios: {verb} ({', '.join(named[verb])})")
+        problems += 1
+    for verb, where in sorted(named.items()):
+        if len(where) > 1:
+            print(f"in several groups: {verb} ({', '.join(where)})")
+            problems += 1
+    if problems:
+        return 1
+    print(f"{path.name}: all {len(live)} verbs classified")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

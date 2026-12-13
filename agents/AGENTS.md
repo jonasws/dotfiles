@@ -105,8 +105,9 @@ user to paste a token.
   directly. Any other host asks the user first, so a direct fetch may wait for an
   answer or be refused. A refusal is the user's decision; do not route around it.
 - **Docker:** `docker info` tells whether it is up.
-- **tuios:** opening a new pane can answer `forbidden`; show things as TML
-  surfaces instead (the `draft-pane`, `show-image` and `slide-show` skills say how).
+- **tuios:** a pane or agent you open runs in the sandbox too. Popups and
+  typing into panes answer `forbidden`; show things as TML surfaces instead (the
+  `draft-pane`, `show-image` and `slide-show` skills say how).
 
 ## Vy train data MCP servers
 
@@ -278,7 +279,7 @@ Getting a Hunk session, first match wins:
    when several match).
 2. `tuios pane-grants` includes `admin`: open it beside the conversation with
    `tuios split-window right --no-focus --cwd <repo root> --name review -- hunk diff --experimental [<ref>]`.
-3. Otherwise (sandboxed panes hold no `admin`, or outside tuios): don't open a
+3. Otherwise (outside tuios): don't open a
    pane. Write the notes you already have to
    `~/.cache/agents/reviews/<repo>-<topic>.json` in Hunk's `--agent-context` format
    (`{"version":1,"files":[{"path","annotations":[{"newRange":[a,b],"summary","markup"?}]}]}`),
@@ -304,8 +305,9 @@ I run one tuios session per repository or project, as I ran one herdr workspace
 per repo (a herdr workspace is a tuios session, a herdr tab a tuios workspace, a
 herdr pane a tuios window). `-s "$TUIOS_SESSION"` therefore only reaches agents
 working in the same repo. To reach an agent in another repo, leave mail. Every
-agent pane holds the `mail` grant (sandboxed panes hold `read,write,mail,task`),
-which sends to any session on this daemon and lists every session's agents:
+agent pane can mail any session on this daemon and list every session's agents.
+A sandboxed agent reaches tuios through a gate (`nono/tuios-gate`) that passes
+mail, its own session's panes and layout, and refuses typing into panes:
 
 ```sh
 tuios list-agents --all-sessions          # SESSION, ID, NAME, STATE; other sessions' rows are limited
@@ -333,9 +335,6 @@ tuios read-agent-messages --sent -w "$TUIOS_PANE_ID"   # delivered / seen / read
 
 Inside tuios (`TUIOS_ENV=1`):
 
-- **Sandboxed panes skip renaming.** A pane started in nono holds no `admin`,
-  so `tuios set-window` fails there: skip it, even when the tuios start hint
-  says to. The harness's own terminal title names the pane.
 - **Check a key before you name it.** My config moves many of tuios's default
   keys, so the docs and `tuios --skill` are wrong for them. Before telling me
   to press a key sequence, look it up live:

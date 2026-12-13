@@ -26,8 +26,12 @@ if [ -z "${AGENT_HARNESS:-}" ]; then
   esac
 fi
 
-# Inside nono already, there is nothing more to do.
-if [ -n "${NONO_CAP_FILE:-}" ]; then
+# Inside nono already, there is nothing more to do. The variable alone is only a
+# claim, and the capability file is readable on the host too while a session
+# runs, so also require the host-secrets keychain, which the profile denies, to
+# be there but unreadable. Without that file nono runs nested and fails closed.
+keychain="$HOME/Library/Keychains/host-secrets.keychain-db"
+if [ -n "${NONO_CAP_FILE:-}" ] && [ -r "$NONO_CAP_FILE" ] && [ -e "$keychain" ] && [ ! -r "$keychain" ]; then
   exec mise exec -- "$@"
 fi
 
@@ -61,6 +65,52 @@ mkdir -p "$HOME/.cache/claude" "$HOME/.local/state/claude/locks"
 # The registry gate's socket folder (nono/registry-gate), granted for connect
 # only; the gate makes the socket.
 mkdir -p -m 700 "$HOME/.local/state/nono-registry-gate"
+# The tuios gates' session folders (nono/tuios-gate), granted for connect only.
+gates="$HOME/.local/state/nono-tuios-gate"
+mkdir -p -m 700 "$gates"
+
+# tuios through a gate of this session's own (nono/tuios-gate): the profile
+# denies the daemon's sockets. The gate lives as long as this pid, which nono
+# keeps. If it does not come up, the session has no tuios.
+if [ "${TUIOS_ENV:-}" = 1 ]; then
+  nono_dir="$(cd "$(dirname "$0")" && pwd -P)"
+  old=$(($(date +%s) - 3 * 86400))
+  for d in "$gates"/*/; do
+    [ -d "$d" ] || continue
+    pid="$(basename "$d")"
+    if ! kill -0 "${pid%%-*}" 2>/dev/null && [ "$(stat -f %m "$d")" -lt "$old" ] && command -v rip >/dev/null; then
+      rip "$d" 2>/dev/null || true
+    fi
+  done
+  upstream="${TUIOS_SOCKET:-}"
+  if [ -z "$upstream" ]; then
+    if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+      upstream="$XDG_RUNTIME_DIR/tuios/tuios.sock"
+    else
+      upstream="/tmp/tuios-$(id -u)/tuios.sock"
+    fi
+  fi
+  session="$gates/$$-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
+  sock="$session/tuios/tuios.sock"
+  gate=
+  if mkdir -m 700 "$session" "$session/tuios" && upstream="$(realpath "$upstream")"; then
+    "$nono_dir/tuios-gate/tuios-gate" --listen "$sock" --upstream "$upstream" \
+      --policy "$nono_dir/tuios-gate/policy.toml" --sandbox "$nono_dir/agent-sandbox" \
+      --session "${TUIOS_SESSION:-}" --parent-pid $$ </dev/null >/dev/null 2>"$session/gate.log" &
+    gate=$!
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      [ -S "$sock" ] && break
+      sleep 0.1
+    done
+  fi
+  if [ -S "$sock" ]; then
+    export XDG_RUNTIME_DIR="$session" TUIOS_SOCKET="$sock"
+  else
+    [ -n "$gate" ] && kill "$gate" 2>/dev/null
+    echo "agent-sandbox: the tuios gate did not start ($session/gate.log); no tuios in this session" >&2
+    unset TUIOS_SOCKET
+  fi
+fi
 
 # --allow-cwd: the folder it starts in is read-only unless a workspace
 # root already grants more (workdir.access in the profile). Without it nono

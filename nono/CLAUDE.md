@@ -64,8 +64,9 @@ fleet, not a generic setup.
 | Atlassian's Rovo CLI, standalone on nono's `default` (not liflig-base): its own paths, no self-upgrade, one brokered Rovo API-token route on api.atlassian.com that the bundled twg shares; `agent-sandbox rovo` and the `rovo` shim pick it | `profiles/liflig-rovo.json` |
 | nvim-lite, the editor for fish Ctrl+O, Claude Code's prompt and tuios scrollback; `nvim-lite/nvim-lite` grants the edited file per run | `profiles/liflig-editor.json` |
 | Which folders run sandboxed | `sandboxed-roots` |
-| Starting a harness (`launch-agent <harness>`, from its shim): sandboxed roots, the pane's tuios grants, `TUIOS_AGENT`/`HERDR_AGENT` | `launch-agent` |
-| The sandbox itself, for Claude Code or any command: proxy port, folders that must exist before nono resolves the profile | `agent-sandbox` (on PATH through `tuios/shims`) |
+| Starting a harness (`launch-agent <harness>`, from its shim): sandboxed roots, `TUIOS_AGENT`/`HERDR_AGENT` | `launch-agent` |
+| The sandbox itself, for Claude Code or any command: proxy port, folders that must exist before nono resolves the profile, the session's tuios gate | `agent-sandbox` (on PATH through `tuios/shims`) |
+| tuios for sandboxed agents: a per-session socket proxy on the host that allows, rewrites (spawns go through `agent-sandbox`) or refuses each verb by `policy.toml`; `mise run nono:tuios-gate-check` after a tuios update | `tuios-gate/` |
 | Host-side setup per session (Docker config, Maven settings, twg cache, the session's own TMPDIR and the sweep of old ones) | `hooks/agent-before.sh` |
 | Approval prompts in the agent's pane | `approvals/bridge.py` |
 | Exa through a gate | `exa-gate/` |

@@ -36,8 +36,10 @@ fi
 
 # tuios execs agents with no shell, so mise [env] is never evaluated for the
 # agent's cwd; `mise exec` applies it. Inside nono already (a nested agent),
-# there is nothing more to do.
-if [ -n "${NONO_CAP_FILE:-}" ]; then
+# there is nothing more to do. Proven as in agent-sandbox: the capability file is
+# readable and the keychain the profile denies is there but unreadable.
+keychain="$HOME/Library/Keychains/host-secrets.keychain-db"
+if [ -n "${NONO_CAP_FILE:-}" ] && [ -r "$NONO_CAP_FILE" ] && [ -e "$keychain" ] && [ ! -r "$keychain" ]; then
   exec mise exec -- "$real" "$@"
 fi
 
@@ -75,12 +77,6 @@ fi
 # which tuios also uses to drop hook events from any other harness.
 export TUIOS_AGENT="$harness" HERDR_AGENT="$harness" AGENT_HARNESS="$harness"
 
-# The agent's pane keeps read, write, task (its session's task cards) and mail,
-# which leaves mail for agents in other sessions, one per repo, without typing
-# into them. Opening panes, starting agents (fan) and the rest of admin are
-# left out: the daemon would start those programs outside the sandbox.
-if [ "${TUIOS_ENV:-}" = 1 ]; then
-  tuios set-pane-grants --grants read,write,mail,task || true
-fi
-
+# The pane keeps the daemon's default grants: agent-sandbox puts the agent's
+# tuios behind nono/tuios-gate, which decides what passes.
 exec "$(dirname "$0")/agent-sandbox" "$real" "$@"

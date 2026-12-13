@@ -1,0 +1,359 @@
+#!/usr/bin/env -S python3 -I
+"""A tuios socket for one sandboxed agent, in front of the real daemon.
+
+    tuios-gate --listen PATH --upstream PATH --policy FILE --sandbox PATH
+               [--session NAME] [--parent-pid PID]
+
+nono/agent-sandbox starts one per agent session on the host and points the
+agent's tuios at it (XDG_RUNTIME_DIR and TUIOS_SOCKET); the sandbox cannot reach
+the daemon's own socket. Each client connection gets one connection to the
+daemon, so the daemon still places every call in the agent's pane: it reads the
+gate's pid and walks up to the pane, as it would for the agent itself.
+
+Only the JSON verb protocol passes, one request line at a time, and policy.toml
+decides each verb:
+
+  allow        forwarded as it is
+  own_session  forwarded only for the agent's own session (--session); a call
+               that names no session is given it, and every pane it names must
+               be in that session
+  spawn        the program the verb starts runs through agent-sandbox, by
+               absolute path, with NONO_CAP_FILE unset so it is sandboxed anew
+  deny, or a verb policy.toml does not name: answered forbidden, never sent
+
+Every line from the daemon is relayed as it is. The gate exits when the
+--parent-pid process is gone, and removes its socket. It logs one line per
+refused or rewritten request to stderr, without parameters.
+"""
+
+import argparse
+import asyncio
+import json
+import os
+import shlex
+import signal
+import sys
+import time
+import tomllib
+
+CLASSES = ("allow", "own_session", "spawn", "deny")
+LINE_LIMIT = 16 << 20
+
+
+# Params that name a pane: move-window's beside, swap-window's with, arrange's
+# pane and target.
+PANE_KEYS = ("window", "with", "beside", "pane", "target")
+
+
+class Refused(Exception):
+    pass
+
+
+def in_windows(want, windows):
+    for w in windows:
+        wid = str(w.get("window_id") or w.get("id") or "")
+        names = {str(w.get(k)) for k in ("name", "display_name", "index") if w.get(k) not in (None, "")}
+        if want in names or (len(want) >= 4 and wid.startswith(want)):
+            return True
+    return False
+
+
+def log(msg):
+    sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} tuios-gate: {msg}\n")
+    sys.stderr.flush()
+
+
+def load_policy(path):
+    with open(path, "rb") as f:
+        verbs = tomllib.load(f).get("verbs", {})
+    policy = {}
+    for cls in CLASSES:
+        for verb in verbs.get(cls, []):
+            if verb in policy:
+                raise ValueError(f"{path}: {verb} is in both {policy[verb]} and {cls}")
+            policy[verb] = cls
+    unknown = set(verbs) - set(CLASSES)
+    if unknown:
+        raise ValueError(f"{path}: unknown groups {', '.join(sorted(unknown))}")
+    return policy
+
+
+def forbidden(req_id, verb, why=None):
+    message = f"tuios-gate: {verb} is not allowed from the agent sandbox"
+    if why:
+        message += f" ({why})"
+    reply = {"error": {"code": "forbidden", "message": message}}
+    if req_id is not None:
+        reply = {"id": req_id, **reply}
+    return reply
+
+
+class Gate:
+    def __init__(self, upstream, policy, sandbox, session=""):
+        self.upstream = upstream
+        self.policy = policy
+        self.prefix = ["/usr/bin/env", "-u", "NONO_CAP_FILE", sandbox]
+        self.session = session
+        # Mail attachments are read by the daemon, so only files already in
+        # the stash (copied in by content) may be named.
+        self.stash = os.path.join(os.path.dirname(upstream), "stash") + os.sep
+
+    # Spawns
+
+    def _env(self, params):
+        env = params.get("env")
+        if env is None:
+            return
+        if not isinstance(env, dict):
+            raise Refused("env")
+        params["env"] = {k: v for k, v in env.items() if not str(k).startswith("NONO_")}
+
+    def _argv(self, params, key="command"):
+        cmd = params.get(key)
+        if cmd is None or cmd == []:
+            params[key] = list(self.prefix)
+        elif isinstance(cmd, list) and all(isinstance(a, str) for a in cmd):
+            params[key] = self.prefix + cmd
+        elif isinstance(cmd, str):
+            params[key] = self.prefix + ["sh", "-c", cmd]
+        else:
+            raise Refused(key)
+
+    def _agent(self, params):
+        agent = params.get("agent")
+        if not isinstance(agent, str) or not agent.strip():
+            raise Refused("agent must be named")
+        params["agent"] = " ".join(shlex.quote(a) for a in self.prefix) + " " + agent
+
+    @staticmethod
+    def _refuse_if(params, *names):
+        for name in names:
+            if params.get(name) not in (None, "", False, []):
+                raise Refused(name)
+
+    def spawn(self, verb, params):
+        if verb in ("new-window", "split-window"):
+            if params.get("host") not in (None, "", "local"):
+                raise Refused("host")
+            if params.get("kind") not in (None, "", "terminal"):
+                raise Refused("kind")
+            self._argv(params)
+        elif verb == "new-session":
+            if params.get("window") is not False:
+                self._argv(params)
+        elif verb == "start-agent":
+            # A preset brings its own agent and env; protocol runs the agent
+            # under tuios agent-proto; the rest reach other machines or clone.
+            self._refuse_if(params, "preset", "protocol", "repo_url", "repos_root", "clone", "task_host")
+            self._agent(params)
+        elif verb == "delegate":
+            # A worktree runs the [worktree] setup hook on the host.
+            if params.get("isolation") == "worktree":
+                raise Refused("isolation worktree")
+            self._agent(params)
+        else:
+            raise Refused("no rewrite for this verb")
+        self._env(params)
+
+    # Own session
+
+    async def _windows(self, session):
+        reader, writer = await asyncio.open_unix_connection(self.upstream, limit=LINE_LIMIT)
+        try:
+            req = {"id": 1, "verb": "list-windows", "params": {"session": session}}
+            writer.write(json.dumps(req).encode() + b"\n")
+            await writer.drain()
+            reply = json.loads(await reader.readline())
+        finally:
+            writer.close()
+        return reply.get("result", {}).get("windows", [])
+
+    async def own_session(self, verb, params):
+        if not self.session:
+            raise Refused("the gate knows no session")
+        # Waiting on agent state reads no pane contents; waiting on a pattern does.
+        if verb == "wait-for" and not params.get("pattern"):
+            return
+        if params.get("any_session") or params.get("select") or params.get("all_sessions"):
+            raise Refused("other sessions")
+        if verb == "search-panes":
+            sessions = params.get("sessions")
+            if sessions in (None, []):
+                params["sessions"] = [self.session]
+            elif not isinstance(sessions, list) or any(s != self.session for s in sessions):
+                raise Refused("another session")
+            return
+        session = params.get("session")
+        if session in (None, ""):
+            params["session"] = self.session
+        elif session != self.session:
+            raise Refused("another session")
+        if params.get("to_session") not in (None, "", self.session):
+            raise Refused("another session")
+        windows = None
+        for key in PANE_KEYS:
+            pane = params.get(key)
+            if pane in (None, ""):
+                continue
+            if windows is None:
+                windows = await self._windows(self.session)
+            if not in_windows(str(pane), windows):
+                raise Refused("a window outside the session")
+
+    # Per-verb conditions on allowed verbs
+
+    def check(self, verb, params):
+        if verb == "stash-put" and not isinstance(params.get("content"), str):
+            raise Refused("only by content")
+        if verb == "send-agent-message":
+            for path in params.get("attachments") or []:
+                if not isinstance(path, str) or not os.path.normpath(path).startswith(self.stash):
+                    raise Refused("attach stashed files only")
+
+    async def decide(self, req):
+        """The line to send upstream, or a reply to send back instead."""
+        verb = req.get("verb")
+        params = req.get("params")
+        if params is None:
+            params = {}
+        if not isinstance(verb, str) or not isinstance(params, dict):
+            return None, forbidden(req.get("id"), verb, "malformed request")
+        cls = self.policy.get(verb, "deny")
+        try:
+            if cls == "deny":
+                raise Refused(None)
+            if cls == "own_session":
+                await self.own_session(verb, params)
+            elif cls == "spawn":
+                self.spawn(verb, params)
+                log(f"rewrote {verb}")
+            self.check(verb, params)
+        except Refused as e:
+            log(f"denied {verb}" + (f" ({e.args[0]})" if e.args and e.args[0] else ""))
+            return None, forbidden(req.get("id"), verb, e.args[0] if e.args else None)
+        except (OSError, ValueError) as e:
+            log(f"denied {verb} (check failed: {e})")
+            return None, forbidden(req.get("id"), verb, "the gate could not check it")
+        if cls in ("own_session", "spawn") or "params" in req:
+            req["params"] = params
+        return json.dumps(req, separators=(",", ":")).encode() + b"\n", None
+
+    async def handle(self, creader, cwriter):
+        lock = asyncio.Lock()
+
+        async def send(data):
+            async with lock:
+                cwriter.write(data)
+                await cwriter.drain()
+
+        uwriter = None
+        try:
+            first = await creader.read(1)
+            while first and first in b" \t\r\n":
+                first = await creader.read(1)
+            if first != b"{":
+                return
+            ureader, uwriter = await asyncio.open_unix_connection(self.upstream, limit=LINE_LIMIT)
+
+            async def relay():
+                try:
+                    while line := await ureader.readline():
+                        await send(line)
+                except (OSError, ValueError):
+                    pass
+
+            async def requests():
+                line = first + await creader.readline()
+                while line:
+                    if line.strip():
+                        await self.request(line, send, uwriter)
+                    line = await creader.readline()
+                # Pass the client's half-close on, as the daemon would see it.
+                if uwriter.can_write_eof():
+                    uwriter.write_eof()
+
+            relay_task = asyncio.create_task(relay())
+            client_task = asyncio.create_task(requests())
+            await relay_task
+            client_task.cancel()
+        except (OSError, ValueError):
+            pass
+        finally:
+            for w in (uwriter, cwriter):
+                if w is not None:
+                    w.close()
+
+    async def request(self, line, send, uwriter):
+        try:
+            req = json.loads(line)
+            if not isinstance(req, dict):
+                raise ValueError
+        except ValueError:
+            err = {"error": {"code": "invalid_request", "message": "tuios-gate: a request is one JSON object per line"}}
+            await send(json.dumps(err).encode() + b"\n")
+            return
+        out, reply = await self.decide(req)
+        if reply is not None:
+            await send(json.dumps(reply, separators=(",", ":")).encode() + b"\n")
+        else:
+            uwriter.write(out)
+            await uwriter.drain()
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+async def serve(args):
+    gate = Gate(os.path.realpath(args.upstream), load_policy(args.policy), args.sandbox, args.session)
+    if os.path.exists(args.listen):
+        os.unlink(args.listen)
+    os.umask(0o077)
+    server = await asyncio.start_unix_server(gate.handle, path=args.listen, limit=LINE_LIMIT)
+    os.chmod(args.listen, 0o600)
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        loop.add_signal_handler(sig, stop.set)
+
+    async def watch():
+        while not stop.is_set():
+            if args.parent_pid and (not alive(args.parent_pid) or os.getppid() == 1):
+                stop.set()
+            await asyncio.sleep(2)
+
+    watcher = asyncio.create_task(watch())
+    try:
+        await stop.wait()
+    finally:
+        watcher.cancel()
+        server.close()
+        try:
+            os.unlink(args.listen)
+        except FileNotFoundError:
+            pass
+
+
+def main():
+    p = argparse.ArgumentParser(description="A tuios socket for one sandboxed agent.")
+    p.add_argument("--listen", required=True)
+    p.add_argument("--upstream", required=True)
+    p.add_argument("--policy", required=True)
+    p.add_argument("--sandbox", required=True, help="absolute path of agent-sandbox")
+    p.add_argument("--session", default="", help="the agent's own session")
+    p.add_argument("--parent-pid", type=int, default=0)
+    args = p.parse_args()
+    if not os.path.isabs(args.sandbox):
+        p.error("--sandbox must be an absolute path")
+    asyncio.run(serve(args))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,108 @@
+# Which tuios verbs an agent in the sandbox may send, read by tuios-gate.
+# Every verb in `tuios list-verbs` is in exactly one group; one the gate does
+# not find here is denied. `mise run nono:tuios-gate-check` lists the verbs a
+# new tuios added or dropped. See README.md for what each group means.
+
+[verbs]
+
+# Reads and reports that leave the host as it was: listings, agent state and
+# hooks, the Inbox questions, mail, task cards, TML surfaces, and layout of
+# panes. stash-put only by content and send-agent-message only with stashed
+# attachments (checked in the gate): the daemon reads a named path as you.
+allow = [
+  "hello", "list-verbs", "list-sessions", "session-info", "list-windows",
+  "list-workspaces", "get-window", "layout-tree", "display-env", "list-clients",
+  "list-programs", "list-ports", "pane-usage", "list-recordings", "list-pipe-panes",
+  "list-keys", "list-options", "get-option", "list-themes", "list-glyphs",
+  "list-hooks", "list-dock-components", "get-keep-awake", "list-holds",
+  "check-hold", "take-hold", "release-hold", "get-note", "set-note",
+  "artifact-list", "list-conversations", "list-worktrees", "compare-fan",
+  "agent-readiness", "agent-preset",
+  # Agent state and hooks, about the pane itself
+  "pane-grants", "resolve-pane", "restrict-connection", "restrict-to-grants",
+  "set-agent-state", "set-agent-meta", "set-agent-session", "set-agent-quiet",
+  "report-agent-activity", "report-program-status", "agent-hook-event",
+  "agent-statusline-event", "agent-mail-notice", "get-agent-state", "list-agents",
+  "explain-agent-detect", "mark-attention", "list-attention",
+  # Asking the person
+  "ask-human", "request-approval", "get-approval", "prompt",
+  # Mail
+  "send-agent-message", "read-agent-messages", "agent-message-receipts",
+  "list-queued", "cancel-queued", "stash-put", "stash-list", "stash-get",
+  # Task cards
+  "list-tasks", "get-task", "get-task-attachment", "get-task-dispatch", "add-task",
+  "claim-task", "finish-task", "block-task", "release-task", "set-task-stage",
+  "attach-task", "detach-task",
+  # TML
+  "tml-open", "tml-get", "tml-list", "tml-patch", "tml-replace", "tml-close",
+  "tml-validate", "tml-input", "tml-place",
+  # Views, names and colours, which close, move or resize nothing
+  "focus-window", "select-workspace", "set-workspace-name", "set-workspace-accent",
+  "pip", "set-session-name", "set-session-accent", "set-session-order",
+  "set-session-space",
+  # Events, and buffers the agent writes (it reads none)
+  "subscribe", "unsubscribe", "set-buffer", "delete-buffer", "mark-recording",
+  "stop-recording",
+]
+
+# What panes print, what their agents did, and the verbs that close, move,
+# swap, resize or hide panes and workspaces: only the agent's own session. The
+# gate fills in a missing session, refuses another one (to_session included),
+# and checks each named pane (window, with, beside, pane, target) against the
+# session's list.
+own_session = [
+  "capture-pane", "pane-history", "command-history", "search-panes",
+  "peek-prompt", "explain-agent-screen", "agent-activity", "time-marks",
+  "list-checkpoints", "checkpoint-diff", "clear-history", "wait-for",
+  # Layout and windows
+  "close-window", "close-workspace", "move-window", "swap-window", "resize",
+  "resize-window", "zoom-window", "arrange", "set-window", "set-layout",
+  "set-layout-state", "set-layout-tree", "set-workspace-order",
+]
+
+# Start a program: the gate runs it through agent-sandbox. Anything it cannot
+# rewrite safely (another host, a preset, a worktree) is refused per call.
+spawn = [
+  "new-window", "split-window", "new-session", "start-agent", "delegate",
+]
+
+deny = [
+  # Typing into panes, which run with what that pane may do
+  "send-keys", "send-text", "paste-buffer", "run", "ask-agent", "queue-prompt",
+  "resume-agent", "send-review",
+  # The person's own answers and screens
+  "answer-ask", "answer-prompt", "reply-approval", "respond", "dismiss-attention",
+  "attach-presence", "askpass", "agent-transcript", "add-reply-history",
+  "reply-history", "paste-image", "list-buffers", "show-buffer",
+  "register-push", "remove-push", "list-push", "switch-session", "detach-client",
+  # Run code on the host outside a spawn: worktree setup hooks, layouts that
+  # type commands, tape commands, pipes, checks and the dock
+  "exec", "run-command", "popup", "rail-pane", "pipe-pane", "stop-pipe-pane",
+  "new-worktree", "fan", "judge-fan", "keep-fan", "verify-fan", "set-fan-verdict",
+  "place-agent", "set-task-dispatch", "run-task-verify", "layout-template",
+  "refresh-dock",
+  # Daemon, config, grants and plugins
+  "daemon-upgrade", "apply-config", "set-option", "set-keep-awake",
+  "set-pane-grants", "ssh-agent-path", "kill-session", "rename-session",
+  "remove-task", "forget-conversation", "plugin-cell", "plugin-confirm",
+  "plugin-notify",
+  # Git work done as you: pushes, merges, reverts, worktree removal, reviews
+  "ship-commit", "ship-merge", "ship-pr", "ship-push", "ship-status",
+  "restore-checkpoint", "review-diff", "review-note", "review-revert",
+  "review-stage", "remove-worktree", "unlock-worktree", "bundle-worktree",
+  # Files on the host, read or written by the daemon
+  "file-abort", "file-check", "file-commit", "file-drop-dir", "file-hash",
+  "file-list", "file-mkdir", "file-preview", "file-preview-run", "file-read",
+  "file-remove", "file-rename", "file-stat", "file-trash", "file-untrash",
+  "file-walk", "read-dir", "wait-dir", "drop-files", "screenshot", "record-pane",
+  "transfer-answer", "transfer-cancel", "transfer-clear", "transfer-list",
+  "transfer-pause", "transfer-resume", "transfer-start",
+  # Connections that turn binary or reach other machines
+  "stream-pane", "open-file-stream", "open-host-connection", "open-pane",
+  "open-tree-stream", "port-connect", "link-peer", "pane-agent", "pane-calls",
+  "pane-cwd", "pane-kitty-medium", "paste-pane-image", "close-pane", "resize-pane",
+  "speed-test", "host-speed-test", "connect-host", "disconnect-host", "retry-host",
+  "mute-host", "list-hosts", "list-host-agents", "list-host-sessions",
+  "list-routes", "release-agent-message", "trp-pin", "trp-token-create",
+  "trp-token-list", "trp-token-revoke", "list-rex", "rex-pane", "rex-close",
+]
