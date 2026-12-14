@@ -343,11 +343,13 @@ Inside tuios (`TUIOS_ENV=1`):
   `[[keybindings.command]]` entries (they show such a key as free), so grep
   `~/dotfiles/tuios/config.toml` for those. If the lookup fails, name the
   action instead of a key.
-- **Decisions with fixed answers go to the Inbox.** Before a step I must
-  approve outside your own permission prompt (a `cdk deploy`, a stack delete, a
-  push to a shared branch), ask with `tuios ask-human 'QUESTION' -o yes -o no`
-  and act on the answer it prints, instead of asking in the conversation. It
-  reaches my phone when I am away. Exit 2 means it timed out: stop and say so.
+- **Approvals go to the Inbox.** Before a step I must approve outside your
+  own permission prompt (a `cdk deploy`, a stack delete, a push to a shared
+  branch), ask with `tuios ask-human 'QUESTION' -o yes -o no` and act on the
+  answer it prints, instead of asking in the conversation. It reaches my phone
+  only once tuios `[notify]` is set up (`tuios/config.d/notify.toml`), and it
+  is not yet. Exit 2 means it timed out: stop and say so. Other questions
+  follow [Reaching me](#reaching-me).
 - **Leave a return note when you stop with work left.** When a turn ends with a
   next step for me or a later session, set it as one line on the session:
   `tuios note set 'NEXT STEP'`. Clear it (`tuios note clear`) when the work it
@@ -357,6 +359,42 @@ Inside tuios (`TUIOS_ENV=1`):
   `delegate`), not your harness's own worktree or isolation feature, and not
   `tsk dispatch`. The `tasks` skill routes between them and lists the
   pitfalls; load it before starting or isolating work.
+
+## Reaching me
+
+Three tools put a question in front of me. Pick by what the question needs,
+and never send one question through two of them.
+
+| The question | Use | Why |
+|---|---|---|
+| You cannot go on without the answer, and the options are short | the harness's own blocking question (`AskUserQuestion`) | The pane blocks, so Collie pushes "Needs you" to my phone and the tuios Inbox shows it |
+| A decision that needs context (findings, files, a recommendation) and can wait | `collie walky ask` (the `collie-walky-talky` skill), then go on with the rest or end the turn | It holds a body, files, pictures, a recommendation and my own answer, and stays open after the turn |
+| Approval of a step outside your permission prompt | `tuios ask-human` ([tuios](#tuios-one-session-per-repository)) | The answer comes back verified as mine |
+
+- A Collie ask sends no notification. When the rest of the work waits on it,
+  end the turn: Collie's Finished alert tells me.
+- When I answer an ask another way, close it:
+  `collie walky cancel <id> --answered`.
+
+**Where I am.** Read it from the message, not from tuios:
+
+- `[view:morph …] from operator` or `[walky-talky …] from operator "<device>"`:
+  I am on my phone in Collie. Answer in the conversation as usual, and on the
+  Morph screen too when the message came from Morph.
+- A plain prompt: unknown. It may come from the laptop or from Collie's
+  composer, which types plain text.
+- Collie reaches tuios through its herdr socket and is not a tuios client, so
+  `tuios list-clients` and `tuios whoami` cannot tell whether I am looking.
+
+**Crew state.** I set Here, Quiet or Away in Collie. Under Quiet or Away,
+the result of each `collie walky ask` and each answer I send ends with
+`Crew state: quiet.` or `Crew state: away.`. It changes no delivery and no
+notification, only what you do:
+
+- Quiet: ask, but do not wait for the answer. Take the safe or recommended
+  option, say which, and go on.
+- Away: hold back questions that need an answer now. Finish what you can and
+  leave the decisions as asks.
 
 ## Task board
 
