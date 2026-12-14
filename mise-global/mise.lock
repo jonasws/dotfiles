@@ -343,14 +343,14 @@ url_api = "https://api.github.com/repos/cli/cli/releases/assets/862567001"
 provenance = "github-attestations"
 
 [[tools."github:AltanS/collie"]]
-version = "1.32.2"
+version = "1.32.4"
 backend = "github:AltanS/collie"
 specifiers = ["latest"]
 
 [tools."github:AltanS/collie"."platforms.macos-arm64"]
-checksum = "sha256:32b90506944ae57678b31bbc9d2fb1ebf9e23f42f05466809af7cc9abd36c93b"
-url = "https://github.com/AltanS/collie/releases/download/v1.32.2/collie-1.32.2-macos-arm64.tar.gz"
-url_api = "https://api.github.com/repos/AltanS/collie/releases/assets/861990131"
+checksum = "sha256:fb7469ea2d576f8cc899dde85df384365961847f986a600419e5199a2f1f1471"
+url = "https://github.com/AltanS/collie/releases/download/v1.32.4/collie-1.32.4-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/AltanS/collie/releases/assets/879201999"
 
 [[tools."github:BurntSushi/bttf"]]
 version = "0.2.0"
