@@ -263,6 +263,23 @@ mvn = "fnox exec -- mvn"
 herdrn = "~/.local/share/mise/installs/github-herdrdev-herdr/nightly/herdr"
 n = "nvim"
 
+[tasks."tuios:web"]
+description = "Serve tuios-web on the tailnet at :8443, password from fnox"
+# Collie holds the tailnet's :443 front door, so tuios-web takes :8443; keep
+# web_url in tuios/config.d/notify.toml on the same port. The password comes
+# from fnox's tuios-web profile as a temporary file that fnox deletes when
+# tuios-web exits; neither this script nor an environment holds the value.
+raw = true
+run = """
+set -euo pipefail
+port=7681
+host=$(tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".")')
+tailscale serve --bg --https=8443 "http://127.0.0.1:$port" >/dev/null
+echo "tuios-web: https://$host:8443/ (user tuios)"
+exec fnox -P tuios-web --no-defaults exec -- \
+  bash -c 'exec tuios-web --port "$1" --allow-host "$2" --password-file "$TUIOS_WEB_PASSWORD_FILE"' _ "$port" "$host"
+"""
+
 # Local AWS Emulator in Docker (aws-emulator/aws-emu): start, seed, exec, stop.
 # Point a watcher at it: mise run aws-emu exec -- mise run watch-ecs-deployment emu-web
 [tasks.aws-emu]
