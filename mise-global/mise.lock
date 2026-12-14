@@ -444,19 +444,6 @@ checksum = "sha256:e935abde0ed0367f8cf4a87d1a77d20ab2998fed59098b4a2facf9b420c57
 url = "https://github.com/control-theory/gonzo/releases/download/v0.4.3/gonzo-0.4.3-darwin-arm64.tar.gz"
 url_api = "https://api.github.com/repos/control-theory/gonzo/releases/assets/477990298"
 
-[[tools."github:dmtrKovalenko/fff"]]
-version = "0.11.0"
-backend = "github:dmtrKovalenko/fff"
-specifiers = ["latest"]
-
-[tools."github:dmtrKovalenko/fff".options]
-matching = "fff-mcp"
-
-[tools."github:dmtrKovalenko/fff"."platforms.macos-arm64"]
-checksum = "sha256:cc606d9418cfa7764376dcd7b32a33e6459a6cb9a4718be366b024dca6e9fead"
-url = "https://github.com/dmtrKovalenko/fff/releases/download/v0.11.0/fff-mcp-aarch64-apple-darwin"
-url_api = "https://api.github.com/repos/dmtrKovalenko/fff/releases/assets/578309710"
-
 [[tools."github:docker/buildx"]]
 version = "0.39.1"
 backend = "github:docker/buildx"

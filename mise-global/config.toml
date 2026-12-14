@@ -112,7 +112,6 @@ bun = "latest"
 "github:huseyinbabal/taws" = "latest"
 "github:fioncat/otree" = "latest"
 actionlint = "latest"
-"github:dmtrKovalenko/fff" = { version = "latest", matching = "fff-mcp", exe = "fff-mcp" }
 pre-commit = "latest"
 "aqua:anthropics/claude-code" = "latest"
 hwatch = "latest"
@@ -166,7 +165,6 @@ minimum_release_age_excludes = [
   "hunk",
   "github:agavra/tuicr",
   "github:smarzban/tsk",
-  "github:dmtrKovalenko/fff",
   "github:always-further/nono",
   "aqua:anthropics/claude-code",
   "go:github.com/isaacphi/mcp-language-server",

@@ -99,7 +99,6 @@
         {"area": "Boundary", "check": "bootstrap of a harmless job from inside nono is refused (submit is probe S5); if it runs, raise it with nono"},
         {"area": "Boundary", "check": "open -a from inside nono is refused"},
         {"area": "Boundary", "check": "With the tuios daemon stopped, a tuios call from inside fails instead of starting a daemon"},
-        {"area": "Boundary", "check": "fff, semble write only where granted"},
         {"area": "Network", "check": "git through nono: 401 challenge, placeholder accepted"},
         {"area": "Network", "check": "mise and gh trust nono's trusted CA"},
         {"area": "Network", "check": "A host off the allowlist asks in the agent's pane through the approvals bridge"},
