@@ -34,8 +34,7 @@ gui:
 disableStartupPopups: true
 git:
   autoFetch: false
-  log:
-    order: default
+  log: {}
   diffRenderers:
     - colorArg: always
       command: delta --{{colorScheme}} --paging=never --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"

@@ -88,7 +88,7 @@ brew "libpq"
 brew "pango"
 # Library to render SVG files using Cairo
 brew "librsvg"
-# Linux virtual machines; runs the agents' Docker VM
+# Linux virtual machines
 brew "lima"
 # Curses-based tool for viewing and analyzing log files
 brew "lnav"

@@ -77,14 +77,14 @@
       "updatedAt": "2026-08-10T07:11:24.606Z"
     },
     "proc-cli": {
-      "commit": "d7935b6ed847254b6cfe07f8f9f538acde5d3b3a",
+      "commit": "9eb7d9a7bc04c06439a8a807c2a942b864e1f89b",
       "installedAt": "2026-10-27T12:07:52.433Z",
-      "skillFolderHash": "f30ab1c0c1ed7821991b54597ea4df0a2add580f",
+      "skillFolderHash": "9cfa43fe18c00f1c16d4e13d78188c1b238294e9",
       "skillPath": "skills/proc-cli/SKILL.md",
       "source": "yazeed/proc-cli",
       "sourceType": "github",
       "sourceUrl": "https://github.com/yazeed/proc-cli.git",
-      "updatedAt": "2026-12-11T11:19:00.581Z"
+      "updatedAt": "2026-12-13T18:15:10.843Z"
     },
     "tuicr": {
       "commit": "e257cd7d15f61ae5416bfb15ebcf093b73dec8b1",
