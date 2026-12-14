@@ -3,13 +3,18 @@
     "type": "http",
     "url": "https://knowledge-mcp.global.api.aws"
   },
-  "journey": {
-    "type": "http",
-    "url": "http://localhost:8765/mcp"
-  },
   "ruteplan": {
     "type": "http",
     "url": "https://ruteplan-mcp.trafficinfo.vydev.io/mcp"
+  },
+  "connect": {
+    "type": "http",
+    "url": "https://connect.cargonet.no/mcp",
+    "oauth": {
+      "clientId": "1rsp5ag7tu48rv1p99frgl7dfl",
+      "authServerMetadataUrl": "https://connect.cargonet.no/.well-known/oauth-authorization-server",
+      "scopes": "openid profile email https://connect.cargonet.no/mcp/invoke"
+    }
   },
   "spor": {
     "type": "stdio",
