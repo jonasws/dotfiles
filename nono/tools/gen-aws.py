@@ -74,6 +74,9 @@ MAX_POLICY = 2048
 
 # IAM service prefixes whose botocore service name differs.
 BOTOCORE_NAMES = {"elasticloadbalancing": "elbv2", "states": "stepfunctions", "tag": "resourcegroupstaggingapi"}
+# Some services split one IAM prefix and endpoint over several botocore models
+# (lambda: lambda-web, lambda-core, lambda-microvms). A model named NAME-* with
+# NAME's endpoint prefix is part of NAME's route, so its POST reads pass too.
 # Protocols whose operation name nono reads from the request; for the REST
 # protocols only GET and HEAD pass, and POST only to the read operations' paths.
 OPERATION_PROTOCOLS = {"json", "query", "ec2", "smithy-rpc-v2-cbor"}
@@ -115,8 +118,9 @@ WITHHELD = {
     "ecr:GetAuthorizationToken": "ECR registry logins and image layers",
     "ecr:GetDownloadUrlForLayer": "ECR registry logins and image layers",
     "ecs:DescribeTaskDefinition": "ECS task definitions, which hold container environments",
-    "lambda:GetFunction": "Lambda function code and configuration, which hold environments",
-    "lambda:GetFunctionConfiguration": "Lambda function code and configuration, which hold environments",
+    "lambda:GetFunction": "Lambda function and web function revision code and configuration, which hold environments",
+    "lambda:GetFunctionConfiguration": "Lambda function and web function revision code and configuration, which hold environments",
+    "lambda:GetWebFunctionRevision": "Lambda function and web function revision code and configuration, which hold environments",
     "logs:DescribeQueries": "Other people's Logs Insights queries in the account (their text and ids)",
     "logs:StartLiveTail": "CloudWatch live tails and masked log fields",
     "logs:Unmask": "CloudWatch live tails and masked log fields",
@@ -132,8 +136,9 @@ WITHHELD = {
 class Service:
     """One IAM service prefix: how nono routes and filters it."""
 
-    def __init__(self, prefix, endpoint_prefix, signing_name, kind, post_paths, global_host):
+    def __init__(self, prefix, endpoint_prefix, signing_name, kind, post_paths, global_host, siblings=()):
         self.prefix = prefix
+        self.siblings = siblings  # other botocore models (CLI commands) on this route
         self.endpoint_prefix = endpoint_prefix
         self.signing_name = signing_name
         self.kind = kind  # "operation", "rest" or "sts"
@@ -161,6 +166,9 @@ def load_services(prefixes, region):
         client = session.create_client(name, region_name=region,
                                        aws_access_key_id="placeholder", aws_secret_access_key="placeholder")
         model = client.meta.service_model
+        siblings = sorted(n for n in available if n.startswith(f"{name}-")
+                          and session.get_service_model(n).endpoint_prefix == model.endpoint_prefix)
+        models = [model] + [session.get_service_model(n) for n in siblings]
         host = urllib.parse.urlparse(client.meta.endpoint_url).hostname
         global_host = host if region not in host.split(".") else None
         post_paths = []
@@ -171,19 +179,20 @@ def load_services(prefixes, region):
         else:
             kind = "rest"
             writes = set()
-            for op in model.operation_names:
-                http = model.operation_model(op).http
-                if http.get("method") != "POST":
-                    continue
-                if op.startswith(POST_READ_OPERATIONS) and op not in NOT_READS:
-                    post_paths.append(glob_path(http["requestUri"]))
-                else:
-                    writes.add(glob_path(http["requestUri"]))
+            for m in models:
+                for op in m.operation_names:
+                    http = m.operation_model(op).http
+                    if http.get("method") != "POST":
+                        continue
+                    if op.startswith(POST_READ_OPERATIONS) and op not in NOT_READS:
+                        post_paths.append(glob_path(http["requestUri"]))
+                    else:
+                        writes.add(glob_path(http["requestUri"]))
             # A read that shares its POST path with a write is left to IAM: the
             # proxy cannot tell the two apart.
             post_paths = [p for p in post_paths if p not in writes]
         services[prefix] = Service(prefix, model.endpoint_prefix, model.signing_name or model.endpoint_prefix,
-                                   kind, sorted(set(post_paths)), global_host)
+                                   kind, sorted(set(post_paths)), global_host, tuple(siblings))
     return services
 
 
@@ -376,6 +385,11 @@ def agent_context(profiles, parents, policy_name, policy, services, log_access):
     )
     if cli_refused:
         proxy += " Allowed by the policy but refused there: " + ", ".join(cli_refused) + "."
+    shared = [s for s in services.values() if s.siblings]
+    if shared:
+        proxy += (" One IAM prefix covers several CLI commands, under the same rules: "
+                  + "; ".join(f"{s.prefix} also covers " + ", ".join(f"`aws {n}`" for n in s.siblings)
+                              for s in shared) + ".")
     lines += [
         "",
         proxy,
