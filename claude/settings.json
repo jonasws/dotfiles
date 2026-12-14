@@ -638,7 +638,7 @@
   },
   "outputStyle": "Concise",
   "spinnerTipsEnabled": false,
-  "syntaxHighlightingDisabled": true,
+  "syntaxHighlightingDisabled": false,
   "effortLevel": "medium",
   "modelSettings": {
     "claude-sonnet-5-5": {
