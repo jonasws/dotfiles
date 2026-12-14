@@ -95,7 +95,7 @@ run = [
 ]
 
 [tasks."update:tuios-nightly"]
-description = "Build tuios from main and link it as tuios in ~/.local/bin"
+description = "Build tuios and tuios-web from main and link both into ~/.local/bin"
 # Not in `update`: nightly is opt-in. tuios is not a mise tool: `restart-server`
 # starts the newer of the binary you ran and the one on PATH, and judges a dev
 # build older than any release, so a mise-managed release on PATH would win.
@@ -144,6 +144,10 @@ sync_hosts() {
     echo "warning: tuios host sync failed" >&2
   echo "warning: rerun with: tuios hosts sync --binary $host_bin" >&2
 }
+link_bins() {
+  ln -sfn "$root/bin/tuios" "$HOME/.local/bin/tuios"
+  ln -sfn "$root/bin/tuios-web" "$HOME/.local/bin/tuios-web"
+}
 if [ -d "$src/.git" ]; then
   built=$(git -C "$src" rev-parse HEAD)
   git -C "$src" fetch --depth 1 origin main
@@ -151,6 +155,7 @@ if [ -d "$src/.git" ]; then
   if [ -x "$root/bin/tuios" ] && [ "$built" = "$(git -C "$src" rev-parse HEAD)" ] \
     && [ "$(cat "$root/built-commit" 2>/dev/null)" = "$built ghostty" ]; then
     echo "tuios is already at ${built:0:7}"
+    link_bins
     sync_hosts
     exit 0
   fi
@@ -160,7 +165,7 @@ else
 fi
 "$src/scripts/install.sh" ghostty --prefix "$root/bin" --keep-server
 echo "$(git -C "$src" rev-parse HEAD) ghostty" > "$root/built-commit"
-ln -sfn "$root/bin/tuios" "$HOME/.local/bin/tuios"
+link_bins
 sync_hosts
 """
 
