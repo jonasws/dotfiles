@@ -1,0 +1,81 @@
+#!/bin/bash
+# Copies agents' checkpoints out of their reach. tuios saves turn checkpoints
+# as refs/tuios/checkpoints/* inside the repo's own .git, which a sandboxed
+# agent can write: liflig-base denies writes to loose refs there, but packed
+# ones go with any packed-refs rewrite. Run
+# by launchd on the host every few seconds (com.jonasws.agent-checkpoint-mirror),
+# this fetches them into a bare repo per repository under
+# ~/.local/state/agent-checkpoints, which nono grants no agent.
+#
+# The refspecs are not forced: a ref the mirror already holds is never moved,
+# so an agent cannot rewrite history here. Git reports such a ref as rejected
+# in the log, which is worth a look. Only repos directly under a root in
+# nono/sandboxed-roots are read; their worktrees share the main checkout's refs.
+#
+# Restore from the mirror:
+#   git -C <repo> fetch ~/.local/state/agent-checkpoints/<name>.git <ref>
+#   git -C <repo> restore --source=FETCH_HEAD --worktree -- .
+
+set -u
+export PATH=/usr/bin:/bin
+state="$HOME/.local/state/agent-checkpoints"
+roots="$HOME/dotfiles/nono/sandboxed-roots"
+mkdir -p "$state"
+
+prune_daily() {
+  local stamp="$state/.pruned" cutoff m ref at
+  [ -n "$(find "$stamp" -mtime -1 2>/dev/null)" ] && return
+  cutoff=$(( $(date +%s) - 60 * 86400 ))
+  for m in "$state"/*.git; do
+    [ -d "$m" ] || continue
+    git -C "$m" for-each-ref --format='%(committerdate:unix) %(refname)' |
+      while read -r at ref; do
+        [ "$at" -lt "$cutoff" ] && git -C "$m" update-ref -d "$ref"
+      done
+    git -C "$m" gc --quiet --prune=now
+  done
+  touch "$stamp"
+}
+
+# Only repos whose checkpoint refs changed since the last scan are read: one
+# find per root looks at the ref folders and packed-refs (a deleted or added
+# loose ref changes its folder), so a quiet run costs a few processes, not two
+# git calls per repository. The stamp is taken before the scan, so a change
+# made during it is seen next time.
+stamp="$state/.scanned"
+touch "$state/.scanning"
+changed() {
+  local root=$1
+  if [ -e "$stamp" ]; then
+    find "$root"/*/.git/packed-refs "$root"/*/.git/refs/tuios \
+      -newer "$stamp" 2>/dev/null
+  else
+    printf '%s\n' "$root"/*/.git/
+  fi | sed -n 's|^\(.*/\.git\)/.*$|\1|p' | sort -u
+}
+
+while read -r root _; do
+  case $root in '' | '#'*) continue ;; esac
+  # shellcheck disable=SC2088 # the list writes a literal ~/
+  case $root in '~/'*) root="$HOME/${root#'~/'}" ;; esac
+  changed "$root" | while read -r gd; do
+    [ -d "$gd" ] || continue
+    refs="$(git --git-dir="$gd" for-each-ref --format='%(refname) %(objectname)' refs/tuios/checkpoints 2>/dev/null)" || continue
+    [ -n "$refs" ] || continue
+    repo="${gd%/.git}"
+    name="${repo#"$HOME"/}"
+    mirror="$state/${name//\//%}.git"
+    sum="$(printf '%s' "$refs" | shasum | cut -c 1-40)"
+    [ "$(cat "$mirror.sum" 2>/dev/null)" = "$sum" ] && continue
+    [ -d "$mirror" ] || git init --quiet --bare "$mirror" || continue
+    # The sum is kept either way, so a rejected ref is reported once per change
+    # in the repo's refs rather than on every run.
+    git -C "$mirror" -c core.hooksPath=/dev/null fetch --quiet --no-tags --depth=1 "$gd" \
+      'refs/tuios/checkpoints/*:refs/tuios/checkpoints/*' ||
+      echo "$(date '+%F %T') $repo: fetch failed or a ref was rejected" >&2
+    printf '%s\n' "$sum" >"$mirror.sum"
+  done
+done <"$roots"
+mv "$state/.scanning" "$stamp"
+
+prune_daily

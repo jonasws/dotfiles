@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Copies agents' checkpoints out of their reach (nono/checkpoint-mirror/mirror).
+     Linked into ~/Library/LaunchAgents by the nono-checkpoint-mirror-launchd
+     dotfile group; load it with `mise -C ~/dotfiles run sync:agent-checkpoint-mirror`.
+     launchd expands no ~ or $HOME, hence the absolute paths. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.jonasws.agent-checkpoint-mirror</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/jonasws/dotfiles/nono/checkpoint-mirror/mirror</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>10</integer>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardOutPath</key>
+	<string>/Users/jonasws/.local/state/agent-checkpoints/mirror.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/jonasws/.local/state/agent-checkpoints/mirror.log</string>
+</dict>
+</plist>

@@ -69,6 +69,7 @@ fleet, not a generic setup.
 | tuios for sandboxed agents: a per-session socket proxy on the host that allows, rewrites (spawns go through `agent-sandbox`) or refuses each verb by `policy.toml`; `mise run nono:tuios-gate-check` after a tuios update | `tuios-gate/` |
 | Host-side setup per session (Docker config, Maven settings, twg cache, the session's own TMPDIR and the sweep of old ones) | `hooks/agent-before.sh` |
 | Approval prompts in the agent's pane and in Rex (`rex/nono_approvals.lua`): one question per pane at a time, a session answer reused by requests queued with the same scope, the losing tuios question dismissed through a presence the bridge holds; `python3 -I approvals/bridge.py --self-test` | `approvals/bridge.py` |
+| Agents' undo out of their reach: tuios's turn checkpoints (`refs/tuios/checkpoints/*`) are the undo, and a LaunchAgent on the host fetches them, never forced, into a bare repo per repository under `~/.local/state/agent-checkpoints` every 10 s; a rewritten ref is rejected and logged in `mirror.log` there. `mise run sync:agent-checkpoint-mirror` loads it | `checkpoint-mirror/` |
 | Exa through a gate | `exa-gate/` |
 | Registry logins for the agents' docker pulls (ghcr.io, Docker Hub), read from the host-secrets keychain at pull time; `bin/docker-credential-nono` asks it | `registry-gate/` |
 | The qmd docs index, searched through a daemon (agents cannot open the index) | `qmd-docs/` |

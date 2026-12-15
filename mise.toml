@@ -364,6 +364,17 @@ launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$plist"
 """
 
+[tasks."sync:agent-checkpoint-mirror"]
+description = "(Re)load the LaunchAgent that copies agents' checkpoints out of their reach"
+run = """
+set -euo pipefail
+plist="$HOME/Library/LaunchAgents/com.jonasws.agent-checkpoint-mirror.plist"
+[[ -e $plist ]] || { echo "$plist is missing: run 'mise dotfiles apply' first" >&2; exit 1; }
+mkdir -p "$HOME/.local/state/agent-checkpoints"
+launchctl bootout "gui/$(id -u)" "$plist" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+"""
+
 [tasks."sync:nono-exa-gate"]
 description = "(Re)load the LaunchAgent that serves Exa to agents in nono, cache-first"
 run = """
@@ -712,6 +723,12 @@ exclude = ["bridge.py"]
 root = "nono/exa-gate"
 target = "~/Library/LaunchAgents"
 exclude = ["gate.py"]
+
+# Copies agents' checkpoints out of their reach; see nono/checkpoint-mirror/mirror.
+[dotfile_groups.nono-checkpoint-mirror-launchd]
+root = "nono/checkpoint-mirror"
+target = "~/Library/LaunchAgents"
+exclude = ["mirror"]
 
 # Registry logins for agents' docker pulls; see nono/registry-gate.
 [dotfile_groups.nono-registry-gate-launchd]
