@@ -38,6 +38,13 @@ also matches `atuin search --delete`.
 A read may end in one `>` or `>>` to an absolute path that resolves inside
 REDIRECT_ROOTS (the agents' scratchpads); any other redirect gets ask.
 
+In bypassPermissions mode (the input's permission_mode) an ask is not
+reliable: that mode may approve a hook's ask without showing it, while a hook's
+deny is documented to hold. So there every ask turns into deny, and so does the
+plain twg call that is otherwise allowed (in_bypass): twg's reads and some of
+its writes pass nono's proxy, and nothing else would stop them. Help, twg's
+command reference and atuin reads stay allowed.
+
 It fails open for the allow: with no decision the call just goes through the
 usual prompt. A command naming an ASK_COMMANDS entry or running atuin still
 gets ask when the input cannot be parsed.
@@ -224,6 +231,18 @@ def atuin_decision(command):
     return "allow"
 
 
+TWG_PLAIN = "plain twg call; nono's proxy gates its writes"
+BYPASS = "bypassPermissions"
+BYPASS_RE = re.compile(r'"permission_mode"\s*:\s*"' + BYPASS + '"')
+
+
+def in_bypass(decision, reason):
+    """deny what would ask, or run a plain twg call, when the session bypasses permissions."""
+    if decision == "ask" or reason == TWG_PLAIN:
+        return "deny", f"{reason}: not available in bypass mode, which would approve it without asking"
+    return decision, reason
+
+
 def decide(help_only, command):
     bare = TWG_MODE_RE.sub("twg", TWG_OPT_IN_RE.sub("", command, count=1), count=1)
     if help_only.is_help_only(bare):
@@ -233,7 +252,7 @@ def decide(help_only, command):
     if twg_describe(bare):
         return "allow", "twg command reference only"
     if twg_decision(bare) == "allow":
-        return "allow", "plain twg call; nono's proxy gates its writes"
+        return "allow", TWG_PLAIN
     atuin = atuin_decision(command)
     if atuin == "allow":
         return "allow", "read-only atuin query"
@@ -324,10 +343,22 @@ ATUIN_NONE = [
 ]
 
 
+BYPASS_ALLOW = ["twg --help", "twg help describe \"jira workitem get\"", "rg --version", "atuin stats",
+                "atuin search --exit 0 --cwd . 'deploy'"]
+BYPASS_DENY = ["twg jira space list", "twg confluence content get 123 --format md",
+               "TWG_AGENT_DEFAULTS=1 twg --mode agent confluence search query x",
+               "twg jira workitem create --summary x", "twg login", "twg jira workitem get X; rm y",
+               "atuin search --delete x"]
+BYPASS_NONE = ["echo hi", "cat ~/.config/twg/consent.json"]
+
+
 def self_test(help_only):
     expected = [(c, "allow") for c in ALLOW + ATUIN_ALLOW] + [(c, "ask") for c in ASK + ATUIN_ASK_CASES]
     expected += [(c, None) for c in NONE + ATUIN_NONE]
     bad = [(c, want) for c, want in expected if decide(help_only, c)[0] != want]
+    bypass = [(c, "allow") for c in BYPASS_ALLOW] + [(c, "deny") for c in BYPASS_DENY]
+    bypass += [(c, None) for c in BYPASS_NONE]
+    bad += [(f"{c} (bypass)", want) for c, want in bypass if in_bypass(*decide(help_only, c))[0] != want]
     with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
         os.symlink(outside, os.path.join(root, "link"))
         for path, want in [(os.path.join(root, "f"), True), (os.path.join(root, "link", "f"), False)]:
@@ -337,7 +368,7 @@ def self_test(help_only):
     for c, want in bad:
         print(f"FAIL help-allow: {c!r} should be {want}")
     print(f"help-allow: {len(ALLOW) + len(ATUIN_ALLOW)} allow, {len(ASK) + len(ATUIN_ASK_CASES)} ask, "
-          f"{len(NONE) + len(ATUIN_NONE)} none: {len(bad)} failed")
+          f"{len(NONE) + len(ATUIN_NONE)} none, {len(bypass)} bypass: {len(bad)} failed")
     return len(bad)
 
 
@@ -352,14 +383,17 @@ def main():
         command = (data.get("tool_input") or {}).get("command") or ""
         if data.get("tool_name") == "Bash":
             decision, reason = decide(help_only, command)
+            if data.get("permission_mode") == BYPASS:
+                decision, reason = in_bypass(decision, reason)
             if decision:
                 emit(decision, reason)
     except Exception:
+        fallback = "deny" if BYPASS_RE.search(raw) else "ask"
         match = ASK_RE.search(raw)
         if match:
-            emit("ask", ASK_COMMANDS[match.group(1)])
+            emit(fallback, ASK_COMMANDS[match.group(1)])
         elif ATUIN_CMD_RE.search(raw):
-            emit("ask", ATUIN_ASK)
+            emit(fallback, ATUIN_ASK)
     return 0
 
 
