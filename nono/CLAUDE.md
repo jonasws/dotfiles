@@ -68,7 +68,7 @@ fleet, not a generic setup.
 | The sandbox itself, for Claude Code or any command: proxy port, folders that must exist before nono resolves the profile, the session's tuios gate | `agent-sandbox` (on PATH through `tuios/shims`) |
 | tuios for sandboxed agents: a per-session socket proxy on the host that allows, rewrites (spawns go through `agent-sandbox`) or refuses each verb by `policy.toml`; `mise run nono:tuios-gate-check` after a tuios update | `tuios-gate/` |
 | Host-side setup per session (Docker config, Maven settings, twg cache, the session's own TMPDIR and the sweep of old ones) | `hooks/agent-before.sh` |
-| Approval prompts in the agent's pane | `approvals/bridge.py` |
+| Approval prompts in the agent's pane and in Rex (`rex/nono_approvals.lua`): one question per pane at a time, a session answer reused by requests queued with the same scope, the losing tuios question dismissed through a presence the bridge holds; `python3 -I approvals/bridge.py --self-test` | `approvals/bridge.py` |
 | Exa through a gate | `exa-gate/` |
 | Registry logins for the agents' docker pulls (ghcr.io, Docker Hub), read from the host-secrets keychain at pull time; `bin/docker-credential-nono` asks it | `registry-gate/` |
 | The qmd docs index, searched through a daemon (agents cannot open the index) | `qmd-docs/` |
