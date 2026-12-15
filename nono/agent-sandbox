@@ -62,6 +62,44 @@ mkdir -p -m 700 "$HOME/.cache/claude/tmp" "$HOME/.cache/claude/tmp/claude-$(id -
 # Collie's phone uploads; it keeps its state folder owner-only.
 mkdir -p -m 700 "$HOME/.local/state/collie" "$HOME/.local/state/collie/uploads"
 mkdir -p "$HOME/.cache/claude" "$HOME/.local/state/claude/locks"
+# Claude Code's config home in the sandbox (CLAUDE_CONFIG_DIR in liflig-claude):
+# a .claude.json of its own, so nothing a sandboxed session writes reaches the
+# host's ~/.claude.json, whose MCP servers and folder trust unsandboxed sessions
+# run with. Settings, instructions, plugins and the session data link back
+# into ~/.claude; liflig-base keeps the links and the parts that hold code
+# read-only. The login is the sandbox's own: Claude Code replaces
+# .credentials.json on each refresh, which would turn a link into a copy.
+# Host-only state (jobs, daemon, sessions, backups) is not linked.
+if [ "${AGENT_HARNESS:-claude}" = claude ]; then
+  cfg="$HOME/.claude-nono"
+  mkdir -p -m 700 "$cfg"
+  for name in settings.json CLAUDE.md keybindings.json statusline-command.sh themes hooks \
+    skills agents commands output-styles rules workflows agent-memory plugins mods \
+    projects history.jsonl file-history paste-cache plans session-env shell-snapshots tasks; do
+    [ -e "$HOME/.claude/$name" ] || continue
+    [ -L "$cfg/$name" ] && continue
+    if [ -e "$cfg/$name" ]; then
+      echo "agent-sandbox: $cfg/$name is not a link into ~/.claude; left as it is" >&2
+      continue
+    fi
+    ln -s "$HOME/.claude/$name" "$cfg/$name"
+  done
+  # Seeded from the host once; after that only the host's MCP servers follow,
+  # so a server added on the host shows up and one added inside does not stay.
+  if [ ! -e "$cfg/.claude.json" ]; then
+    [ -r "$HOME/.claude.json" ] && (umask 077 && cp "$HOME/.claude.json" "$cfg/.claude.json")
+  elif [ -r "$HOME/.claude.json" ] && command -v jq >/dev/null 2>&1; then
+    servers="$(jq -cS '.mcpServers // {}' "$HOME/.claude.json")"
+    if [ "$servers" != "$(jq -cS '.mcpServers // {}' "$cfg/.claude.json" 2>/dev/null)" ]; then
+      tmp="$cfg/.claude.json.sync.$$"
+      if (umask 077 && jq --argjson s "$servers" '.mcpServers = $s' "$cfg/.claude.json" >"$tmp"); then
+        mv "$tmp" "$cfg/.claude.json"
+      else
+        rip "$tmp" 2>/dev/null || true
+      fi
+    fi
+  fi
+fi
 # The registry gate's socket folder (nono/registry-gate), granted for connect
 # only; the gate makes the socket.
 mkdir -p -m 700 "$HOME/.local/state/nono-registry-gate"
