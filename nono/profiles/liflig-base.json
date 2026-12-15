@@ -205,7 +205,14 @@
       "object-store.atlassian.com",
       "hub.docker.com",
       "www.postgresql.org",
-      "www.nushell.sh"
+      "www.nushell.sh",
+      {
+        "domain": "storage.googleapis.com",
+        "endpoints": [
+          { "method": "GET", "path": "/**" },
+          { "method": "HEAD", "path": "/**" }
+        ]
+      }
     ],
     "approval_backends": {
       "tuios": {
