@@ -99,14 +99,14 @@ url_api = "https://api.github.com/repos/FiloSottile/age/releases/assets/81776528
 provenance = "github-attestations"
 
 [[tools."aqua:anthropics/claude-code"]]
-version = "2.1.346"
+version = "2.1.347"
 backend = "aqua:anthropics/claude-code"
 specifiers = ["latest"]
 
 [tools."aqua:anthropics/claude-code"."platforms.macos-arm64"]
-checksum = "sha256:aade56f4eceeaa1c89e9c252389695d822300924fec57d026c6cc096cca78cea"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.346/claude-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/866309543"
+checksum = "sha256:1a4aa87e2f80de662363c4e05162f1603674abf5a8baa65667671839dacd8d3d"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.347/claude-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/880668771"
 
 [[tools."aqua:asciinema/asciinema"]]
 version = "3.2.1"
@@ -435,14 +435,14 @@ url = "https://github.com/babarot/gomi/releases/download/v1.14.1/gomi_Darwin_arm
 url_api = "https://api.github.com/repos/babarot/gomi/releases/assets/840220756"
 
 [[tools."github:control-theory/gonzo"]]
-version = "0.4.3"
+version = "0.5.1"
 backend = "github:control-theory/gonzo"
 specifiers = ["latest"]
 
 [tools."github:control-theory/gonzo"."platforms.macos-arm64"]
-checksum = "sha256:e935abde0ed0367f8cf4a87d1a77d20ab2998fed59098b4a2facf9b420c57572"
-url = "https://github.com/control-theory/gonzo/releases/download/v0.4.3/gonzo-0.4.3-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/control-theory/gonzo/releases/assets/477990298"
+checksum = "sha256:67ee606bf9da1e4de35e2ccc9e77bfb36e4e57c70d964682053d2e8db2dd3e6a"
+url = "https://github.com/control-theory/gonzo/releases/download/v0.5.1/gonzo-0.5.1-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/control-theory/gonzo/releases/assets/882314115"
 
 [[tools."github:docker/buildx"]]
 version = "0.39.1"
@@ -690,14 +690,15 @@ url = "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-macos-aa
 url_api = "https://api.github.com/repos/herdrdev/herdr/releases/assets/640898230"
 
 [[tools.hunk]]
-version = "0.25.0"
+version = "0.26.0"
 backend = "aqua:modem-dev/hunk"
 specifiers = ["latest"]
 
 [tools.hunk."platforms.macos-arm64"]
-checksum = "sha256:2a577909b478242bc75982be30bc2c5ebf9a0044fc38aad94b111ab7e9a992e0"
-url = "https://github.com/modem-dev/hunk/releases/download/v0.25.0/hunkdiff-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/modem-dev/hunk/releases/assets/736456199"
+checksum = "sha256:a54444e4dafadbe63ef2221a4d91acadd9ff9ff67171bec88a6bd2f67b8d5543"
+url = "https://github.com/modem-dev/hunk/releases/download/v0.26.0/hunkdiff-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/modem-dev/hunk/releases/assets/880468653"
+provenance = "github-attestations"
 
 [[tools.hwatch]]
 version = "0.4.2"
@@ -774,15 +775,14 @@ url_api = "https://api.github.com/repos/ggml-org/llama.cpp/releases/assets/86412
 provenance = "github-attestations"
 
 [[tools.lua-language-server]]
-version = "3.19.3"
+version = "3.19.4"
 backend = "aqua:LuaLS/lua-language-server"
 specifiers = ["latest"]
 
 [tools.lua-language-server."platforms.macos-arm64"]
-checksum = "sha256:48fa253305099664f5b5963a3a4b413508408c68e93b8500eac3db1d8a846dd1"
-checksum_source = "mise-versions"
-url = "https://github.com/LuaLS/lua-language-server/releases/download/3.19.3/lua-language-server-3.19.3-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/LuaLS/lua-language-server/releases/assets/873775441"
+checksum = "sha256:989887857042ee424e0685f2c75cf0081e4e939a56ffcbac4b4a393988066993"
+url = "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/LuaLS/lua-language-server/releases/assets/873947525"
 
 [[tools.maven]]
 version = "3.10.3"
