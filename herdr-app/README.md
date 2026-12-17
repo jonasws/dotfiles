@@ -38,6 +38,17 @@ really are, so a linked `main.js` cannot import `./popup.js`. After an edit, run
 `mise dot apply --yes ~/.config/herdr-app/mods/<name>` and
 `herdr-app check ~/.config/herdr-app/mods/<name>`.
 
+Agents run sandboxed as in tuios: typing `claude` in a pane, and (unverified) the app's +
+menu both start a fish login shell, where mise's `_.path` puts `tuios/shims`
+first, so `launch-agent` wraps the agent in nono. The popups set their own PATH
+and put `tuios/shims` first too (`mods/leader/popup.js`), so Cmd+O's resume is
+sandboxed. No agent reaches herdr-core: `liflig-base` denies
+`~/.local/state/herdr-core` (the macOS socket and the core's resume records),
+and drops `OSC7577_TOKEN`, with which a program in a kept terminal tells the core
+what to run there after a crash or reboot, outside nono. Agents still show in the
+sidebar: their status reaches the app as OSC 7501 in the terminal's output, not
+through the socket. Agents starting agents (`hc run`) needs a gate first, as tuios has.
+
 Ctrl+hjkl: the app leaves the keys to the program. fish binds them to
 `herdr-app do pane.go` (`fish/conf.d/46-herdr-app-nav.fish`) and Neovim moves to the
 pane at its edge (`lazyvim/lua/util/herdr-app-splits.lua`). Other programs use

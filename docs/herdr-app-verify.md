@@ -95,3 +95,19 @@ start terminals. Nothing below has run in a live window. Run
   top of the Argus layout (sidebar on the right, the leader host copy).
 - Space groups by folder (CX, CNOPS, CN-TERMINAL, LIFLIG, personal): through Argus
   `argus-space-groups`, filled by hand first.
+
+## Sandboxed agents
+
+- [ ] `claude` typed in a pane runs under nono: `pgrep -fl 'nono run'` shows it,
+  and the status line has the sandbox emoji.
+- [ ] The + menu's Claude Code does the same (it should run through the fish login shell).
+- [ ] Cmd+O, resume a session: the resumed agent runs under nono.
+- [ ] The sandboxed agent shows in the agents sidebar as working / blocked / done
+  (OSC 7501 through nono), and its tab is named after Claude, not `nono`. If it
+  says `nono`, check `programs.json`.
+- [ ] In a Herdr terminal: `agent-sandbox sh -c 'env | grep -c OSC7577_TOKEN'` prints 0, and
+  `agent-sandbox sh -c 'nc -U -w 1 ~/.local/state/herdr-core/default/default.sock </dev/null'`
+  fails. `hc ls` inside the sandbox fails too.
+- [ ] The core's socket is where this assumes: `hc server status` on the host
+  names `~/.local/state/herdr-core/default/default.sock`. If `XDG_RUNTIME_DIR`
+  is set, it is under there instead, and that path needs the deny.

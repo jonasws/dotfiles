@@ -22,7 +22,9 @@ export const POPUPS = {
 };
 
 // mise activates only in interactive fish, so the core's PATH may lack the
-// tools; its shims go first.
+// tools; its shims go first. tuios/shims goes ahead of them, as mise's `_.path`
+// puts it in a shell: a popup that starts an agent (Cmd+O resumes one) reaches
+// launch-agent and the sandbox, not the harness's bare binary.
 let basePath = null;
 async function pathEnv() {
   if (basePath === null) {
@@ -30,7 +32,7 @@ async function pathEnv() {
     basePath = r?.stdout?.trim() || "/usr/bin:/bin";
   }
   const h = home();
-  return [`${h}/.local/share/mise/shims`, `${h}/.local/bin`, "/opt/homebrew/bin", basePath].join(":");
+  return [`${h}/dotfiles/tuios/shims`, `${h}/.local/share/mise/shims`, `${h}/.local/bin`, "/opt/homebrew/bin", basePath].join(":");
 }
 
 const expand = (s) => s.replace(/(^|\s)~\//g, `$1${home()}/`);
