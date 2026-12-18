@@ -251,9 +251,9 @@ def header [s: record]: nothing -> list<string> {
         } else { $"(do $k 'pane')(('not open' | paint 'dark_gray'))" })
         $"(do $k 'dir')($s.cwd | tilde)(if $s.branch != '' { ' on ' + ($s.branch | paint 'magenta') } else { '' })(if not ($s.cwd | path exists) { ' (gone)' | paint 'light_red' } else { '' })"
         $"(do $k 'started')($s.created | stamp)   ('last' | paint 'dark_gray') ($s.updated | stamp) \(($s.updated | humanize)\)"
-        $"(do $k 'file')($s.transcript | tilde)($size)"
+        (if ($s.transcript? | default "") != "" { $"(do $k 'file')($s.transcript | tilde)($size)" })
         $"(do $k 'key')($s.key | paint 'dark_gray')"
-    ]
+    ] | compact
 }
 
 def turn [m: record]: nothing -> string {

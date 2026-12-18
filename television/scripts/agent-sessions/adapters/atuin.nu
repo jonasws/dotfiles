@@ -1,13 +1,13 @@
 #!/usr/bin/env -S nu -n --no-std-lib
 
-# agent-sessions adapter for every harness atuin captures threads of: codex,
-# opencode, copilot, grok, kiro, amp and the rest (`atuin threads import
-# --help` lists them). See ../README.md.
+# agent-sessions adapter for every harness atuin captures threads of: Claude
+# Code, codex, opencode, pi and the rest (`atuin threads import --help` lists
+# them). It is the only adapter. See ../README.md.
 #
-# Unlike the other adapters, its records carry the thread's own harness id, not
-# this file's stem, so keys still match tuios panes. agent-sessions.nu sends a
-# key whose harness has no adapter file here. A harness that has one
-# (claude-code.ts, pi.nu) is left out, so no session is listed twice.
+# Its records carry the thread's own harness id, not this file's stem, so keys
+# still match tuios panes, and agent-sessions.nu sends it every key whose
+# harness has no adapter file. A harness that gets an adapter file of its own
+# again is left out here, so no session is listed twice.
 #
 # Only threads captured on this machine are listed, without subagents, which
 # cannot be resumed. `atuin resume` starts a session: it knows each harness's
@@ -40,6 +40,25 @@ def one-line []: any -> string { default "" | into string | str replace --all --
 
 def ms [ts: any]: nothing -> any {
     if $ts == null { null } else { $ts | into datetime | into int | $in // 1_000_000 }
+}
+
+# atuin keeps the directory a thread was last in, which wanders into
+# subdirectories when the agent cds. The checkout (or worktree) it holds names
+# the repository and is where a resume starts, so map each directory to its git
+# top level, one git call per distinct directory. A directory that is gone or
+# outside git stays as it is.
+def roots [cwds: list<string>]: nothing -> list<record> {
+    $cwds | uniq | where {|c| $c != "" } | each {|c|
+        let r = (do -i { ^git -C $c rev-parse --show-toplevel } | complete)
+        {cwd: $c, root: (if $r.exit_code == 0 { $r.stdout | str trim } else { $c })}
+    }
+}
+
+def with-root [roots: list<record>]: record -> record {
+    let t = $in
+    let cwd = ($t.cwd? | default "")
+    let hit = ($roots | where cwd == $cwd)
+    $t | upsert cwd (if ($hit | is-empty) { $cwd } else { $hit.0.root })
 }
 
 def record-of [t: record]: nothing -> record {
@@ -103,10 +122,15 @@ def turn [m: record]: nothing -> any {
 def main [] { print "usage: atuin.nu list | info <id> | messages <id>" }
 
 def "main list" [] {
-    threads | each {|t| record-of $t | to json --raw } | to text
+    let ts = (threads)
+    let rs = (roots ($ts | each {|t| $t.cwd? | default "" }))
+    $ts | each {|t| record-of ($t | with-root $rs) | to json --raw } | to text
 }
 
-def "main info" [id: string] { record-of (find-thread $id) | to json --raw }
+def "main info" [id: string] {
+    let t = (find-thread $id)
+    record-of ($t | with-root (roots [($t.cwd? | default "")])) | to json --raw
+}
 
 def "main messages" [id: string] {
     let t = (find-thread $id)

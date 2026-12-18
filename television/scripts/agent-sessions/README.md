@@ -7,9 +7,10 @@ script command in `~/dotfiles/raycast/scripts/agent-session.sh`.
 
 ## Where the data comes from
 
-- **Adapters list the sessions.** One per harness, in `adapters/`, plus
-  `atuin.nu` for every harness without one. Each reads a record of past
-  sessions, so a session shows up whether or not it is open anywhere.
+- **atuin lists the sessions.** `adapters/atuin.nu` reads the threads atuin
+  captured on this machine, for every harness, so a session shows up whether
+  or not it is open anywhere. Sessions from before threads capture was turned
+  on need `atuin threads import` once.
 - **tuios marks the live ones.** `tuios list-agents --all-sessions` reports
   `harness_id` and `agent_session_id` for every agent pane. Together they make
   the session key, so a row knows its pane exactly. tuios keeps no history of
@@ -69,6 +70,10 @@ path names. It refuses when the branch is gone. `--dry-run` prints the plan.
 
 ## Writing an adapter
 
+`atuin.nu` is the only adapter. The contract stays, so a harness atuin does
+not capture, or one that needs more than atuin keeps (`transcript`, `size`),
+can get a file of its own again; `atuin.nu` then leaves that harness out.
+
 An adapter is an executable at `adapters/<harness id>.<ext>`; the file's stem
 must be the harness id tuios uses, or live panes will not match. A key whose
 harness has no adapter file goes to `atuin.nu`, the one adapter whose records
@@ -106,21 +111,16 @@ run in parallel and one that fails is skipped.
 
 ## Adapters
 
-- `claude-code.ts`: the Claude Agent SDK's `listSessions()`,
-  `getSessionInfo()` and `getSessionMessages()`, rather than parsing
-  `~/.claude/projects/*.jsonl`, whose format is internal. bun installs the
-  pinned SDK version into its cache on first run.
-- `pi.nu`: reads `~/.pi/agent/sessions/**/*.jsonl` (`AGENT_SESSIONS_PI_DIR`
-  overrides). Written to pi's documented layout and tested only on a synthetic
-  file; check it against a real session before relying on it.
-
 - `atuin.nu`: atuin's thread index (`atuin threads list --this-host
-  --exclude-subagents`), for every harness atuin captures (codex, opencode,
-  copilot, grok, kiro, amp, ...) that has no adapter file here; claude-code and
-  pi are left to theirs, so nothing is listed twice. Records keep the thread's
-  harness id. `resume` and `fork` are `atuin resume <atuin id> [--fork]`, which
-  knows each harness's command and writes a deleted transcript back out from
-  atuin's copy; it refuses when the transcript has moved past what atuin
-  captured, and the pane shows why. `transcript` is empty and `size` null:
-  atuin reports neither. Lists nothing without atuin. Never call
+  --exclude-subagents`), for every harness atuin captures (claude-code, codex,
+  opencode, pi, copilot, grok, kiro, amp, ...) that has no adapter file here,
+  so nothing is listed twice. Records keep the thread's harness id. atuin
+  keeps the directory a thread was last in, so `cwd` is that directory's git
+  top level (one git call per distinct directory), or the directory itself
+  when it is gone or outside git. `resume`
+  and `fork` are `atuin resume <atuin id> [--fork]`, which knows each
+  harness's command and writes a deleted transcript back out from atuin's
+  copy; it refuses when the transcript has moved past what atuin captured, and
+  the pane shows why. `transcript` is empty and `size` null: atuin reports
+  neither. Lists nothing when atuin or its daemon is missing. Never call
   `atuin resume --print` here: with `--fork` it still forks.
