@@ -554,15 +554,15 @@
     }
   },
   "unsafe_macos_seatbelt_rules": [
-    "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.git/(.+/)?(config|config\\.worktree)(\\.lock)?$\"))",
-    "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.git/(.+/)?(hooks|refs/tuios)(/|$)\"))",
-    "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?(\\.claude/settings(\\.local)?\\.json|\\.mcp\\.json|\\.?mise\\.local\\.toml)$\"))",
+    "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|\\.tsk/worktrees|herdr-splits\\.nvim)/(.+/)?\\.git/(.+/)?(config|config\\.worktree)(\\.lock)?$\"))",
+    "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|\\.tsk/worktrees|herdr-splits\\.nvim)/(.+/)?\\.git/(.+/)?(hooks|refs/tuios)(/|$)\"))",
+    "(deny file-write* (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|\\.tsk/worktrees|herdr-splits\\.nvim)/(.+/)?(\\.claude/settings(\\.local)?\\.json|\\.mcp\\.json|\\.?mise\\.local\\.toml)$\"))",
     "(deny file-write* (regex #\"^/Users/jonasws/\\.claude/(settings(\\.local)?\\.json|hooks(/|$))\"))",
     "(deny file-write* (regex #\"^/Users/jonasws/\\.claude-nono/(settings\\.json|CLAUDE\\.md|keybindings\\.json|statusline-command\\.sh|themes|hooks|skills|agents|commands|output-styles|rules|workflows|plugins|mods)$\"))",
     "(deny file-write* (regex #\"^/Users/jonasws/\\.claude/(CLAUDE\\.md|agents|skills|commands|output-styles|rules|workflows|plugins|mods|dev-mods|jobs|daemon|bridge-spawn|ide|backups|\\.claude\\.json)(/|$)\"))",
     "(deny file-write* (regex #\"^/Users/jonasws/\\.tsk/(config\\.toml|launchers|backup-repos)(/|$)\"))",
-    "(deny file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env((\\.|-|_)[^/]+)?$\"))",
-    "(allow file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env(\\.|-|_)(example|sample|template|dist|defaults)$\"))",
+    "(deny file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|\\.tsk/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env((\\.|-|_)[^/]+)?$\"))",
+    "(allow file-read-data (regex #\"^/Users/jonasws/(CX|CNOPS|CN-TERMINAL|LIFLIG|NSBNO|dev|\\.herdr/worktrees|\\.tsk/worktrees|herdr-splits\\.nvim)/(.+/)?\\.env(\\.|-|_)(example|sample|template|dist|defaults)$\"))",
     "(allow user-preference-read (preference-domain \"kCFPreferencesAnyApplication\"))",
     "(deny mach-lookup (global-name \"1PASSWORD_SDK_INTEGRATIONS_PORT\"))",
     "(allow ipc-posix-shm-write-unlink (ipc-posix-name-regex #\"^/?[0-9]+_[0-9]+_[0-9]+_[0-9]+$\"))"

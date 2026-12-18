@@ -43,7 +43,7 @@
         {"tool": "mise", "here": "Own data, state, cache; your installs read-only; repo configs trusted by path", "own": "deny_* wraps one command; installs and hooks run outside"},
         {"tool": "fnox", "here": "not used inside: tools read placeholders under their usual variable names", "own": "proxy --sandbox has no Unix socket allow; tuios and Docker unreachable"},
         {"tool": "atuin", "here": "hook talks to the daemon socket; MCP reads history; key denied", "own": "none"},
-        {"tool": "tsk", "here": "~/.tsk writable, same board as yours; config.toml, launchers and backup-repos write-denied", "own": "none"},
+        {"tool": "tsk", "here": "~/.tsk writable, same board as yours; config.toml, launchers and backup-repos write-denied; worktrees get the repo roots' rules", "own": "none"},
         {"tool": "twg", "here": "auth files denied, so twg cannot authenticate inside", "own": "open item"}
       ],
       "decisions": [
