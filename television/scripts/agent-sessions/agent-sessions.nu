@@ -65,10 +65,15 @@ def adapters []: nothing -> list<record> {
     | each {|p| {harness: ($p | path parse | get stem), path: $p} }
 }
 
+# A harness without an adapter file of its own is served by adapters/atuin.nu,
+# which lists every harness atuin captures threads of under its own id.
 def adapter [harness: string]: nothing -> string {
-    let hit = (adapters | where harness == $harness)
-    if ($hit | is-empty) { error make {msg: $"no adapter for harness ($harness)"} }
-    $hit.0.path
+    let all = (adapters)
+    let hit = ($all | where harness == $harness)
+    if ($hit | is-not-empty) { return $hit.0.path }
+    let atuin = ($all | where harness == "atuin")
+    if ($atuin | is-empty) { error make {msg: $"no adapter for harness ($harness)"} }
+    $atuin.0.path
 }
 
 def ndjson []: string -> list<record> {

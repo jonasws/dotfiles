@@ -7,9 +7,9 @@ script command in `~/dotfiles/raycast/scripts/agent-session.sh`.
 
 ## Where the data comes from
 
-- **Adapters list the sessions.** One per harness, in `adapters/`. Each reads
-  its harness's own record of past sessions, so a session shows up whether or
-  not it is open anywhere.
+- **Adapters list the sessions.** One per harness, in `adapters/`, plus
+  `atuin.nu` for every harness without one. Each reads a record of past
+  sessions, so a session shows up whether or not it is open anywhere.
 - **tuios marks the live ones.** `tuios list-agents --all-sessions` reports
   `harness_id` and `agent_session_id` for every agent pane. Together they make
   the session key, so a row knows its pane exactly. tuios keeps no history of
@@ -70,15 +70,16 @@ path names. It refuses when the branch is gone. `--dry-run` prints the plan.
 ## Writing an adapter
 
 An adapter is an executable at `adapters/<harness id>.<ext>`; the file's stem
-must be the harness id tuios uses, or live panes will not match. It answers
-three commands and writes JSON to stdout, one object per line. Exit non-zero
-for an unknown id.
+must be the harness id tuios uses, or live panes will not match. A key whose
+harness has no adapter file goes to `atuin.nu`, the one adapter whose records
+carry harness ids other than its stem. It answers three commands and writes
+JSON to stdout, one object per line. Exit non-zero for an unknown id.
 
 `list` and `info <id>` print session records:
 
 | field          | type            |                                                        |
 | -------------- | --------------- | ------------------------------------------------------ |
-| `harness`      | string          | the harness id, same as the file stem                  |
+| `harness`      | string          | the harness id: the file stem, the thread's in atuin.nu |
 | `id`           | string          | what the harness resumes by and tuios records          |
 | `title`        | string          | one line                                               |
 | `first_prompt` | string          | one line                                               |
@@ -113,6 +114,13 @@ run in parallel and one that fails is skipped.
   overrides). Written to pi's documented layout and tested only on a synthetic
   file; check it against a real session before relying on it.
 
-Candidates: atuin's thread index (`atuin threads list --style ndjson`) already
-covers claude-code, codex, opencode and pi in one place and would make a single
-adapter for all of them, once its daemon runs.
+- `atuin.nu`: atuin's thread index (`atuin threads list --this-host
+  --exclude-subagents`), for every harness atuin captures (codex, opencode,
+  copilot, grok, kiro, amp, ...) that has no adapter file here; claude-code and
+  pi are left to theirs, so nothing is listed twice. Records keep the thread's
+  harness id. `resume` and `fork` are `atuin resume <atuin id> [--fork]`, which
+  knows each harness's command and writes a deleted transcript back out from
+  atuin's copy; it refuses when the transcript has moved past what atuin
+  captured, and the pane shows why. `transcript` is empty and `size` null:
+  atuin reports neither. Lists nothing without atuin. Never call
+  `atuin resume --print` here: with `--fork` it still forks.
