@@ -283,6 +283,10 @@ run = "nono run --silent --profile liflig-base -- bash {{config_root}}/nono/batt
 description = "List tuios verbs that nono/tuios-gate/policy.toml leaves unclassified or names but tuios dropped"
 run = "{{config_root}}/nono/tuios-gate/check-policy"
 
+[tasks."nono:hc-gate-check"]
+description = "List herdr-core methods nono/hc-gate/policy.toml leaves unplaced, and parameters hc-gate does not know"
+run = "{{config_root}}/nono/hc-gate/check-policy"
+
 [tasks."nono:probe"]
 description = "Run the sandbox and docs probes that need no human; PASS/FAIL per probe ID"
 run = "bash {{config_root}}/nono/battle/probe.sh"

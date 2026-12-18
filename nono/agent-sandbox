@@ -103,23 +103,30 @@ fi
 # The registry gate's socket folder (nono/registry-gate), granted for connect
 # only; the gate makes the socket.
 mkdir -p -m 700 "$HOME/.local/state/nono-registry-gate"
-# The tuios gates' session folders (nono/tuios-gate), granted for connect only.
+# The tuios and herdr-core gates' session folders (nono/tuios-gate,
+# nono/hc-gate), granted for connect only.
 gates="$HOME/.local/state/nono-tuios-gate"
-mkdir -p -m 700 "$gates"
+hc_gates="$HOME/.local/state/nono-hc-gate"
+mkdir -p -m 700 "$gates" "$hc_gates"
+nono_dir="$(cd "$(dirname "$0")" && pwd -P)"
 
-# tuios through a gate of this session's own (nono/tuios-gate): the profile
-# denies the daemon's sockets. The gate lives as long as this pid, which nono
-# keeps. If it does not come up, the session has no tuios.
-if [ "${TUIOS_ENV:-}" = 1 ]; then
-  nono_dir="$(cd "$(dirname "$0")" && pwd -P)"
+# Session folders older than 3 days whose agent-sandbox process is gone.
+sweep_gates() {
   old=$(($(date +%s) - 3 * 86400))
-  for d in "$gates"/*/; do
+  for d in "$1"/*/; do
     [ -d "$d" ] || continue
     pid="$(basename "$d")"
     if ! kill -0 "${pid%%-*}" 2>/dev/null && [ "$(stat -f %m "$d")" -lt "$old" ] && command -v rip >/dev/null; then
       rip "$d" 2>/dev/null || true
     fi
   done
+}
+
+# tuios through a gate of this session's own (nono/tuios-gate): the profile
+# denies the daemon's sockets. The gate lives as long as this pid, which nono
+# keeps. If it does not come up, the session has no tuios.
+if [ "${TUIOS_ENV:-}" = 1 ]; then
+  sweep_gates "$gates"
   upstream="${TUIOS_SOCKET:-}"
   if [ -z "$upstream" ]; then
     if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
@@ -148,6 +155,39 @@ if [ "${TUIOS_ENV:-}" = 1 ]; then
     echo "agent-sandbox: the tuios gate did not start ($session/gate.log); no tuios in this session" >&2
     unset TUIOS_SOCKET
   fi
+fi
+
+# herdr-core through a gate of this session's own (nono/hc-gate) when this
+# runs in one of its terminals (the Herdr app's panes, hc run): the profile
+# denies the core's sockets. The gate places every call at this terminal and
+# labels it with this pid, which stays the terminal's foreground process
+# through the execs below. If it does not come up, the session has no hc.
+if [ -n "${HC_TERMINAL_ID:-}" ] && [ -S "${HC_TERMINAL_SOCKET:-}" ]; then
+  sweep_gates "$hc_gates"
+  session="$hc_gates/$$-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
+  sock="$session/hc.sock"
+  gate=
+  if mkdir -m 700 "$session" && upstream="$(realpath "$HC_TERMINAL_SOCKET")"; then
+    "$nono_dir/hc-gate/hc-gate" --listen "$sock" --upstream "$upstream" \
+      --policy "$nono_dir/hc-gate/policy.toml" --sandbox "$nono_dir/agent-sandbox" \
+      --caller "$HC_TERMINAL_ID" --cwd "$(pwd -P)" --roots "$nono_dir/sandboxed-roots" \
+      --harness "${AGENT_HARNESS:-claude}" --label-pid $$ --parent-pid $$ \
+      </dev/null >/dev/null 2>"$session/gate.log" &
+    gate=$!
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+      [ -S "$sock" ] && break
+      sleep 0.1
+    done
+  fi
+  if [ -S "$sock" ]; then
+    export HC_SOCKET="$sock" HC_TERMINAL_SOCKET="$sock"
+  else
+    [ -n "$gate" ] && kill "$gate" 2>/dev/null
+    echo "agent-sandbox: the herdr-core gate did not start ($session/gate.log); no hc in this session" >&2
+    unset HC_SOCKET HC_TERMINAL_SOCKET
+  fi
+else
+  unset HC_SOCKET HC_TERMINAL_SOCKET
 fi
 
 # --allow-cwd: the folder it starts in is read-only unless a workspace

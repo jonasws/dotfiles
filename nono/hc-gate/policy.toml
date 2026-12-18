@@ -1,0 +1,79 @@
+# What hc-gate does with each herdr-core method (hc schema, generation 1).
+# A method named nowhere is denied. `mise run nono:hc-gate-check` lists methods
+# the installed core has that this file does not place, and parameters of the
+# family and spawn methods that hc-gate's PARAMS does not know.
+
+[methods]
+
+# hello: refused with framed, core, calls_you or features (hc-gate's hello check).
+# server.status: `hc status`, to see the core is up.
+# rpc.discover: the schema, so an agent can learn the API.
+allow = [
+  "hello",
+  "server.status",
+  "rpc.discover",
+]
+
+# The agent's own terminal, its descendants, and its parent when that runs
+# sandboxed; which of those each method reaches is in hc-gate (View).
+family = [
+  "terminal.list",
+  "terminal.get",
+  "terminal.read",
+  "terminal.wait",
+  "terminal.send",
+  "terminal.interrupt",
+  "terminal.label",
+  "terminal.kill",
+  "terminal.rm",
+  "events.subscribe",
+]
+
+spawn = [
+  "terminal.run",
+]
+
+deny = [
+  # Stops or restarts every terminal.
+  "server.stop",
+  "server.restart",
+  # Other machines and the network login.
+  "network.status",
+  "network.leave",
+  "network.login.start",
+  "network.login.wait",
+  "network.login.cancel",
+  "network.invite.create",
+  "network.invite.list",
+  "network.invite.cancel",
+  "network.relays",
+  "machine.add",
+  "machine.list",
+  "machine.connect",
+  "machine.rename",
+  "machine.rm",
+  "machine.access",
+  "machine.block",
+  # Runs a program, or reads and writes files, as the core: on the host.
+  "machine.exec",
+  "file.read",
+  "file.write",
+  "file.edit",
+  # Documents: the Herdr app's layout and other programs' state.
+  "doc.get",
+  "doc.set",
+  # Framed streams: raw keys and bytes into a terminal, past send's checks.
+  "terminal.attach",
+  "terminal.keys",
+  "terminal.put",
+  "terminal.put_begin",
+  "terminal.put_chunk",
+  "terminal.put_finish",
+  "terminal.put_abort",
+  "stream.check",
+  "stream.open",
+  # A kept terminal is recovered as a shell on the host.
+  "terminal.keep",
+  # Templates run their own command: terminal.run never starts one.
+  "templates.list",
+]

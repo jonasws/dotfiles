@@ -1,0 +1,599 @@
+#!/usr/bin/env -S python3 -I
+"""A herdr-core socket for one sandboxed agent, in front of the real core.
+
+    hc-gate --listen PATH --upstream PATH --policy FILE --sandbox PATH
+            --caller TERMINAL --cwd DIR --roots FILE --harness NAME
+            [--label-pid PID] [--parent-pid PID]
+
+nono/agent-sandbox starts one per agent session on the host when the agent runs
+in a herdr-core terminal, and points the agent's hc at it (HC_SOCKET and
+HC_TERMINAL_SOCKET); the sandbox cannot reach the core's own socket. Each
+client connection gets one connection to the core.
+
+The core takes any `caller` it is given and checks nothing per client, so the
+gate is what places the agent: every call that names a caller gets --caller,
+the agent's own terminal (HC_TERMINAL_ID). Only plain JSON-RPC 2.0 passes, one
+request object per line; policy.toml decides each method:
+
+  allow   forwarded as it is (hello only without framed mode or another core)
+  family  forwarded only for the agent's own terminal, the terminals it
+          started (descendants), and its parent when that runs sandboxed; a
+          name is pinned to the address it resolves to
+  spawn   terminal.run: the program runs through agent-sandbox, by absolute
+          path, with NONO_CAP_FILE unset so it is sandboxed anew, under a
+          sandboxed root, as a child of the agent's terminal
+  deny, or a method policy.toml does not name: answered with the core's own
+          `denied` error, never sent
+
+For the methods the gate rewrites or scopes it knows every parameter (PARAMS);
+one it does not know is refused, so a parameter a newer core adds is not
+forwarded unchecked. check-policy lists both kinds of drift.
+
+A terminal runs sandboxed when its own program is agent-sandbox (its argv
+starts with the wrapper) and, if the core keeps it (keep, which the Herdr app
+turns on when it adopts a terminal as a pane), its foreground process is still
+the one the gate labelled at start (LABEL=pid): a kept terminal that the core
+recovers runs a shell on the host in its place. Text is only typed into, and
+screens are only read from, terminals that run sandboxed.
+
+Every line from the core is relayed as it is, except terminal.list replies,
+which keep only the terminals the agent may see. The gate exits when the
+--parent-pid process is gone, and removes its socket. It logs one line per
+refused or rewritten request to stderr, without parameters.
+"""
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import signal
+import sys
+import time
+import tomllib
+
+CLASSES = ("allow", "family", "spawn", "deny")
+LINE_LIMIT = 16 << 20
+LABEL = "nono-sandboxed"
+
+# Every parameter of the methods the gate rewrites or scopes, as the core's
+# schema (hc schema) lists them.
+PARAMS = {
+    "hello": {"calls_you", "core", "features", "framed", "generation"},
+    "terminal.run": {
+        "argv", "caller", "cwd", "die_with_parent", "display", "env", "keep", "labels", "line",
+        "name", "no_notify", "no_parent", "on", "outlive_parent", "parent", "rm", "size",
+        "timeout", "wait",
+    },
+    "terminal.list": {"all", "labels", "on"},
+    "terminal.get": {"caller", "terminal"},
+    "terminal.read": {"caller", "lines", "terminal"},
+    "terminal.wait": {"caller", "children", "output", "terminal", "timeout"},
+    "terminal.send": {"caller", "force", "if", "terminal", "text", "timeout", "wait"},
+    "terminal.interrupt": {"terminal", "timeout"},
+    "terminal.label": {"labels", "terminal"},
+    "terminal.kill": {"caller", "terminal"},
+    "terminal.rm": {"caller", "terminal"},
+    "events.subscribe": {"children_of", "docs", "labels", "terminal"},
+}
+
+# Environment a spawned terminal may be given; the core's own fills the rest.
+# The terminal identity (HC_*, OSC7577_TOKEN) is the core's to set.
+ENV_KEYS = {"TERM", "COLORTERM", "LANG", "NO_COLOR", "FORCE_COLOR", "TUIOS_AGENT", "HERDR_AGENT"}
+HINT_KEYS = {"TUIOS_AGENT", "HERDR_AGENT"}
+HINT = re.compile(r"[a-z0-9][a-z0-9_-]{0,31}")
+# The Herdr app shows a terminal with both as a pane in that space and tab.
+# Other herdr.* labels mean something to the app the gate does not know.
+APP_LABELS = {"herdr.space", "herdr.tab"}
+
+
+class Refused(Exception):
+    pass
+
+
+def log(msg):
+    sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} hc-gate: {msg}\n")
+    sys.stderr.flush()
+
+
+def load_policy(path):
+    with open(path, "rb") as f:
+        methods = tomllib.load(f).get("methods", {})
+    policy = {}
+    for cls in CLASSES:
+        for method in methods.get(cls, []):
+            if method in policy:
+                raise ValueError(f"{path}: {method} is in both {policy[method]} and {cls}")
+            policy[method] = cls
+    unknown = set(methods) - set(CLASSES)
+    if unknown:
+        raise ValueError(f"{path}: unknown groups {', '.join(sorted(unknown))}")
+    for method in PARAMS:
+        if method != "hello" and policy.get(method) not in ("family", "spawn", "deny"):
+            raise ValueError(f"{path}: {method} must be family, spawn or deny")
+    return policy
+
+
+def load_roots(path):
+    """Root folders from nono/sandboxed-roots, as launch-agent reads them."""
+    home = os.path.expanduser("~")
+    roots = []
+    with open(path) as f:
+        for line in f:
+            fields = line.split()
+            if not fields or fields[0].startswith("#"):
+                continue
+            root = fields[0]
+            if root.startswith("~/"):
+                root = os.path.join(home, root[2:])
+            roots.append(os.path.realpath(root))
+    return roots
+
+
+def error(req_id, code, kind, message):
+    return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message, "data": {"kind": kind}}}
+
+
+def denied(req_id, method, why=None):
+    message = f"hc-gate: {method} is not allowed from the agent sandbox"
+    if why:
+        message += f" ({why})"
+    return error(req_id, -32000, "denied", message)
+
+
+def encode(obj):
+    return json.dumps(obj, separators=(",", ":")).encode() + b"\n"
+
+
+def under(path, root):
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+class View:
+    """The core's terminals as one listing shows them, seen from the agent's."""
+
+    def __init__(self, terminals, me, sandbox, prefix):
+        # Another machine's terminals (machine/t7) are never the agent's.
+        self.by_addr = {t["address"]: t for t in terminals if isinstance(t.get("address"), str) and "/" not in t["address"]}
+        if me not in self.by_addr:
+            raise Refused("the gate cannot find the agent's terminal")
+        self.me = me
+        self.sandbox = sandbox
+        self.prefix = prefix
+        children = {}
+        for addr, t in self.by_addr.items():
+            if t.get("parent"):
+                children.setdefault(t["parent"], []).append(addr)
+        self.descendants = set()
+        todo = list(children.get(me, []))
+        while todo:
+            addr = todo.pop()
+            if addr in self.descendants or addr == me:
+                continue
+            self.descendants.add(addr)
+            todo.extend(children.get(addr, []))
+        parent = self.by_addr[me].get("parent")
+        self.parent = parent if parent in self.by_addr else None
+
+    def resolve(self, ref):
+        """The address a terminal reference names, or None."""
+        if not isinstance(ref, str) or not ref or "/" in ref:
+            raise Refused("another machine's terminal" if isinstance(ref, str) and "/" in ref else "terminal")
+        if ref in self.by_addr:
+            return ref
+        named = [a for a, t in self.by_addr.items() if t.get("name") == ref]
+        live = [a for a in named if self.by_addr[a].get("state") == "live"]
+        if len(live) == 1:
+            return live[0]
+        if len(named) == 1:
+            return named[0]
+        return None
+
+    def runs_sandboxed(self, addr):
+        t = self.by_addr.get(addr)
+        if t is None:
+            return False
+        argv = t.get("argv") or []
+        if argv[: len(self.prefix)] != self.prefix and argv[:1] != [self.sandbox]:
+            return False
+        if t.get("state") == "finished":
+            # A kept terminal may have run a recovered shell before it ended.
+            return not t.get("keep")
+        if t.get("state") != "live":
+            return False
+        if not t.get("keep"):
+            return True
+        fg = t.get("foreground") or {}
+        label = (t.get("labels") or {}).get(LABEL)
+        return label is not None and str(fg.get("pid")) == label
+
+    def related(self):
+        return {self.me} | self.descendants | ({self.parent} if self.parent else set())
+
+    def facts(self):
+        """Terminals whose facts (terminal.get, list, events) the agent sees."""
+        seen = {self.me} | self.descendants
+        if self.parent and self.runs_sandboxed(self.parent):
+            seen.add(self.parent)
+        return seen
+
+    def screens(self):
+        """Terminals whose screen and status the agent may read and wait on."""
+        return {self.me} | {a for a in self.related() if self.runs_sandboxed(a)}
+
+    def typed(self):
+        """Terminals the agent may type into or interrupt."""
+        return {a for a in self.related() if self.runs_sandboxed(a) and self.by_addr[a].get("state") == "live"}
+
+
+class Gate:
+    def __init__(self, upstream, policy, sandbox, caller, cwd, roots, harness, path_env):
+        self.upstream = upstream
+        self.policy = policy
+        self.sandbox = sandbox
+        self.prefix = ["/usr/bin/env", "-u", "NONO_CAP_FILE", sandbox]
+        self.caller = caller
+        self.cwd = os.path.realpath(cwd)
+        self.roots = roots
+        self.harness = harness
+        self.path_env = path_env
+
+    async def _call(self, method, params):
+        """One request on a connection of the gate's own."""
+        reader, writer = await asyncio.open_unix_connection(self.upstream, limit=LINE_LIMIT)
+        try:
+            writer.write(encode({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}))
+            await writer.drain()
+            reply = json.loads(await reader.readline())
+        finally:
+            writer.close()
+        if "error" in reply:
+            raise ValueError(f"{method}: {reply['error'].get('message')}")
+        return reply.get("result") or {}
+
+    async def view(self):
+        listing = await self._call("terminal.list", {"all": True})
+        return View(listing.get("terminals") or [], self.caller, self.sandbox, self.prefix)
+
+    async def label_self(self, pid):
+        """Mark the agent's foreground process (see View.runs_sandboxed)."""
+        await self._call("terminal.label", {"terminal": self.caller, "labels": {LABEL: str(pid)}})
+
+    # Checks
+
+    @staticmethod
+    def _known(method, params):
+        extra = set(params) - PARAMS[method]
+        if extra:
+            raise Refused("unknown parameter " + ", ".join(sorted(extra)))
+
+    @staticmethod
+    def _refuse_if(params, *names):
+        for name in names:
+            if params.get(name) not in (None, "", False, [], {}):
+                raise Refused(name)
+
+    @staticmethod
+    def _labels(labels):
+        if labels is None:
+            return
+        if not isinstance(labels, dict) or not all(isinstance(v, str) for v in labels.values()):
+            raise Refused("labels")
+        for key in labels:
+            if key == LABEL:
+                raise Refused(f"the {LABEL} label is the gate's")
+            if key.startswith("herdr.") and key not in APP_LABELS:
+                raise Refused(f"label {key}")
+
+    def hello(self, params):
+        self._known("hello", params)
+        # Framed mode carries attach and put streams; core and calls_you are
+        # another core dialing in.
+        self._refuse_if(params, "framed", "core", "calls_you", "features")
+
+    def _cwd(self, cwd):
+        if cwd is None:
+            return self.cwd
+        if not isinstance(cwd, str) or not os.path.isabs(cwd):
+            raise Refused("cwd must be an absolute path")
+        real = os.path.realpath(cwd)
+        if under(real, self.cwd) or any(under(real, root) for root in self.roots):
+            return real
+        raise Refused("cwd outside the sandboxed roots")
+
+    def _env(self, env):
+        if env is None:
+            env = {}
+        if not isinstance(env, dict) or not all(isinstance(v, str) for v in env.values()):
+            raise Refused("env")
+        out = {}
+        for key, value in env.items():
+            if key not in ENV_KEYS and not key.startswith("LC_"):
+                raise Refused(f"env {key}")
+            if key in HINT_KEYS and not HINT.fullmatch(value):
+                raise Refused(f"env {key}")
+            if "\0" in value or len(value) > 256:
+                raise Refused(f"env {key}")
+            out[key] = value
+        # agent-sandbox runs on the host before nono: the PATH it was started
+        # with, not the core's, and the profile of the agent that asked.
+        out["PATH"] = self.path_env
+        out["AGENT_HARNESS"] = self.harness
+        return out
+
+    def spawn(self, method, params):
+        if method != "terminal.run":
+            raise Refused("no rewrite for this method")
+        self._known(method, params)
+        # on: another machine. parent, no_parent, outlive_parent: the agent's
+        # terminal is the parent, and children end with it. keep: a recovered
+        # terminal runs a shell on the host.
+        self._refuse_if(params, "on", "parent", "no_parent", "outlive_parent", "keep")
+        argv, line = params.get("argv"), params.get("line")
+        if line not in (None, ""):
+            if argv not in (None, []) or not isinstance(line, str):
+                raise Refused("argv and line")
+            params["argv"] = self.prefix + ["sh", "-c", line]
+        elif argv in (None, []):
+            params["argv"] = list(self.prefix)
+        elif isinstance(argv, list) and all(isinstance(a, str) for a in argv):
+            # A template name in argv[0] would run the template's own command:
+            # after the rewrite argv[0] is never one.
+            params["argv"] = self.prefix + argv
+        else:
+            raise Refused("argv")
+        params.pop("line", None)
+        params["cwd"] = self._cwd(params.get("cwd"))
+        params["env"] = self._env(params.get("env"))
+        self._labels(params.get("labels"))
+        if params.get("name") is not None and not isinstance(params["name"], str):
+            raise Refused("name")
+        params["caller"] = self.caller
+        params["keep"] = False
+
+    async def family(self, method, params):
+        self._known(method, params)
+        self._refuse_if(params, "on")
+        if "caller" in PARAMS[method]:
+            params["caller"] = self.caller
+        view = await self.view()
+
+        def pin(key, allowed, default=None):
+            ref = params.get(key)
+            if ref in (None, ""):
+                if default is None:
+                    raise Refused(f"{key} must be named")
+                params[key] = default
+                return default
+            addr = view.resolve(ref)
+            if addr is None or addr not in allowed:
+                raise Refused("a terminal outside the agent's own")
+            params[key] = addr
+            return addr
+
+        if method == "terminal.list":
+            return {"filter": view.facts()}
+        if method == "terminal.get":
+            pin("terminal", view.facts())
+        elif method == "terminal.read":
+            pin("terminal", view.screens())
+        elif method == "terminal.wait":
+            if params.get("children") not in (None, ""):
+                pin("terminal", {view.me} | view.descendants, view.me)
+            else:
+                pin("terminal", view.screens(), view.me)
+        elif method in ("terminal.send", "terminal.interrupt"):
+            # force types into a program that is blocked on a dialog.
+            self._refuse_if(params, "force")
+            pin("terminal", view.typed())
+        elif method == "terminal.label":
+            self._labels(params.get("labels"))
+            if not isinstance(params.get("labels"), dict):
+                raise Refused("labels")
+            pin("terminal", view.descendants)
+        elif method in ("terminal.kill", "terminal.rm"):
+            pin("terminal", view.descendants)
+        elif method == "events.subscribe":
+            # Documents hold the Herdr app's layout and other programs' state.
+            self._refuse_if(params, "docs")
+            params.pop("docs", None)
+            if params.get("terminal") not in (None, ""):
+                pin("terminal", view.facts())
+            if params.get("children_of") not in (None, ""):
+                pin("children_of", {view.me} | view.descendants)
+            elif params.get("terminal") in (None, ""):
+                params["children_of"] = view.me
+        else:
+            raise Refused("no scope for this method")
+        return None
+
+    async def decide(self, req):
+        """(line to send upstream, reply instead, reply filter)."""
+        req_id = req.get("id")
+        method = req.get("method")
+        params = req.get("params")
+        if params is None:
+            params = {}
+        if req.get("jsonrpc") != "2.0" or not isinstance(method, str) or not isinstance(params, dict):
+            return None, error(req_id, -32600, "invalid_request", "hc-gate: one JSON-RPC 2.0 request with named params per line"), None
+        cls = self.policy.get(method, "deny")
+        post = None
+        try:
+            if cls == "deny":
+                raise Refused(None)
+            if method == "hello":
+                self.hello(params)
+            elif cls == "family":
+                post = await self.family(method, params)
+            elif cls == "spawn":
+                self.spawn(method, params)
+                log(f"rewrote {method}")
+        except Refused as e:
+            why = e.args[0] if e.args else None
+            log(f"denied {method}" + (f" ({why})" if why else ""))
+            return None, denied(req_id, method, why), None
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            log(f"denied {method} (check failed: {e})")
+            return None, denied(req_id, method, "the gate could not check it"), None
+        if cls in ("family", "spawn") or "params" in req:
+            req["params"] = params
+        return encode(req), None, post
+
+    async def handle(self, creader, cwriter):
+        lock = asyncio.Lock()
+        filters = {}
+
+        async def send(data):
+            async with lock:
+                cwriter.write(data)
+                await cwriter.drain()
+
+        uwriter = None
+        try:
+            first = await creader.read(1)
+            while first and first in b" \t\r\n":
+                first = await creader.read(1)
+            if first != b"{":
+                # Batches, framed clients and anything else that is not one
+                # request object per line.
+                if first == b"[":
+                    await send(encode(error(None, -32600, "invalid_request", "hc-gate: batches are not supported")))
+                return
+            ureader, uwriter = await asyncio.open_unix_connection(self.upstream, limit=LINE_LIMIT)
+
+            async def relay():
+                try:
+                    while line := await ureader.readline():
+                        if filters:
+                            line = self.filtered(line, filters)
+                        await send(line)
+                except (OSError, ValueError):
+                    pass
+
+            async def requests():
+                line = first + await creader.readline()
+                while line:
+                    if line.strip():
+                        await self.request(line, send, uwriter, filters)
+                    line = await creader.readline()
+                if uwriter.can_write_eof():
+                    uwriter.write_eof()
+
+            relay_task = asyncio.create_task(relay())
+            client_task = asyncio.create_task(requests())
+            await relay_task
+            client_task.cancel()
+        except (OSError, ValueError):
+            pass
+        finally:
+            for w in (uwriter, cwriter):
+                if w is not None:
+                    w.close()
+
+    @staticmethod
+    def filtered(line, filters):
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            return line
+        if not isinstance(msg, dict) or "id" not in msg:
+            return line
+        post = filters.pop(json.dumps(msg["id"]), None)
+        if post is None or not isinstance(msg.get("result"), dict):
+            return line
+        result = msg["result"]
+        result["terminals"] = [t for t in result.get("terminals") or [] if t.get("address") in post["filter"]]
+        result["machines"] = []
+        return encode(msg)
+
+    async def request(self, line, send, uwriter, filters):
+        try:
+            req = json.loads(line)
+            if not isinstance(req, dict):
+                raise ValueError
+        except ValueError:
+            await send(encode(error(None, -32700, "parse_error", "hc-gate: a request is one JSON object per line")))
+            return
+        out, reply, post = await self.decide(req)
+        if reply is not None:
+            # A notification (no id) gets no reply, refused or not.
+            if "id" in req:
+                await send(encode(reply))
+            return
+        if post is not None and "id" in req:
+            filters[json.dumps(req["id"])] = post
+        uwriter.write(out)
+        await uwriter.drain()
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+async def serve(args):
+    gate = Gate(
+        os.path.realpath(args.upstream), load_policy(args.policy), args.sandbox, args.caller,
+        args.cwd, load_roots(args.roots), args.harness, os.environ.get("PATH", "/usr/bin:/bin"),
+    )
+    if args.label_pid:
+        try:
+            await gate.label_self(args.label_pid)
+        except (OSError, ValueError) as e:
+            log(f"could not label {args.caller}: {e}")
+    if os.path.exists(args.listen):
+        os.unlink(args.listen)
+    os.umask(0o077)
+    server = await asyncio.start_unix_server(gate.handle, path=args.listen, limit=LINE_LIMIT)
+    os.chmod(args.listen, 0o600)
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        loop.add_signal_handler(sig, stop.set)
+
+    async def watch():
+        while not stop.is_set():
+            if args.parent_pid and (not alive(args.parent_pid) or os.getppid() == 1):
+                stop.set()
+            await asyncio.sleep(2)
+
+    watcher = asyncio.create_task(watch())
+    try:
+        await stop.wait()
+    finally:
+        watcher.cancel()
+        server.close()
+        try:
+            os.unlink(args.listen)
+        except FileNotFoundError:
+            pass
+
+
+def main():
+    p = argparse.ArgumentParser(description="A herdr-core socket for one sandboxed agent.")
+    p.add_argument("--listen", required=True)
+    p.add_argument("--upstream", required=True)
+    p.add_argument("--policy", required=True)
+    p.add_argument("--sandbox", required=True, help="absolute path of agent-sandbox")
+    p.add_argument("--caller", required=True, help="the agent's terminal (HC_TERMINAL_ID)")
+    p.add_argument("--cwd", required=True, help="the folder the agent started in")
+    p.add_argument("--roots", required=True, help="nono/sandboxed-roots")
+    p.add_argument("--harness", required=True, help="the agent's AGENT_HARNESS")
+    p.add_argument("--label-pid", type=int, default=0, help="the agent's foreground process")
+    p.add_argument("--parent-pid", type=int, default=0)
+    args = p.parse_args()
+    if not os.path.isabs(args.sandbox):
+        p.error("--sandbox must be an absolute path")
+    if not re.fullmatch(r"[a-z0-9-]+", args.harness):
+        p.error("--harness must be a profile name")
+    asyncio.run(serve(args))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

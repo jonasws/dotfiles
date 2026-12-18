@@ -1,0 +1,70 @@
+#!/usr/bin/env -S python3 -I
+"""Compare policy.toml and hc-gate's PARAMS with the installed herdr-core.
+
+    check-policy [POLICY]
+
+Reads the core's OpenRPC schema (`hc schema`) and lists every method that
+policy.toml does not place (the gate denies those until they are), every method
+it places that the core no longer has, and every parameter of a method in
+hc-gate's PARAMS that the schema and PARAMS disagree on (the gate refuses a
+parameter it does not know). Exits 1 when there is any.
+"""
+
+import importlib.machinery
+import importlib.util
+import json
+import pathlib
+import subprocess
+import sys
+import tomllib
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def gate_params():
+    loader = importlib.machinery.SourceFileLoader("hc_gate", str(HERE / "hc-gate"))
+    spec = importlib.util.spec_from_loader("hc_gate", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod.PARAMS
+
+
+def main():
+    path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "policy.toml"
+    groups = tomllib.loads(path.read_text()).get("methods", {})
+    named = {}
+    for group, methods in groups.items():
+        for method in methods:
+            named.setdefault(method, []).append(group)
+    out = subprocess.run(["hc", "schema"], capture_output=True, text=True, check=True).stdout
+    schema = json.loads(out)
+    live = {m["name"]: {p["name"] for p in m.get("params", [])} for m in schema["methods"]}
+    problems = 0
+    for method in sorted(live.keys() - named.keys()):
+        print(f"unplaced: {method}")
+        problems += 1
+    for method in sorted(named.keys() - live.keys()):
+        print(f"gone from the core: {method} ({', '.join(named[method])})")
+        problems += 1
+    for method, where in sorted(named.items()):
+        if len(where) > 1:
+            print(f"in several groups: {method} ({', '.join(where)})")
+            problems += 1
+    for method, known in sorted(gate_params().items()):
+        if method not in live:
+            continue
+        for param in sorted(live[method] - known):
+            print(f"new parameter, refused until placed: {method} {param}")
+            problems += 1
+        for param in sorted(known - live[method]):
+            print(f"gone from the core: {method} {param}")
+            problems += 1
+    if problems:
+        return 1
+    version = schema.get("info", {}).get("version", "?")
+    print(f"{path.name}: all {len(live)} methods of herdr-core {version} placed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

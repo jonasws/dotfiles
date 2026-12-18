@@ -107,7 +107,24 @@ start terminals. Nothing below has run in a live window. Run
   says `nono`, check `programs.json`.
 - [ ] In a Herdr terminal: `agent-sandbox sh -c 'env | grep -c OSC7577_TOKEN'` prints 0, and
   `agent-sandbox sh -c 'nc -U -w 1 ~/.local/state/herdr-core/default/default.sock </dev/null'`
-  fails. `hc ls` inside the sandbox fails too.
+  fails.
+- [ ] hc through the gate (`nono/hc-gate`), from a sandboxed agent in a Herdr pane:
+  - `echo $HC_SOCKET` names `~/.local/state/nono-hc-gate/<pid>-<hex>/hc.sock`,
+    and `hc ls` lists only this terminal and its children.
+  - `hc ls` works at all: the CLI speaks plain JSON-RPC for it. If it says
+    `denied` for `hello`, the CLI asks for framed mode, which the gate refuses;
+    `gate.log` beside the socket names the refusal.
+  - `hc run -- sh -c 'echo $NONO_CAP_FILE; sleep 30'` prints a path (the child is
+    in nono), and `hc ls --json` on the host shows its argv starting with
+    `/usr/bin/env -u NONO_CAP_FILE …/agent-sandbox`, its parent this terminal.
+  - `hc send <child> hi` and `hc read <child>` work; `hc read` of another pane
+    and `hc send` to this terminal's own address say `denied`.
+  - On the host, `hc get $HC_TERMINAL_ID --json` shows `nono-sandboxed=<pid>`,
+    and that pid is `foreground.pid`.
+  - A child started with `--label herdr.space=<this pane's space>` and
+    `herdr.tab=<new id>` appears as a pane; once the app adopts it (`keep`
+    true), `hc send` to it still works while its agent runs.
+  - `mise run nono:hc-gate-check` passes after each herdr-core update.
 - [ ] The core's socket is where this assumes: `hc server status` on the host
   names `~/.local/state/herdr-core/default/default.sock`. If `XDG_RUNTIME_DIR`
   is set, it is under there instead, and that path needs the deny.

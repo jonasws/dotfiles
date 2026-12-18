@@ -94,7 +94,8 @@
       "~/.local/state/nono-registry-gate"
     ],
     "unix_socket_subtree": [
-      "~/.local/state/nono-tuios-gate"
+      "~/.local/state/nono-tuios-gate",
+      "~/.local/state/nono-hc-gate"
     ],
     "unix_socket": [
       "~/.local/share/atuin/atuin.sock",
