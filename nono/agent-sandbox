@@ -141,7 +141,8 @@ if [ "${TUIOS_ENV:-}" = 1 ]; then
   if mkdir -m 700 "$session" "$session/tuios" && upstream="$(realpath "$upstream")"; then
     "$nono_dir/tuios-gate/tuios-gate" --listen "$sock" --upstream "$upstream" \
       --policy "$nono_dir/tuios-gate/policy.toml" --sandbox "$nono_dir/agent-sandbox" \
-      --session "${TUIOS_SESSION:-}" --parent-pid $$ </dev/null >/dev/null 2>"$session/gate.log" &
+      --session "${TUIOS_SESSION:-}" --harness "${AGENT_HARNESS:-claude}" --parent-pid $$ \
+      </dev/null >/dev/null 2>"$session/gate.log" &
     gate=$!
     for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
       [ -S "$sock" ] && break

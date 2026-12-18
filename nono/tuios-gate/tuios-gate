@@ -2,7 +2,7 @@
 """A tuios socket for one sandboxed agent, in front of the real daemon.
 
     tuios-gate --listen PATH --upstream PATH --policy FILE --sandbox PATH
-               [--session NAME] [--parent-pid PID]
+               --harness NAME [--session NAME] [--parent-pid PID]
 
 nono/agent-sandbox starts one per agent session on the host and points the
 agent's tuios at it (XDG_RUNTIME_DIR and TUIOS_SOCKET); the sandbox cannot reach
@@ -18,7 +18,11 @@ decides each verb:
                that names no session is given it, and every pane it names must
                be in that session
   spawn        the program the verb starts runs through agent-sandbox, by
-               absolute path, with NONO_CAP_FILE unset so it is sandboxed anew
+               absolute path, with NONO_CAP_FILE unset so it is sandboxed anew.
+               agent-sandbox runs on the host before nono, so its environment
+               is the daemon's with only the gate's own PATH and the agent's
+               AGENT_HARNESS on top; the variables the call asks for are set
+               inside the sandbox, by /usr/bin/env after agent-sandbox
   deny, or a verb policy.toml does not name: answered forbidden, never sent
 
 Every line from the daemon is relayed as it is. The gate exits when the
@@ -30,6 +34,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import shlex
 import signal
 import sys
@@ -39,6 +44,13 @@ import tomllib
 CLASSES = ("allow", "own_session", "spawn", "deny")
 LINE_LIMIT = 16 << 20
 
+
+# Variables a spawn may not set even inside the sandbox: they name the
+# multiplexers' sockets and identities (the daemon refuses TUIOS_, TMUX and
+# TMUX_PANE itself), and nono's own.
+ENV_REFUSED_PREFIXES = ("TUIOS_", "NONO_", "HC_")
+ENV_REFUSED = {"TMUX", "TMUX_PANE", "XDG_RUNTIME_DIR", "OSC7577_TOKEN"}
+ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 # Params that name a pane: move-window's beside, swap-window's with, arrange's
 # pane and target.
@@ -89,11 +101,14 @@ def forbidden(req_id, verb, why=None):
 
 
 class Gate:
-    def __init__(self, upstream, policy, sandbox, session=""):
+    def __init__(self, upstream, policy, sandbox, session="", harness="claude", path_env="/usr/bin:/bin"):
         self.upstream = upstream
         self.policy = policy
+        self.sandbox = sandbox
         self.prefix = ["/usr/bin/env", "-u", "NONO_CAP_FILE", sandbox]
         self.session = session
+        self.harness = harness
+        self.path_env = path_env
         # Mail attachments are read by the daemon, so only files already in
         # the stash (copied in by content) may be named.
         self.stash = os.path.join(os.path.dirname(upstream), "stash") + os.sep
@@ -101,29 +116,44 @@ class Gate:
     # Spawns
 
     def _env(self, params):
+        """The words that set the call's env inside the sandbox; params["env"]
+        becomes what agent-sandbox gets on the host."""
         env = params.get("env")
         if env is None:
-            return
+            env = {}
         if not isinstance(env, dict):
             raise Refused("env")
-        params["env"] = {k: v for k, v in env.items() if not str(k).startswith("NONO_")}
+        inner = []
+        for key, value in env.items():
+            # The tuios CLI sends its PATH: the sandbox's, which the child gets
+            # from the profile anyway.
+            if key == "PATH":
+                continue
+            if not isinstance(key, str) or not ENV_NAME.fullmatch(key) or not isinstance(value, str) or "\0" in value:
+                raise Refused("env")
+            if key in ENV_REFUSED or key.startswith(ENV_REFUSED_PREFIXES):
+                raise Refused(f"env {key}")
+            inner.append(f"{key}={value}")
+        params["env"] = {"PATH": self.path_env, "AGENT_HARNESS": self.harness}
+        return ["/usr/bin/env"] + inner if inner else []
 
-    def _argv(self, params, key="command"):
+    def _argv(self, params, inner, key="command"):
         cmd = params.get(key)
         if cmd is None or cmd == []:
-            params[key] = list(self.prefix)
+            # A bare agent-sandbox inside picks its own default, a fish shell.
+            params[key] = self.prefix + (inner + [self.sandbox] if inner else [])
         elif isinstance(cmd, list) and all(isinstance(a, str) for a in cmd):
-            params[key] = self.prefix + cmd
+            params[key] = self.prefix + inner + cmd
         elif isinstance(cmd, str):
-            params[key] = self.prefix + ["sh", "-c", cmd]
+            params[key] = self.prefix + inner + ["sh", "-c", cmd]
         else:
             raise Refused(key)
 
-    def _agent(self, params):
+    def _agent(self, params, inner):
         agent = params.get("agent")
         if not isinstance(agent, str) or not agent.strip():
             raise Refused("agent must be named")
-        params["agent"] = " ".join(shlex.quote(a) for a in self.prefix) + " " + agent
+        params["agent"] = " ".join(shlex.quote(a) for a in self.prefix + inner) + " " + agent
 
     @staticmethod
     def _refuse_if(params, *names):
@@ -132,28 +162,28 @@ class Gate:
                 raise Refused(name)
 
     def spawn(self, verb, params):
+        if verb not in ("new-window", "split-window", "new-session", "start-agent", "delegate"):
+            raise Refused("no rewrite for this verb")
+        inner = self._env(params)
         if verb in ("new-window", "split-window"):
             if params.get("host") not in (None, "", "local"):
                 raise Refused("host")
             if params.get("kind") not in (None, "", "terminal"):
                 raise Refused("kind")
-            self._argv(params)
+            self._argv(params, inner)
         elif verb == "new-session":
             if params.get("window") is not False:
-                self._argv(params)
+                self._argv(params, inner)
         elif verb == "start-agent":
             # A preset brings its own agent and env; protocol runs the agent
             # under tuios agent-proto; the rest reach other machines or clone.
             self._refuse_if(params, "preset", "protocol", "repo_url", "repos_root", "clone", "task_host")
-            self._agent(params)
+            self._agent(params, inner)
         elif verb == "delegate":
             # A worktree runs the [worktree] setup hook on the host.
             if params.get("isolation") == "worktree":
                 raise Refused("isolation worktree")
-            self._agent(params)
-        else:
-            raise Refused("no rewrite for this verb")
-        self._env(params)
+            self._agent(params, inner)
 
     # Own session
 
@@ -311,7 +341,10 @@ def alive(pid):
 
 
 async def serve(args):
-    gate = Gate(os.path.realpath(args.upstream), load_policy(args.policy), args.sandbox, args.session)
+    gate = Gate(
+        os.path.realpath(args.upstream), load_policy(args.policy), args.sandbox, args.session,
+        args.harness, os.environ.get("PATH", "/usr/bin:/bin"),
+    )
     if os.path.exists(args.listen):
         os.unlink(args.listen)
     os.umask(0o077)
@@ -347,10 +380,13 @@ def main():
     p.add_argument("--policy", required=True)
     p.add_argument("--sandbox", required=True, help="absolute path of agent-sandbox")
     p.add_argument("--session", default="", help="the agent's own session")
+    p.add_argument("--harness", required=True, help="the agent's AGENT_HARNESS, for what it starts")
     p.add_argument("--parent-pid", type=int, default=0)
     args = p.parse_args()
     if not os.path.isabs(args.sandbox):
         p.error("--sandbox must be an absolute path")
+    if not re.fullmatch(r"[a-z0-9-]+", args.harness):
+        p.error("--harness must be a profile name")
     asyncio.run(serve(args))
     return 0
 

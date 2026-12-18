@@ -21,6 +21,8 @@ _loader.exec_module(tg)
 
 SANDBOX = "/opt/dotfiles/nono/agent-sandbox"
 PREFIX = ["/usr/bin/env", "-u", "NONO_CAP_FILE", SANDBOX]
+HOST_PATH = "/host/bin:/usr/bin"
+HOST_ENV = {"PATH": HOST_PATH, "AGENT_HARNESS": "claude"}
 WINDOWS = [{"window_id": "aaaa1111-0000-0000-0000-000000000000", "name": "agent", "index": 1}]
 
 
@@ -53,7 +55,7 @@ class GateTest(unittest.IsolatedAsyncioTestCase):
         self.listen = os.path.join(self.dir, "gate.sock")
         self.daemon = FakeDaemon()
         self.up_server = await asyncio.start_unix_server(self.daemon.handle, path=up)
-        self.gate = tg.Gate(up, tg.load_policy(HERE / "policy.toml"), SANDBOX, "work")
+        self.gate = tg.Gate(up, tg.load_policy(HERE / "policy.toml"), SANDBOX, "work", "claude", HOST_PATH)
         self.gate_server = await asyncio.start_unix_server(self.gate.handle, path=self.listen)
 
     async def asyncTearDown(self):
@@ -137,12 +139,38 @@ class GateTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sent("start-agent")[0]["params"]["args"], ["-x"])
         self.assertEqual(self.sent("delegate")[0]["params"]["agent"], want + " claude")
 
-    async def test_spawn_strips_nono_env(self):
-        env = {"NONO_CAP_FILE": "/x", "NONO_AGENT_PROXY_PORT": "1", "PATH": "/bin", "FOO": "1"}
-        await self.call({"id": 1, "verb": "split-window", "params": {"command": ["sh"], "env": env}})
-        await self.call({"id": 2, "verb": "start-agent", "params": {"agent": "claude", "env": env}})
+    async def test_spawn_host_env_is_the_gates(self):
+        # agent-sandbox runs on the host before nono: a PATH, HOME or MISE_*
+        # from the agent would pick what it runs there.
+        await self.call({"id": 1, "verb": "split-window", "params": {"command": ["sh"]}})
+        await self.call({"id": 2, "verb": "start-agent", "params": {"agent": "claude", "env": {"PATH": "/agent/bin"}}})
         for verb in ("split-window", "start-agent"):
-            self.assertEqual(self.sent(verb)[0]["params"]["env"], {"PATH": "/bin", "FOO": "1"})
+            self.assertEqual(self.sent(verb)[0]["params"]["env"], HOST_ENV)
+        self.assertEqual(self.sent("split-window")[0]["params"]["command"], PREFIX + ["sh"])
+        self.assertEqual(self.sent("start-agent")[0]["params"]["agent"], "/usr/bin/env -u NONO_CAP_FILE " + SANDBOX + " claude")
+
+    async def test_spawn_env_is_set_inside_the_sandbox(self):
+        env = {"HOME": "/agent/home", "MISE_GLOBAL_CONFIG_FILE": "/agent/m.toml", "FOO": "a b"}
+        await self.call({"id": 1, "verb": "split-window", "params": {"command": ["sh"], "env": env}})
+        await self.call({"id": 2, "verb": "new-window", "params": {"env": {"FOO": "1"}}})
+        await self.call({"id": 3, "verb": "new-window", "params": {"command": "echo $FOO", "env": {"FOO": "1"}}})
+        await self.call({"id": 4, "verb": "start-agent", "params": {"agent": "codex --x", "env": {"FOO": "a b"}}})
+        inner = ["/usr/bin/env", "HOME=/agent/home", "MISE_GLOBAL_CONFIG_FILE=/agent/m.toml", "FOO=a b"]
+        self.assertEqual(self.sent("split-window")[0]["params"], {"command": PREFIX + inner + ["sh"], "env": HOST_ENV})
+        windows = self.sent("new-window")
+        self.assertEqual(windows[0]["params"]["command"], PREFIX + ["/usr/bin/env", "FOO=1", SANDBOX])
+        self.assertEqual(windows[1]["params"]["command"], PREFIX + ["/usr/bin/env", "FOO=1", "sh", "-c", "echo $FOO"])
+        self.assertEqual(self.sent("start-agent")[0]["params"]["agent"],
+                         "/usr/bin/env -u NONO_CAP_FILE " + SANDBOX + " /usr/bin/env 'FOO=a b' codex --x")
+        self.assertEqual(self.sent("start-agent")[0]["params"]["env"], HOST_ENV)
+
+    async def test_spawn_env_refusals(self):
+        n = 0
+        for env in ({"NONO_CAP_FILE": "/x"}, {"TUIOS_SOCKET": "/x"}, {"HC_SOCKET": "/x"}, {"XDG_RUNTIME_DIR": "/x"},
+                    {"TMUX": "x"}, {"OSC7577_TOKEN": "x"}, {"A=B": "x"}, {"FOO": 1}, {"FOO": "a\0b"}):
+            n += 1
+            await self.assertForbidden({"id": n, "verb": "split-window", "params": {"command": ["sh"], "env": env}})
+        await self.assertForbidden({"id": 99, "verb": "start-agent", "params": {"agent": "claude", "env": ["FOO=1"]}})
 
     async def test_spawn_refusals(self):
         await self.assertForbidden({"id": 1, "verb": "new-window", "params": {"host": "laptop"}})

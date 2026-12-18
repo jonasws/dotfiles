@@ -43,9 +43,17 @@ started agent runs through `agent-sandbox` and stays in nono.
     that session's list. `kill-session` stays denied, own session included.
   - `spawn`: `new-window`, `split-window`, `new-session`, `start-agent`
     and `delegate`. The program becomes
-    `/usr/bin/env -u NONO_CAP_FILE <abs path>/agent-sandbox <argv...>`, a pane
-    with no command gets `agent-sandbox` alone (a sandboxed fish), and `NONO_*`
-    keys are dropped from `env`. Shapes that cannot be rewritten safely are
+    `/usr/bin/env -u NONO_CAP_FILE <abs path>/agent-sandbox <argv...>`, and a pane
+    with no command gets `agent-sandbox` alone (a sandboxed fish).
+    `agent-sandbox` runs on the host before nono, and the daemon starts it with
+    `env` on top of its own environment, so `env` becomes the gate's own `PATH`
+    (the host PATH `agent-sandbox` was started with) and the agent's
+    `AGENT_HARNESS`, nothing else. The variables the call asked for are set
+    inside the sandbox instead, by `/usr/bin/env K=V ...` after
+    `agent-sandbox`; the `PATH` the tuios CLI sends is dropped. Refused there
+    too: `NONO_*`, `TUIOS_*`, `HC_*`, `TMUX`, `TMUX_PANE`, `XDG_RUNTIME_DIR`
+    and `OSC7577_TOKEN`, which would point the child at another session's gate
+    or identity. Shapes that cannot be rewritten safely are
     refused per call: another host, a non-terminal window, a preset or the
     `protocol` mode on `start-agent`, a worktree `delegate`.
   - `deny`, and any verb the file does not name: answered with the daemon's
@@ -62,6 +70,10 @@ started agent runs through `agent-sandbox` and stays in nono.
   `/private/tmp/tuios-$UID` (the main socket, `.herdr`, `.link`,
   `.link-human`, named servers) and grants only
   `~/.local/state/nono-tuios-gate` for connecting. That deny must hold.
+- A spawn's `env` never reaches the host side of the child. Before this, a
+  `PATH`, `HOME` or `MISE_*` passed with `split-window` or `start-agent` chose
+  what `agent-sandbox` ran on the host (`od`, `nc`, `mkdir`, `mise`) before
+  nono started, and `AGENT_HARNESS` chose the child's profile.
 - `ask-human` goes over the main socket as a verb, so the gate carries it; the
   `.link-human` socket is only for link streams a hub vouched for and is not
   needed inside the sandbox.
