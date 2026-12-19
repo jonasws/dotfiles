@@ -1,0 +1,61 @@
+# pi on the Raspberry Pi
+
+A minimal [pi](https://github.com/earendil-works/pi) setup for the headless Pi
+that `user-data` provisions: Anthropic only, Catppuccin Mocha, a one-row footer.
+No sandbox.
+
+```
+rpi/
+├── settings.json          # Mocha, Anthropic default model, quiet startup
+├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
+├── anthropic-key          # prints the key: 1Password service account → op read
+└── install.sh             # links all of the above into ~/.pi/agent
+```
+
+The themes are the shared ones in [`../themes`](../themes). These files are not
+in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set.
+
+## Setup
+
+On the Pi, with these dotfiles checked out:
+
+1. Node ≥ 22.19 and pi: `mise use -g node@lts npm:@earendil-works/pi-coding-agent`.
+2. 1Password CLI, from 1Password's apt repository (has arm64):
+   <https://developer.1password.com/docs/cli/get-started/>.
+3. `pi/rpi/install.sh`
+4. The key, below.
+5. Optional: `export PI_SKIP_VERSION_CHECK=1` in the shell rc, since mise updates pi.
+
+## The Anthropic key
+
+pi reads it through `auth.json`'s `"key": "!~/.pi/agent/anthropic-key"`: it
+runs the script when the key is first needed and holds the output in memory
+for that process
+([providers.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#load-an-api-key-from-a-command)).
+The key is never written to the Pi's disk.
+
+1. **Anthropic Console:** a workspace of its own for the Pi, with a monthly
+   spend limit, and a key in it used nowhere else. Archiving the workspace
+   kills the key
+   ([Workspaces](https://platform.claude.com/docs/en/build-with-claude/workspaces)).
+2. **1Password:** a vault `Raspberry Pi` holding only an API Credential item
+   `Anthropic API key`, and a service account with read access to that vault
+   alone ([Service accounts](https://developer.1password.com/docs/service-accounts/)).
+   The token opens everything the service account can read, which is why the
+   vault holds nothing else. Another reference: set `PI_ANTHROPIC_KEY_REF`.
+3. **The token on the Pi**, encrypted and bound to this host and user:
+
+   ```sh
+   mkdir -p ~/.config/pi-anthropic
+   read -rs t && printf %s "$t" | systemd-creds encrypt --user --name=op-token - ~/.config/pi-anthropic/op-token.cred; unset t
+   ```
+
+   The Pi has no TPM, so this protects a copy of the file (a backup, `scp`),
+   not a stolen SD card. Where `systemd-creds --user` is unavailable (systemd
+   < 256), store the token in `~/.config/pi-anthropic/op-token`, mode 0400.
+
+4. Check: `~/.pi/agent/anthropic-key | wc -c` prints the key's length, and
+   `/login` in pi lists Anthropic as configured.
+
+Rotate the Anthropic key in 1Password: pi picks up the new one at its next
+start. Lost Pi: revoke the service account token and archive the workspace.

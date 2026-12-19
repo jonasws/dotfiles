@@ -1,0 +1,24 @@
+#!/bin/sh
+# Prints the Anthropic API key for pi on the Raspberry Pi. pi runs this from
+# auth.json ("key": "!~/.pi/agent/anthropic-key") when the key is first needed
+# and keeps the output in memory for that process; nothing is written to disk.
+#
+# The key lives in 1Password; a service account scoped read-only to one vault
+# fetches it. The service account token is stored as a systemd credential bound
+# to this host and user (systemd-creds --user), so a copy of the file elsewhere
+# is useless. A plain 0400 token file is the fallback where that is unavailable.
+set -eu
+
+ref=${PI_ANTHROPIC_KEY_REF:-"op://Raspberry Pi/Anthropic API key/credential"}
+dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
+
+if [ -r "$dir/op-token.cred" ]; then
+  OP_SERVICE_ACCOUNT_TOKEN=$(systemd-creds decrypt --user --name=op-token "$dir/op-token.cred" -)
+elif [ -r "$dir/op-token" ]; then
+  OP_SERVICE_ACCOUNT_TOKEN=$(cat "$dir/op-token")
+else
+  echo "anthropic-key: no service account token in $dir (see pi/rpi/README.md)" >&2
+  exit 1
+fi
+export OP_SERVICE_ACCOUNT_TOKEN
+exec op read --no-newline "$ref"
