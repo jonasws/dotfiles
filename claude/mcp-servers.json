@@ -1,13 +1,11 @@
 {
   "aws-knowledge": {
     "type": "http",
-    "url": "https://knowledge-mcp.global.api.aws",
-    "alwaysLoad": false
+    "url": "https://knowledge-mcp.global.api.aws"
   },
   "ruteplan": {
     "type": "http",
-    "url": "https://ruteplan-mcp.trafficinfo.vydev.io/mcp",
-    "alwaysLoad": false
+    "url": "https://ruteplan-mcp.trafficinfo.vydev.io/mcp"
   },
   "connect": {
     "type": "http",
@@ -16,24 +14,20 @@
       "clientId": "1rsp5ag7tu48rv1p99frgl7dfl",
       "authServerMetadataUrl": "https://connect.cargonet.no/.well-known/oauth-authorization-server",
       "scopes": "openid profile email https://connect.cargonet.no/mcp/invoke"
-    },
-    "alwaysLoad": false
+    }
   },
   "spor": {
     "type": "stdio",
     "command": "$HOME/.local/share/mise/shims/spor-mcp",
     "args": [],
-    "env": {},
-    "alwaysLoad": false
+    "env": {}
   },
   "stasjon": {
     "type": "http",
-    "url": "https://stasjon-mcp.common-services.vydev.io/mcp",
-    "alwaysLoad": false
+    "url": "https://stasjon-mcp.common-services.vydev.io/mcp"
   },
   "superlogical": {
     "type": "http",
-    "url": "https://www.superlogical.com/rex/community-mcp",
-    "alwaysLoad": false
+    "url": "https://www.superlogical.com/rex/community-mcp"
   }
 }
