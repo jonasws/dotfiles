@@ -25,8 +25,8 @@ link "$repo/mise-global/config.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/mise/con
 # (mise.toml's atuin group). Its daemon socket goes in ~/.local/share/atuin.
 link "$repo/atuin/config.toml" "$HOME/.atuin/config.toml"
 mkdir -p "$HOME/.local/share/atuin"
-# starship: the shared prompt config (Catppuccin Mocha), as on the Mac.
-link "$repo/starship/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
+# starship: a narrower Catppuccin prompt than the Mac's, for SSH from a phone.
+link "$here/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
 # fnox's sandbox skips writable paths that don't exist when pi starts.
 mkdir -p "$HOME/.cache" "$HOME/.pi/agent/sessions"
 # ~/.bashrc sources pi/rpi/bashrc: mise, atuin, starship, fnox warmed at sign-in, pi().

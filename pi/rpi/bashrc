@@ -24,8 +24,7 @@ if [ -n "$_atuin" ]; then
 fi
 unset _atuin
 
-# starship: the prompt from the repo's starship/starship.toml (install.sh links
-# it). After atuin, so it uses the bash-preexec that atuin's init loads.
+# starship: the prompt from pi/rpi/starship.toml (install.sh links it). After atuin, so it uses the bash-preexec that atuin's init loads.
 # starship bakes the path of the binary that ran init into the prompt, so run
 # mise's shim, which survives `mise upgrade starship`; a version path would not.
 _starship=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/starship

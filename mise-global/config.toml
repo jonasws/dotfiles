@@ -13,6 +13,8 @@ uv = "latest"
 "pipx:httpie" = "latest"
 "aqua:anthropics/claude-code" = "latest"
 ast-grep = "latest"
+# fd: pi's find tool; without it pi downloads its own into ~/.pi/agent/bin.
+fd = "latest"
 atuin = "latest"
 fx = "latest"
 jaq = "latest"
