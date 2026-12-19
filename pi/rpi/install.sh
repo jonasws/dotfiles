@@ -7,7 +7,7 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
 
-# mise: the minimal tool set (1Password CLI, neovim, pi, httpie).
+# mise: the minimal tool set (mise-global/config.toml).
 mise_cfg=${XDG_CONFIG_HOME:-$HOME/.config}/mise/config.toml
 mise_src=$(dirname "$(dirname "$here")")/mise-global/config.toml
 if [ -e "$mise_cfg" ] && [ ! -L "$mise_cfg" ]; then

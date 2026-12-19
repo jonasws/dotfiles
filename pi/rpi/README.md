@@ -23,7 +23,8 @@ On the Pi, with these dotfiles checked out:
 
 1. `pi/rpi/install.sh` links `mise-global/config.toml` to
    `~/.config/mise/config.toml` and pi's files into `~/.pi/agent`.
-2. `mise install`: 1Password CLI, neovim, pi and httpie (with uv), no lockfile.
+2. `mise install`: 1Password CLI, neovim, pi, httpie (with uv), Claude Code,
+   ast-grep, atuin, fx, jaq, nushell and ripgrep. No lockfile.
    - pi is the standalone `pi-linux-arm64` binary from GitHub releases (aqua
      backend, sha256 checked), so the Pi needs no Node; extensions such as
      `footer.ts` still load. Upgrade with `mise upgrade pi`, not `pi update`.

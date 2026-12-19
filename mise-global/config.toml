@@ -10,12 +10,19 @@ pi = "latest"
 # httpie is a Python package; mise installs it with uv into its own environment.
 uv = "latest"
 "pipx:httpie" = "latest"
+"aqua:anthropics/claude-code" = "latest"
+ast-grep = "latest"
+atuin = "latest"
+fx = "latest"
+jaq = "latest"
+nu = "latest"
+ripgrep = "latest"
 
 [settings]
 experimental = true
-# mise holds back releases younger than 24h; pi and neovim are upgraded for
-# same-day fixes.
-minimum_release_age_excludes = ["pi", "aqua:neovim/neovim"]
+# mise holds back releases younger than 24h; pi, neovim and Claude Code are
+# upgraded for same-day fixes.
+minimum_release_age_excludes = ["pi", "aqua:neovim/neovim", "aqua:anthropics/claude-code"]
 
 [shell_alias]
 n = "nvim"
