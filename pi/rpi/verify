@@ -50,5 +50,13 @@ n=$(~/.pi/agent/anthropic-key 2>/dev/null | wc -c)
 [ "$(pi auth check --provider anthropic 2>/dev/null)" = ready ] \
   && ok "pi auth check: ready" || fail "pi auth check: $(pi auth check --provider anthropic 2>&1)"
 
+# 6. The Anthropic API accepts the key (no tokens spent)
+here=$(dirname "$(readlink -f "$0")")
+if out=$("$here/anthropic-auth-check" 2>&1); then
+  ok "Anthropic API: $(printf '%s' "$out" | tail -n 1 | sed 's/^PASS  //')"
+else
+  fail "Anthropic API: $(printf '%s' "$out" | grep -v '^key ' | sed 's/^FAIL  //; s/^ *//' | paste -sd' ' -)"
+fi
+
 [ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"
 [ "$failed" = 0 ]

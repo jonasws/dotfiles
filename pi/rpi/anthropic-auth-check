@@ -1,0 +1,55 @@
+#!/bin/sh
+# Asks the Anthropic API whether a key authenticates, with curl only. It calls
+# GET /v1/models/{model}, which costs no tokens, so a 200 also proves the key's
+# workspace can use the model pi starts on.
+#
+#   anthropic-auth-check            key from ANTHROPIC_API_KEY, else ~/.pi/agent/anthropic-key
+#   anthropic-auth-check MODEL      check another model id
+#
+# The key goes to curl on stdin (--config -), never on its command line, so it
+# does not show up in ps. Prints the HTTP status and the API's error type and
+# message; never the key. Exit status: 0 when the API accepts the key.
+set -eu
+
+model=${1:-${PI_ANTHROPIC_CHECK_MODEL:-claude-sonnet-5-5}}
+helper=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/anthropic-key
+
+if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+  key=$ANTHROPIC_API_KEY; from=ANTHROPIC_API_KEY
+else
+  key=$("$helper") || { echo "FAIL  $helper printed nothing; its error is above"; exit 1; }
+  from=$helper
+fi
+case $key in
+  sk-ant-*) echo "key   from $from: ${#key} chars, sk-ant-…" ;;
+  "")       echo "FAIL  empty key from $from"; exit 1 ;;
+  *)        echo "WARN  key from $from does not start with sk-ant-" ;;
+esac
+
+body=$(mktemp)
+trap 'rm -f "$body"' EXIT
+status=$(printf 'header = "x-api-key: %s"\n' "$key" | curl --config - -sS \
+  -o "$body" -w '%{http_code}' --max-time 20 \
+  -H 'anthropic-version: 2026-10-21' \
+  "https://api.anthropic.com/v1/models/$model") || { echo "FAIL  could not reach api.anthropic.com"; exit 1; }
+unset key
+
+# The error body is JSON: {"type":"error","error":{"type":...,"message":...}}.
+field() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$body" | head -n 1; }
+case $status in
+  200) echo "PASS  200: the key authenticates and can use $model"; exit 0 ;;
+  401) hint="invalid, revoked or archived key (or its workspace was archived)" ;;
+  403) hint="the key's workspace may not use this endpoint or model" ;;
+  404) hint="unknown model id, or $model is not available to this organization" ;;
+  429) hint="rate limited or the workspace's spend limit is reached; the key itself works" ;;
+  5*)  hint="Anthropic-side error; retry later" ;;
+  *)   hint="unexpected status" ;;
+esac
+if command -v jq >/dev/null; then
+  detail=$(jq -r '.error | "\(.type): \(.message)"' "$body" 2>/dev/null || true)
+else
+  detail="$(field type | tail -n 1): $(field message)"
+fi
+echo "FAIL  $status: $hint"
+[ -n "$detail" ] && echo "      $detail"
+exit 1

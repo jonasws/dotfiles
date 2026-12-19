@@ -7,18 +7,49 @@
 # fetches it. The service account token is stored as a systemd credential bound
 # to this host and user (systemd-creds --user), so a copy of the file elsewhere
 # is useless. A plain 0400 token file is the fallback where that is unavailable.
+#
+# Needs: op (mise use -g 1password), systemd-creds >= 256 for the .cred file,
+# and the token in ~/.config/pi-anthropic/. pi throws away this script's
+# stderr, so every failure is also written to ~/.cache/pi-anthropic/last-error.
 set -eu
 
 ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/credential"}
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
+log=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-error
+
+err=$(mktemp)
+trap 'rm -f "$err"' EXIT
+
+die() {
+  mkdir -p "$(dirname "$log")"
+  printf '%s anthropic-key: %s\n' "$(date '+%F %T')" "$*" | tee "$log" >&2
+  exit 1
+}
+
+# pi runs this with sh -c, which reads no rc file, so mise's activation (and
+# with it op on PATH) may be missing. Fall back to mise's shims and mise itself.
+op=$(command -v op 2>/dev/null) \
+  || { s=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/op; [ -x "$s" ] && op=$s; } \
+  || op=$(mise which op 2>/dev/null) \
+  || op=$("$HOME/.local/bin/mise" which op 2>/dev/null) \
+  || die "op not found on PATH or through mise (mise use -g 1password)"
 
 if [ -r "$dir/op-token.cred" ]; then
-  OP_SERVICE_ACCOUNT_TOKEN=$(systemd-creds decrypt --user --name=op-token "$dir/op-token.cred" -)
+  command -v systemd-creds >/dev/null || die "systemd-creds not found"
+  OP_SERVICE_ACCOUNT_TOKEN=$(systemd-creds decrypt --user --name=op-token "$dir/op-token.cred" - 2>"$err") \
+    || die "systemd-creds decrypt failed: $(cat "$err")"
 elif [ -r "$dir/op-token" ]; then
   OP_SERVICE_ACCOUNT_TOKEN=$(cat "$dir/op-token")
 else
-  echo "anthropic-key: no service account token in $dir (see pi/rpi/README.md)" >&2
-  exit 1
+  die "no service account token in $dir (see pi/rpi/README.md)"
 fi
+case $OP_SERVICE_ACCOUNT_TOKEN in
+  ops_*) ;;
+  *) die "the stored token does not start with ops_; store it again" ;;
+esac
 export OP_SERVICE_ACCOUNT_TOKEN
-exec op read --no-newline "$ref"
+
+key=$("$op" read --no-newline "$ref" 2>"$err") || die "op read $ref failed: $(cat "$err")"
+[ -n "$key" ] || die "op read $ref returned an empty value"
+rm -f "$log"
+printf '%s' "$key"

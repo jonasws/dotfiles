@@ -9,6 +9,7 @@ rpi/
 ├── settings.json          # Mocha, Anthropic default model, quiet startup
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── anthropic-key          # prints the key: 1Password service account → op read
+├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
 ├── install.sh             # links all of the above into ~/.pi/agent
 └── verify                 # checks the key chain end to end
 ```
@@ -63,7 +64,10 @@ The key is never written to the Pi's disk.
    not a stolen SD card. Where `systemd-creds --user` is unavailable (systemd
    < 256), store the token in `~/.config/pi-anthropic/op-token`, mode 0400.
 
-4. Check: `pi/rpi/verify` runs every check (signature, scope, key, pi). By hand:
+4. Check: `pi/rpi/anthropic-auth-check` asks the API itself (`GET /v1/models/…`,
+   no tokens spent) and prints the status and the API's error. `pi/rpi/verify`
+   runs every check (signature, scope, key, pi, API). pi discards the helper's
+   errors; the last one is in `~/.cache/pi-anthropic/last-error`. By hand:
    `~/.pi/agent/anthropic-key | wc -c` prints the key's length, and
    `/login` in pi lists Anthropic as configured.
 
