@@ -1,10 +1,21 @@
 #!/bin/sh
-# Links the Raspberry Pi pi setup into ~/.pi/agent. Run on the Pi from a
-# checkout of these dotfiles; safe to rerun.
+# Links the Raspberry Pi setup into place: mise's global config, then pi's
+# files in ~/.pi/agent. Run on the Pi from a checkout of these dotfiles; safe
+# to rerun.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
+
+# mise: the minimal tool set (1Password CLI, neovim, pi, httpie).
+mise_cfg=${XDG_CONFIG_HOME:-$HOME/.config}/mise/config.toml
+mise_src=$(dirname "$(dirname "$here")")/mise-global/config.toml
+if [ -e "$mise_cfg" ] && [ ! -L "$mise_cfg" ]; then
+  echo "kept $mise_cfg (not a link); its tools: $mise_src"
+else
+  mkdir -p "$(dirname "$mise_cfg")"
+  ln -sfn "$mise_src" "$mise_cfg"
+fi
 mkdir -p "$agent/extensions"
 
 ln -sfn "$here/settings.json"         "$agent/settings.json"

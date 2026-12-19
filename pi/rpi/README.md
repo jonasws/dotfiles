@@ -21,17 +21,20 @@ in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set
 
 On the Pi, with these dotfiles checked out:
 
-1. pi: `mise use -g pi`. The registry's `pi` takes the standalone
-   `pi-linux-arm64` binary from GitHub releases (aqua backend, sha256 checked),
-   so the Pi needs no Node; extensions such as `footer.ts` still load. Upgrade
-   with `mise upgrade pi`, not `pi update`.
-2. 1Password CLI: `mise use -g 1password`. mise does not check its signature
-   (`mise tool 1password` shows `Security: [none]`), so check it once:
-   `curl -fsSL https://downloads.1password.com/linux/keys/1password.asc | gpg --import`,
-   then `gpg --verify "$(dirname "$(mise which op)")/op.sig" "$(mise which op)"`
-   must say `Good signature` from key `3FEF 9748 469A DBE1 5DA7 CA80 AC2D 6274 2012 EA22`
-   ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
-3. `pi/rpi/install.sh`
+1. `pi/rpi/install.sh` links `mise-global/config.toml` to
+   `~/.config/mise/config.toml` and pi's files into `~/.pi/agent`.
+2. `mise install`: 1Password CLI, neovim, pi and httpie (with uv), no lockfile.
+   - pi is the standalone `pi-linux-arm64` binary from GitHub releases (aqua
+     backend, sha256 checked), so the Pi needs no Node; extensions such as
+     `footer.ts` still load. Upgrade with `mise upgrade pi`, not `pi update`.
+   - mise does not check the 1Password CLI's signature (`mise tool 1password`
+     shows `Security: [none]`), so check it once:
+     `curl -fsSL https://downloads.1password.com/linux/keys/1password.asc | gpg --import`,
+     then `gpg --verify "$(dirname "$(mise which op)")/op.sig" "$(mise which op)"`
+     must say `Good signature` from key `3FEF 9748 469A DBE1 5DA7 CA80 AC2D 6274 2012 EA22`
+     ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
+   - mise holds back releases younger than 24 hours, so `latest` can be a day behind.
+3. Make sure your shell activates mise (`eval "$(mise activate bash)"` in `~/.bashrc`).
 4. The key, below.
 5. Optional: `export PI_SKIP_VERSION_CHECK=1` in the shell rc, since mise updates pi.
 

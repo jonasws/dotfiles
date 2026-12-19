@@ -33,7 +33,7 @@ mise does three jobs here, configured in two files:
 
 | File | Linked to | Holds |
 | ---- | --------- | ----- |
-| [`mise-global/config.toml`](mise-global/config.toml) | `~/.config/mise/config.toml` | Every CLI tool (around 100, mostly `latest`), the `herdrn` alias, global env, and the `sync-secrets` task. Locked in [`mise-global/mise.lock`](mise-global/mise.lock). |
+| [`mise-global/config.toml`](mise-global/config.toml) | `~/.config/mise/config.toml` | The Raspberry Pi's minimal tool set: 1Password CLI, neovim, pi, httpie. No lockfile. |
 | [`mise.toml`](mise.toml) | not linked | This repo's dotfile groups and maintenance tasks. They resolve only from here: `mise run …` inside the repo, or `mise -C ~/dotfiles run …` from anywhere. |
 
 Homebrew ([`homebrew/Brewfile`](homebrew/Brewfile)) installs the GUI apps
