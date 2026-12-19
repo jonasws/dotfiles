@@ -2,7 +2,9 @@
 # `starship preset pure-preset` printed it in starship 1.28.0. Plain text, no
 # backgrounds; the prompt character on a line of its own. The empty-looking
 # git_status and jj_status values are zero-width spaces: any change shows as
-# one *. install.sh links this to ~/.config/starship.toml.
+# one *. Colours: Catppuccin Mocha instead of the preset's terminal colours
+# (https://github.com/catppuccin/starship). install.sh links this to
+# ~/.config/starship.toml.
 
 "$schema" = 'https://starship.rs/config-schema.json'
 
@@ -18,21 +20,23 @@ $line_break\
 $python\
 $character"""
 
+palette = "catppuccin_mocha"
+
 [directory]
 style = "blue"
 
 [character]
-success_symbol = "[❯](purple)"
+success_symbol = "[❯](mauve)"
 error_symbol = "[❯](red)"
 vimcmd_symbol = "[❮](green)"
 
 [git_branch]
 format = "[$branch]($style)"
-style = "bright-black"
+style = "overlay1"
 
 [git_status]
-format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](218) ($ahead_behind$stashed)]($style)"
-style = "cyan"
+format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](pink) ($ahead_behind$stashed)]($style)"
+style = "teal"
 conflicted = "​"
 untracked = "​"
 modified = "​"
@@ -43,7 +47,7 @@ stashed = "≡"
 
 [git_state]
 format = '\([$state( $progress_current/$progress_total)]($style)\) '
-style = "bright-black"
+style = "overlay1"
 
 [cmd_duration]
 format = "[$duration]($style) "
@@ -51,11 +55,11 @@ style = "yellow"
 
 [jj_bookmark]
 format = "[$bookmark(@$remote)$diverged( \\(+$overflow_count others\\))]($style)"
-style = "bright-black"
+style = "overlay1"
 
 [jj_status]
-format = "[[(*$all)](218)]($style)"
-style = "cyan"
+format = "[[(*$all)](pink)]($style)"
+style = "teal"
 conflicted = "​"
 description_empty = ""
 description_present = ""
@@ -69,6 +73,35 @@ renamed = "​"
 
 [python]
 format = "[$virtualenv]($style) "
-style = "bright-black"
+style = "overlay1"
 detect_extensions = []
 detect_files = []
+
+# https://github.com/catppuccin/starship/blob/main/themes/mocha.toml
+[palettes.catppuccin_mocha]
+rosewater = "#f5e0dc"
+flamingo = "#f2cdcd"
+pink = "#f5c2e7"
+mauve = "#cba6f7"
+red = "#f38ba8"
+maroon = "#eba0ac"
+peach = "#fab387"
+yellow = "#f9e2af"
+green = "#a6e3a1"
+teal = "#94e2d5"
+sky = "#89dceb"
+sapphire = "#74c7ec"
+blue = "#89b4fa"
+lavender = "#b4befe"
+text = "#cdd6f4"
+subtext1 = "#bac2de"
+subtext0 = "#a6adc8"
+overlay2 = "#9399b2"
+overlay1 = "#7f849c"
+overlay0 = "#6c7086"
+surface2 = "#585b70"
+surface1 = "#45475a"
+surface0 = "#313244"
+base = "#1e1e2e"
+mantle = "#181825"
+crust = "#11111b"
