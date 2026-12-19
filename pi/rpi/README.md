@@ -20,7 +20,10 @@ in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set
 
 On the Pi, with these dotfiles checked out:
 
-1. Node ≥ 22.19 and pi: `mise use -g node@lts npm:@earendil-works/pi-coding-agent`.
+1. pi: `mise use -g pi`. The registry's `pi` takes the standalone
+   `pi-linux-arm64` binary from GitHub releases (aqua backend, sha256 checked),
+   so the Pi needs no Node; extensions such as `footer.ts` still load. Upgrade
+   with `mise upgrade pi`, not `pi update`.
 2. 1Password CLI: `mise use -g 1password`. mise does not check its signature
    (`mise tool 1password` shows `Security: [none]`), so check it once:
    `curl -fsSL https://downloads.1password.com/linux/keys/1password.asc | gpg --import`,
