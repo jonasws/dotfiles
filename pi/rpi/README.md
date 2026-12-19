@@ -14,9 +14,8 @@ rpi/
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
 ├── mcp.json               # MCP servers: Context7, Exa, AWS Knowledge (hosted), atuin (stdio)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
-├── starship.toml          # two-line Catppuccin prompt, fits a phone's ~44 columns
 ├── bashrc                 # sourced by ~/.bashrc: mise, atuin, starship, fnox warmed at sign-in, pi()
-├── install.sh             # links pi's files into ~/.pi/agent, the mise, atuin and starship configs
+├── install.sh             # links pi's files into ~/.pi/agent, the mise and atuin configs
 └── verify                 # checks the key chain end to end
 ```
 
@@ -28,9 +27,8 @@ in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set
 On the Pi, with these dotfiles checked out:
 
 1. `pi/rpi/install.sh` links `mise-global/config.toml` to
-   `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`,
-   `starship.toml` to `~/.config/starship.toml` and pi's files into
-   `~/.pi/agent`.
+   `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`
+   and pi's files into `~/.pi/agent`.
 2. `sudo apt install bubblewrap` for fnox's sandbox, then `mise install`:
    1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code, ast-grep,
    atuin, fd, fx, jaq, nushell, ripgrep and starship. No Node, no lockfile.
@@ -47,7 +45,7 @@ On the Pi, with these dotfiles checked out:
      ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
    - mise holds back releases younger than 24 hours, so `latest` can be a day behind.
 3. `install.sh` also makes `~/.bashrc` source `pi/rpi/bashrc`, which activates
-   mise, sets up atuin and the starship prompt (a narrower take on the Mac's), defines
+   mise, sets up atuin and starship's default prompt, defines
    `pi` as `launch`, and at each sign-in runs `launch --warm` in
    the background: [fnox's daemon](https://fnox.jdx.dev/guide/daemon) reads the
    keys from 1Password once and keeps them in memory for 12 hours
