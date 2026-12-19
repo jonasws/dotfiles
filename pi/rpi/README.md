@@ -6,7 +6,7 @@ No sandbox.
 
 ```
 rpi/
-├── settings.json          # Mocha, Anthropic default model, quiet startup
+├── settings.json          # Mocha, Claude Opus 5.5 only, quiet startup (copied, not linked)
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── anthropic-key          # prints the key: 1Password service account → op read
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works

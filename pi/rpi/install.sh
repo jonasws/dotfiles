@@ -18,7 +18,10 @@ else
 fi
 mkdir -p "$agent/extensions"
 
-ln -sfn "$here/settings.json"         "$agent/settings.json"
+# A copy, not a link: pi writes to settings.json (lastChangelogVersion, /settings)
+# and would dirty the checkout. Rerun this script after a pull to take updates.
+rm -f "$agent/settings.json"
+cp "$here/settings.json" "$agent/settings.json"
 ln -sfn "$(dirname "$here")/themes"   "$agent/themes"
 ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
 ln -sfn "$here/anthropic-key"         "$agent/anthropic-key"

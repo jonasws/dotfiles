@@ -2,7 +2,7 @@
  * One-row footer in the spirit of starship/claude.toml, drawn with the active
  * theme's colours (accent is Catppuccin mauve):
  *
- *   dotfiles  main                       sonnet-5-5 · med · 23% · $0.41
+ *   dotfiles  main                         opus-5-5 · med · 23% · $0.41
  */
 import { basename } from "node:path";
 import type { AssistantMessage } from "@earendil-works/pi-ai";

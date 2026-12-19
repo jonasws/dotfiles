@@ -47,8 +47,14 @@ unset key OP_SERVICE_ACCOUNT_TOKEN
 # 5. The chain pi uses: helper script, then pi itself
 n=$(~/.pi/agent/anthropic-key 2>/dev/null | wc -c)
 [ "$n" -gt 0 ] && ok "~/.pi/agent/anthropic-key prints $n chars" || fail "helper prints nothing"
-[ "$(pi auth check --provider anthropic 2>/dev/null)" = ready ] \
-  && ok "pi auth check: ready" || fail "pi auth check: $(pi auth check --provider anthropic 2>&1)"
+# pi's own check works offline: it only tells whether the helper yields a key.
+# not_ready means the helper failed under pi; its error is in last-error.
+res=$(pi auth check --provider anthropic --model claude-opus-5-5 --json 2>&1 || true)
+case $res in
+  *'"status":"ready"'*) ok "pi auth check: ready (anthropic/claude-opus-5-5)" ;;
+  *) fail "pi auth check: $res"
+     [ -r ~/.cache/pi-anthropic/last-error ] && echo "     helper: $(cat ~/.cache/pi-anthropic/last-error)" ;;
+esac
 
 # 6. The Anthropic API accepts the key (no tokens spent)
 here=$(dirname "$(readlink -f "$0")")

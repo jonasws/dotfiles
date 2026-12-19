@@ -1,17 +1,16 @@
 #!/bin/sh
 # Asks the Anthropic API whether a key authenticates, with curl only. It calls
-# GET /v1/models/{model}, which costs no tokens, so a 200 also proves the key's
-# workspace can use the model pi starts on.
+# GET /v1/models/claude-opus-5-5, which costs no tokens, so a 200 also proves
+# the key's workspace can use the only model pi runs (pi/rpi/settings.json).
 #
 #   anthropic-auth-check            key from ANTHROPIC_API_KEY, else ~/.pi/agent/anthropic-key
-#   anthropic-auth-check MODEL      check another model id
 #
 # The key goes to curl on stdin (--config -), never on its command line, so it
 # does not show up in ps. Prints the HTTP status and the API's error type and
 # message; never the key. Exit status: 0 when the API accepts the key.
 set -eu
 
-model=${1:-${PI_ANTHROPIC_CHECK_MODEL:-claude-sonnet-5-5}}
+model=claude-opus-5-5
 helper=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/anthropic-key
 
 if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
