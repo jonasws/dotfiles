@@ -62,10 +62,33 @@ n=$(~/.pi/agent/anthropic-key 2>/dev/null | wc -c)
 [ "$n" -gt 0 ] && ok "~/.pi/agent/anthropic-key prints $n chars" || fail "helper prints nothing"
 # pi's own check works offline: it only tells whether the helper yields a key.
 # not_ready means the helper failed under pi; its error is in last-error.
+runlog=~/.cache/pi-anthropic/last-run
+rm -f "$runlog"
 res=$(pi auth check --provider anthropic --model claude-opus-5-5 --json 2>&1 || true)
 case $res in
   *'"status":"ready"'*) ok "pi auth check: ready (anthropic/claude-opus-5-5)" ;;
   *) fail "pi auth check: $res"
+     echo "     pi: $(command -v pi) $(pi --version 2>&1 | head -1)"
+     agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
+     [ -n "${PI_CODING_AGENT_DIR:-}" ] && echo "     PI_CODING_AGENT_DIR=$PI_CODING_AGENT_DIR"
+     for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_OAUTH_TOKEN; do
+       [ "${!v+set}" = set ] && echo "     $v is set (empty: $([ -z "${!v}" ] && echo yes || echo no))"
+     done
+     # auth.json holds a command, not the key; show only its shape.
+     if [ -r "$agent/auth.json" ]; then
+       echo "     auth.json: $(stat -c '%a %U' "$agent/auth.json"), anthropic entry: $(jq -c '.anthropic
+         | if . == null then "missing"
+           else {type, key: (if (.key // "") | startswith("!") then .key
+                             elif .key then "<literal, \(.key | length) chars>" else null end)} end' \
+         "$agent/auth.json" 2>&1)"
+     else
+       echo "     no $agent/auth.json (run pi/rpi/install.sh)"
+     fi
+     if [ -r "$runlog" ]; then
+       echo "     pi ran the helper: $(paste -sd' ' "$runlog")"
+     else
+       echo "     pi did not run the helper"
+     fi
      [ -r ~/.cache/pi-anthropic/last-error ] && echo "     helper: $(cat ~/.cache/pi-anthropic/last-error)" ;;
 esac
 

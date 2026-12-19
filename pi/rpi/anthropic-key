@@ -18,6 +18,11 @@ agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
 cfg=${PI_ANTHROPIC_FNOX_CONFIG:-$agent/fnox.toml}
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
 log=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-error
+# One line per run (time, parent command, outcome; never the key), for verify.
+runlog=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-run
+mkdir -p "$(dirname "$runlog")"
+printf '%s started, parent: %s\n' "$(date '+%F %T')" \
+  "$(ps -o args= -p "$PPID" 2>/dev/null | cut -c1-80)" >"$runlog"
 
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
@@ -25,6 +30,7 @@ trap 'rm -f "$err"' EXIT
 die() {
   mkdir -p "$(dirname "$log")"
   printf '%s anthropic-key: %s\n' "$(date '+%F %T')" "$*" | tee "$log" >&2
+  echo "failed: $*" >>"$runlog"
   exit 1
 }
 
@@ -67,4 +73,5 @@ key=$(FNOX_OP_SERVICE_ACCOUNT_TOKEN=$token fnox -c "$cfg" --non-interactive \
   || die "fnox get ANTHROPIC_API_KEY failed: $(tr '\n' ' ' <"$err")"
 [ -n "$key" ] || die "fnox returned an empty value"
 rm -f "$log"
+echo "ok, printed ${#key} chars" >>"$runlog"
 printf '%s' "$key"

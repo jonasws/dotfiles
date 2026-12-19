@@ -56,7 +56,11 @@ pi reads it through `auth.json`'s `"key": "!~/.pi/agent/anthropic-key"`: it
 runs the script when the key is first needed and holds the output in memory
 for that process
 ([providers.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#load-an-api-key-from-a-command)).
-The script calls `fnox -c ~/.pi/agent/fnox.toml get ANTHROPIC_API_KEY`, and
+`install.sh` sets that entry on every run, keeping other providers' entries
+(a replaced file is saved as `auth.json.bak`, which may hold an old key:
+delete it). auth.json can't call fnox directly: pi runs the command with
+`sh -c`, without mise on PATH or the service account token, which the script
+supplies. The script calls `fnox -c ~/.pi/agent/fnox.toml get ANTHROPIC_API_KEY`, and
 fnox runs `op read` with the service account
 ([fnox: 1Password](https://fnox.jdx.dev/providers/1password)). The key is
 never written to the Pi's disk.
@@ -88,7 +92,8 @@ never written to the Pi's disk.
 4. Check: `pi/rpi/anthropic-auth-check` asks the API itself (`GET /v1/models/…`,
    no tokens spent) and prints the status and the API's error. `pi/rpi/verify`
    runs every check (signature, scope, key, fnox, pi, API). pi discards the helper's
-   errors; the last one is in `~/.cache/pi-anthropic/last-error`. By hand:
+   errors; the last one is in `~/.cache/pi-anthropic/last-error`, and
+   `~/.cache/pi-anthropic/last-run` shows whether pi ran the script at all. By hand:
    `~/.pi/agent/anthropic-key | wc -c` prints the key's length, and
    `/login` in pi lists Anthropic as configured.
 

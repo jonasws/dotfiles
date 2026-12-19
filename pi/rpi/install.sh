@@ -34,13 +34,29 @@ ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
 ln -sfn "$here/anthropic-key"         "$agent/anthropic-key"
 ln -sfn "$here/fnox.toml"             "$agent/fnox.toml"
 
-# auth.json is pi's own file (/login writes to it), so it is created once and
-# never linked. It holds a command, not the key.
-if [ ! -e "$agent/auth.json" ]; then
-  umask 077
-  printf '{\n  "anthropic": { "type": "api_key", "key": "!%s" }\n}\n' \
-    "$agent/anthropic-key" >"$agent/auth.json"
-  echo "wrote $agent/auth.json"
+# auth.json is pi's own file (/login writes to it), so it is never linked, and
+# entries for other providers are kept. Its anthropic entry is always set to
+# run anthropic-key, which prints the key with `fnox get ANTHROPIC_API_KEY`.
+# It holds a command, not the key. A replaced file is kept as auth.json.bak.
+auth=$agent/auth.json
+cmd="!$agent/anthropic-key"
+umask 077
+if [ ! -s "$auth" ]; then
+  printf '{\n  "anthropic": { "type": "api_key", "key": "%s" }\n}\n' "$cmd" >"$auth"
+  echo "wrote $auth"
 else
-  echo "kept $agent/auth.json; its anthropic key should be \"!$agent/anthropic-key\""
+  jq=$(command -v jq || command -v jaq || true)
+  if [ -n "$jq" ] && [ "$("$jq" -r '.anthropic.key // ""' "$auth")" = "$cmd" ]; then
+    echo "kept $auth (anthropic runs $agent/anthropic-key)"
+  elif [ -n "$jq" ] && "$jq" --arg k "$cmd" '.anthropic = {type: "api_key", key: $k}' "$auth" >"$auth.new"; then
+    cp -p "$auth" "$auth.bak"
+    mv "$auth.new" "$auth"
+    echo "set $auth's anthropic entry to run $agent/anthropic-key (old file: $auth.bak)"
+  else
+    rm -f "$auth.new"
+    cp -p "$auth" "$auth.bak"
+    printf '{\n  "anthropic": { "type": "api_key", "key": "%s" }\n}\n' "$cmd" >"$auth"
+    echo "replaced $auth (no jq to merge; old file: $auth.bak)"
+  fi
 fi
+chmod 600 "$auth"
