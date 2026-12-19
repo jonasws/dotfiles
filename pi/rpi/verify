@@ -5,7 +5,7 @@ set -u
 ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
 failed=0
-ref=${PI_ANTHROPIC_KEY_REF:-'op://Homelab/Anthropic API key/credential'}
+ref=${PI_ANTHROPIC_KEY_REF:-'op://Homelab/Anthropic API key/password'}
 cred=~/.config/pi-anthropic/op-token.cred
 
 # 1. The op binary is signed by 1Password

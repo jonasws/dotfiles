@@ -18,7 +18,7 @@
 #   anthropic-key status    list enrolled keys and which the agent holds now
 set -euo pipefail
 
-ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/credential"}
+ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/password"}
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
 ns=pi-anthropic-op-token
 challenge="$ns v1 $(cat /etc/machine-id)"

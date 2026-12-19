@@ -48,8 +48,8 @@ The key is never written to the Pi's disk.
    kills the key
    ([Workspaces](https://platform.claude.com/docs/en/build-with-claude/workspaces)).
 2. **1Password:** the key is the item `Anthropic API key` in the vault
-   `Homelab` (`op://Homelab/Anthropic API key/credential`; for a Password item
-   the field is `password`). A service account with read access to that vault
+   `Homelab`, field `password` (`op://Homelab/Anthropic API key/password`).
+   A service account with read access to that vault
    alone fetches it ([Service accounts](https://developer.1password.com/docs/service-accounts/)).
    The token reads everything in `Homelab`, and the Pi's user (pi included)
    can decrypt the token. Another reference: set `PI_ANTHROPIC_KEY_REF`.

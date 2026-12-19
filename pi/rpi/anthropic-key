@@ -13,7 +13,7 @@
 # stderr, so every failure is also written to ~/.cache/pi-anthropic/last-error.
 set -eu
 
-ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/credential"}
+ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/password"}
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
 log=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-error
 
