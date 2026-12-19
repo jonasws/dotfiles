@@ -480,15 +480,3 @@ KDoc); elsewhere write them plain, still untranslated.
 
 The house-language list in each workspace's CLAUDE.md (for example "journey", not
 "reise") applies on top of this.
-
-## Code comments
-
-Do not add comments of these kinds — they are self-shaming, not useful to whoever
-reads the code later:
-
-- **Unnecessarily verbose** comments that restate what the code already says.
-- Comments that **mention mistakes made along the way** that are just part of the
-  current work-in-progress (e.g. "removed X because it broke Y earlier", "no longer
-  using Z"). The final code stands on its own; the detour is not part of it.
-
-Comment the non-obvious *why* when it genuinely helps a future reader; skip the rest.

@@ -26,8 +26,6 @@ Brief it with the files, the decisions taken, the acceptance criteria and the
 commands to run, then read its diff and rerun the tests before calling the work done.
 The reading-heavy `Explore` and `researcher` run on Sonnet for speed.
 
-For a change to a CDK app (the `*-infra` repos), run `cdk-reviewer` before committing.
-
 ## Code Mode
 
 Sessions run with `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`: the tools are `REPL` and
