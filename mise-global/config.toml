@@ -18,6 +18,7 @@ fx = "latest"
 jaq = "latest"
 nu = "latest"
 ripgrep = "latest"
+starship = "latest"
 
 [settings]
 experimental = true

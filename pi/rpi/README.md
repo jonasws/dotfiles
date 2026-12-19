@@ -1,20 +1,21 @@
 # pi on the Raspberry Pi
 
 A minimal [pi](https://github.com/earendil-works/pi) setup for the headless Pi
-that `user-data` provisions: Anthropic only, Catppuccin Mocha, a one-row footer.
-No sandbox.
+that `user-data` provisions: Anthropic only, Catppuccin Mocha, a one-row footer,
+keys behind fnox's credential proxy, and pi in fnox's OS sandbox.
 
 ```
 rpi/
 ├── settings.json          # Mocha, Claude Opus 5.5 only, codemode, quiet startup (copied, not linked)
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
-├── fnox.toml              # fnox: Homelab vault, the three keys, daemon, proxy rules
-├── launch                 # `pi` (bashrc): pi behind fnox's credential proxy
+├── extensions/write-guard.ts # blocks write/edit outside the project
+├── fnox.toml              # fnox: Homelab vault, keys, daemon, proxy rules, sandbox (not linked)
+├── launch                 # `pi` (bashrc): pi behind fnox's proxy, in its sandbox (not linked)
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
 ├── mcp.json               # MCP servers: Context7, Exa, AWS Knowledge (hosted), atuin (stdio)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
-├── bashrc                 # sourced by ~/.bashrc: mise, atuin, fnox warmed at sign-in, pi()
-├── install.sh             # links all of the above into ~/.pi/agent
+├── bashrc                 # sourced by ~/.bashrc: mise, atuin, starship, fnox warmed at sign-in, pi()
+├── install.sh             # links pi's files into ~/.pi/agent, the mise, atuin and starship configs
 └── verify                 # checks the key chain end to end
 ```
 
@@ -26,10 +27,12 @@ in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set
 On the Pi, with these dotfiles checked out:
 
 1. `pi/rpi/install.sh` links `mise-global/config.toml` to
-   `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`
-   and pi's files into `~/.pi/agent`.
-2. `mise install`: 1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code,
-   ast-grep, atuin, fx, jaq, nushell and ripgrep. No Node, no lockfile.
+   `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`,
+   `starship/starship.toml` to `~/.config/starship.toml` and pi's files into
+   `~/.pi/agent`.
+2. `sudo apt install bubblewrap` for fnox's sandbox, then `mise install`:
+   1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code, ast-grep,
+   atuin, fx, jaq, nushell, ripgrep and starship. No Node, no lockfile.
    Then `pi/rpi/install.sh` again: it needs atuin installed to write pi's
    atuin extension.
    - pi is the standalone `pi-linux-arm64` binary from GitHub releases (aqua
@@ -43,7 +46,8 @@ On the Pi, with these dotfiles checked out:
      ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
    - mise holds back releases younger than 24 hours, so `latest` can be a day behind.
 3. `install.sh` also makes `~/.bashrc` source `pi/rpi/bashrc`, which activates
-   mise, defines `pi` as `launch`, and at each sign-in runs `launch --warm` in
+   mise, sets up atuin and the starship prompt (your Mac's config), defines
+   `pi` as `launch`, and at each sign-in runs `launch --warm` in
    the background: [fnox's daemon](https://fnox.jdx.dev/guide/daemon) reads the
    keys from 1Password once and keeps them in memory for 12 hours
    (`max_cache_ttl`), so pi starts at once.
@@ -81,7 +85,8 @@ earlier versions wrote.
 - `launch` removes the service account token from pi's environment.
 - `command pi` runs pi without the proxy, and so without keys.
   `FNOX_PROXY_LOG=info pi` shows the proxy's per-request lines, drawn over
-  pi's screen. `launch --exec CMD` runs any command behind the same proxy.
+  pi's screen. `launch --exec CMD` runs any command behind the same proxy,
+  in the same sandbox.
 
 Setting it up:
 
@@ -114,7 +119,8 @@ Setting it up:
    `pi auth check`, the Anthropic API (`anthropic-auth-check`, `GET
    /v1/models/…`, no tokens spent), Context7's library search, Exa's
    `/contents` for example.com (about $0.001), `pi mcp list`, then codemode
-   and atuin (daemon, threads, pi extension).
+   and atuin (daemon, threads, pi extension), bubblewrap and the sandbox
+   (home read-only, token and `fnox.toml` hidden, no direct network).
 
 ## MCP and codemode
 
@@ -149,12 +155,37 @@ caps it at one 256 MB VM.
 which records pi's bash tool calls in atuin with author `pi`. Ctrl-T resumes
 a past thread ([Atuin docs](https://docs.atuin.sh/)).
 
-Limits: without a sandbox, the agent runs as your user and could decrypt the
-service account token and run `fnox get` itself. The proxy keeps keys out of
-environments, transcripts and logs, and confines each key to its host; it is
-not a wall. `fnox proxy run --sandbox` would make it one.
+## The sandbox
+
+pi has no permission system of its own: it runs every tool call with your
+user's rights ([security.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md)).
+`sandbox = true` in `fnox.toml` runs pi, and everything it starts (bash, stdio
+MCP servers), in fnox's OS sandbox, bubblewrap on Linux
+([fnox: Sandbox](https://fnox.jdx.dev/guide/proxy#sandbox)):
+
+| | Inside the sandbox |
+|---|---|
+| Writable | The git root pi started in, temporary files, `~/.pi/agent`, `~/.local/share/atuin`, `~/.cache` |
+| Hidden | `fnox.toml`, the service account token, `~/.ssh`, `~/.config/op`, `~/.gnupg` and similar |
+| Read-only | The rest of your home folder and the system; the repo's `.git/hooks` and `.git/config` |
+| Network | The proxy only, even for clients that ignore `HTTPS_PROXY` |
+
+- `launch` starts fnox in the git root (or the current directory outside a
+  repository), because the sandbox makes fnox's working directory writable,
+  and refuses `$HOME` or `/`. `pi --no-sandbox` runs one pi without it.
+- `launch` and `fnox.toml` stay in the checkout, not in `~/.pi/agent`, which pi
+  can write: nothing that runs outside the sandbox lives there. Started inside
+  this checkout, pi could edit `launch`; run it in other projects.
+- fnox's daemon keys its cache on the working directory, so the first pi in a
+  repository reads 1Password (a few seconds); later ones start at once.
+- Ctrl-C reaches fnox, which stops pi. Esc still interrupts a turn.
+- `extensions/write-guard.ts` blocks pi's `write` and `edit` tools outside the
+  git root and the temporary directory, so pi gets a clear reason instead of a
+  failed write. It cannot judge bash commands; the sandbox can.
+- No bubblewrap or user namespaces: fnox refuses to start pi, never running it
+  unsandboxed. `sandbox_backend = "landlock"` (Linux 6.12+) needs neither.
 
 Rotate a key in 1Password, then
-`fnox -c ~/.pi/agent/fnox.toml daemon clear` (or `daemon stop`): the next pi
+`fnox -c ~/dotfiles/pi/rpi/fnox.toml daemon clear` (or `daemon stop`): the next pi
 start reads the new one. Lost Pi: revoke the service account token and
 archive the workspace.

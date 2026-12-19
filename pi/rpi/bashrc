@@ -24,14 +24,24 @@ if [ -n "$_atuin" ]; then
 fi
 unset _atuin
 
+# starship: the prompt from the repo's starship/starship.toml (install.sh links
+# it). After atuin, so it uses the bash-preexec that atuin's init loads.
+# starship bakes the path of the binary that ran init into the prompt, so run
+# mise's shim, which survives `mise upgrade starship`; a version path would not.
+_starship=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/starship
+[ -x "$_starship" ] || _starship=$(command -v starship || true)
+[ -n "$_starship" ] && eval "$("$_starship" init bash --print-full-init)"
+unset _starship
+
 # Warm fnox's daemon at sign-in, in the background: it reads the keys from
-# 1Password once and keeps them in memory (~/.pi/agent/fnox.toml), so pi
-# starts at once. A warm daemon answers in milliseconds.
-if [ -x "$HOME/.pi/agent/launch" ]; then
-  ( "$HOME/.pi/agent/launch" --warm >/dev/null 2>&1 & )
-fi
+# 1Password once and keeps them in memory (fnox.toml), and starts the daemon
+# outside any sandbox. launch is called from this checkout, never from
+# ~/.pi/agent, which pi can write.
+_pi_launch=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/launch
+( "$_pi_launch" --warm >/dev/null 2>&1 & )
 
 # pi behind fnox's credential proxy: pi and its MCP servers get placeholders,
 # and fnox adds the real keys to their requests (launch). `command pi` runs pi
 # without it, and without keys.
-pi() { "$HOME/.pi/agent/launch" "$@"; }
+eval "pi() { \"$_pi_launch\" \"\$@\"; }"
+unset _pi_launch

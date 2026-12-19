@@ -25,7 +25,11 @@ link "$repo/mise-global/config.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/mise/con
 # (mise.toml's atuin group). Its daemon socket goes in ~/.local/share/atuin.
 link "$repo/atuin/config.toml" "$HOME/.atuin/config.toml"
 mkdir -p "$HOME/.local/share/atuin"
-# ~/.bashrc sources pi/rpi/bashrc: mise, atuin, fnox warmed at sign-in, pi().
+# starship: the shared prompt config (Catppuccin Mocha), as on the Mac.
+link "$repo/starship/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
+# fnox's sandbox skips writable paths that don't exist when pi starts.
+mkdir -p "$HOME/.cache" "$HOME/.pi/agent/sessions"
+# ~/.bashrc sources pi/rpi/bashrc: mise, atuin, starship, fnox warmed at sign-in, pi().
 line=". \"$here/bashrc\""
 if ! grep -qF "$here/bashrc" "$HOME/.bashrc" 2>/dev/null; then
   printf '\n# pi on the Raspberry Pi (dotfiles)\n%s\n' "$line" >>"$HOME/.bashrc"
@@ -40,13 +44,13 @@ rm -f "$agent/settings.json"
 cp "$here/settings.json" "$agent/settings.json"
 ln -sfn "$(dirname "$here")/themes"   "$agent/themes"
 ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
-ln -sfn "$here/fnox.toml"             "$agent/fnox.toml"
-# launch: pi behind fnox's credential proxy (bashrc's pi function runs it).
-ln -sfn "$here/launch"                "$agent/launch"
+# Blocks write/edit outside the project (the sandbox is the real boundary).
+ln -sfn "$here/extensions/write-guard.ts" "$agent/extensions/write-guard.ts"
 # MCP servers: Context7 and Exa (hosted, keys from the proxy) and atuin.
 link "$here/mcp.json" "$agent/mcp.json"
 # Links left by earlier versions of this setup.
-for old in bin fnox skills/web-research; do
+# launch and fnox.toml stay in the checkout: pi can write ~/.pi/agent.
+for old in bin fnox skills/web-research launch fnox.toml; do
   [ -L "$agent/$old" ] && rm -f "$agent/$old"
 done
 

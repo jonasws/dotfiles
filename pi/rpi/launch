@@ -1,23 +1,29 @@
 #!/bin/sh
 # Starts pi behind fnox's credential proxy (`fnox proxy run`, configured in
-# ~/.pi/agent/fnox.toml). pi and every command it runs see placeholders in
+# fnox.toml beside this script). pi and every command it runs see placeholders in
 # ANTHROPIC_API_KEY, EXA_API_KEY and CONTEXT7_API_KEY; fnox puts the real keys
-# into requests to api.anthropic.com, api.exa.ai and context7.com. No process
+# into requests to api.anthropic.com and the Exa and Context7 MCP hosts. No process
 # but fnox holds a real key. bashrc makes `pi` run this.
 # https://fnox.jdx.dev/guide/proxy
 #
-#   launch [pi args…]        pi behind the proxy
+# pi runs in fnox's OS sandbox (fnox.toml): it can write the git root it was
+# started in (or the current directory outside a repository) and the few
+# paths fnox.toml lists, and reach the network only through the proxy.
+#
+#   launch [pi args…]        pi behind the proxy, in the sandbox
 #   launch --exec CMD [args] any command behind the same proxy (verify uses it)
 #   launch --warm            read the keys into the fnox daemon's cache (bashrc)
+#   launch --no-sandbox …    either of the first two without the sandbox
 set -eu
 die() { printf 'pi launch: %s\n' "$*" >&2; exit 1; }
 here=$(dirname "$(readlink -f "$0")")
 . "$here/lib/op-token.sh"
 load_op_token
-cfg=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/fnox.toml
-[ -r "$cfg" ] || die "no fnox config at $cfg (run pi/rpi/install.sh)"
+cfg=$here/fnox.toml
 dir=$PWD
 
+sandbox=
+[ "${1:-}" = --no-sandbox ] && { sandbox=--no-sandbox; shift; }
 mode=pi
 case ${1:-} in
   --exec) mode=exec; shift; [ $# -gt 0 ] || die "--exec needs a command" ;;
@@ -28,8 +34,17 @@ if [ "$mode" = pi ]; then
   set -- "$real" "$@"
 fi
 
-# fnox runs from $HOME: its daemon keys its cache on the working directory.
-cd "$HOME"
+# The sandbox makes fnox's working directory writable, so fnox starts in the
+# git root and pi in the directory it was called from. fnox's daemon keys its
+# cache on the working directory too, so the first pi in a new repository
+# reads 1Password (a few seconds); later ones hit the cache.
+root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || root=$dir
+case $root in
+  "$HOME"|/) [ -n "$sandbox" ] || [ "$mode" = warm ] \
+    || die "won't make $root writable to pi: start it in a project, or use --no-sandbox" ;;
+esac
+[ "$mode" = warm ] && root=$HOME
+cd "$root"
 # A proxy that cannot read a key refuses to start, so read each one first and
 # name the one that fails. From the daemon's cache this takes milliseconds; a
 # cold cache reads 1Password, a few seconds on the Pi.
@@ -41,5 +56,5 @@ done
 
 # The token is fnox's alone (env -u). RUST_LOG=error keeps fnox's per-request
 # lines off pi's screen; FNOX_PROXY_LOG=info shows them.
-exec env RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run -- \
+exec env RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run $sandbox -- \
   env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN -u RUST_LOG -C "$dir" "$@"
