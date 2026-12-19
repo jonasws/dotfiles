@@ -16,6 +16,13 @@ else
   mkdir -p "$(dirname "$mise_cfg")"
   ln -sfn "$mise_src" "$mise_cfg"
 fi
+# ~/.bashrc sources pi/rpi/bashrc: mise activation, and the key fetched at sign-in.
+line=". \"$here/bashrc\""
+if ! grep -qF "$here/bashrc" "$HOME/.bashrc" 2>/dev/null; then
+  printf '\n# pi on the Raspberry Pi (dotfiles)\n%s\n' "$line" >>"$HOME/.bashrc"
+  echo "added to ~/.bashrc: $line"
+fi
+
 mkdir -p "$agent/extensions"
 
 # A copy, not a link: pi writes to settings.json (lastChangelogVersion, /settings)

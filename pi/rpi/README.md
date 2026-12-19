@@ -10,6 +10,7 @@ rpi/
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── anthropic-key          # prints the key: 1Password service account → op read
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
+├── bashrc                 # sourced by ~/.bashrc: mise, and the key fetched at sign-in
 ├── install.sh             # links all of the above into ~/.pi/agent
 └── verify                 # checks the key chain end to end
 ```
@@ -35,7 +36,12 @@ On the Pi, with these dotfiles checked out:
      must say `Good signature` from key `3FEF 9748 469A DBE1 5DA7 CA80 AC2D 6274 2012 EA22`
      ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
    - mise holds back releases younger than 24 hours, so `latest` can be a day behind.
-3. Make sure your shell activates mise (`eval "$(mise activate bash)"` in `~/.bashrc`).
+3. `install.sh` also makes `~/.bashrc` source `pi/rpi/bashrc`, which activates
+   mise and, at each sign-in, fetches the key in the background into a RAM
+   cache (`$XDG_RUNTIME_DIR/pi-anthropic/key`, removed at logout and reboot,
+   kept 12 hours). pi waits only 10 seconds for the helper, and a fresh fetch
+   through 1Password can take longer on the Pi; from the cache it is instant.
+   `anthropic-key --forget` drops the cache.
 4. The key, below.
 5. Optional: `export PI_SKIP_VERSION_CHECK=1` in the shell rc, since mise updates pi.
 

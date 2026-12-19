@@ -1,7 +1,8 @@
 #!/bin/sh
 # Prints the Anthropic API key for pi on the Raspberry Pi. pi runs this from
 # auth.json ("key": "!~/.pi/agent/anthropic-key") when the key is first needed
-# and keeps the output in memory for that process; nothing is written to disk.
+# and keeps the output in memory for that process. The key is never written to
+# disk; it is cached in RAM (see below).
 #
 # The key lives in 1Password; a service account scoped read-only to one vault
 # fetches it. The service account token is stored as a systemd credential bound
@@ -25,6 +26,28 @@ die() {
   printf '%s anthropic-key: %s\n' "$(date '+%F %T')" "$*" | tee "$log" >&2
   exit 1
 }
+
+# The key is cached in RAM, in $XDG_RUNTIME_DIR (a tmpfs that systemd removes
+# when your last session ends, and at reboot), for PI_ANTHROPIC_CACHE_HOURS
+# (default 12). Fetching it through 1Password can take longer on a Pi than the
+# 10 seconds pi waits; a cached key returns at once. Prime it from a shell, where
+# nothing times out: anthropic-key >/dev/null. PI_ANTHROPIC_CACHE_HOURS=0 turns
+# the cache off; anthropic-key --forget drops it.
+run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+cache=$run/pi-anthropic/key
+hours=${PI_ANTHROPIC_CACHE_HOURS:-12}
+if [ "${1:-}" = --forget ]; then rm -f "$cache"; exit 0; fi
+if [ "$hours" -gt 0 ] && [ -s "$cache" ] \
+    && [ -n "$(find "$cache" -mmin -$((hours * 60)) 2>/dev/null)" ]; then
+  cat "$cache"
+  exit 0
+fi
+
+# pi kills this script after 10 seconds (resolve-config-value.ts), before die()
+# can run. So say up front that a run started; success removes the line.
+mkdir -p "$(dirname "$log")"
+printf '%s anthropic-key: started and did not finish; killed after 10 s by pi? time it: time %s >/dev/null\n' \
+  "$(date '+%F %T')" "$0" >"$log"
 
 # pi runs this with sh -c, which reads no rc file, so mise's activation (and
 # with it op on PATH) may be missing. Fall back to mise's shims and mise itself.
@@ -52,4 +75,7 @@ export OP_SERVICE_ACCOUNT_TOKEN
 key=$("$op" read --no-newline "$ref" 2>"$err") || die "op read $ref failed: $(cat "$err")"
 [ -n "$key" ] || die "op read $ref returned an empty value"
 rm -f "$log"
+if [ "$hours" -gt 0 ] && [ -d "$run" ] && [ -w "$run" ]; then
+  (umask 077; mkdir -p "$run/pi-anthropic"; printf '%s' "$key" >"$cache.tmp" && mv "$cache.tmp" "$cache")
+fi
 printf '%s' "$key"

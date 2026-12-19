@@ -1,0 +1,17 @@
+# Sourced from ~/.bashrc on the Raspberry Pi (pi/rpi/install.sh adds the line).
+
+case $- in *i*) ;; *) return ;; esac   # interactive shells only
+
+# mise: tools from mise-global/config.toml on PATH, and its shell aliases.
+if command -v mise >/dev/null || [ -x "$HOME/.local/bin/mise" ]; then
+  eval "$("$(command -v mise || echo "$HOME/.local/bin/mise")" activate bash)"
+fi
+
+# Fetch the Anthropic key through the 1Password service account at sign-in,
+# in the background, so it is cached in RAM ($XDG_RUNTIME_DIR, gone at logout
+# and reboot) before pi asks for it: pi gives the helper only 10 seconds, and
+# a fresh fetch on the Pi can take longer. Skipped while a cached key exists.
+if [ -x "$HOME/.pi/agent/anthropic-key" ] \
+    && [ ! -s "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pi-anthropic/key" ]; then
+  ( "$HOME/.pi/agent/anthropic-key" >/dev/null 2>&1 & )
+fi
