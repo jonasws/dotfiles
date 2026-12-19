@@ -1,0 +1,32 @@
+#:schema https://fnox.jdx.dev/schema.json
+
+# fnox config for pi on the Raspberry Pi. install.sh links it to
+# ~/.pi/agent/fnox.toml, and anthropic-key reads it with `fnox -c` from $HOME,
+# so no project's fnox.toml mixes in (a global ~/.config/fnox/config.toml would).
+#
+# The key itself lives in 1Password; a service account scoped read-only to the
+# Homelab vault fetches it. anthropic-key hands fnox the service account token
+# as FNOX_OP_SERVICE_ACCOUNT_TOKEN (decrypted from systemd-creds), so the token
+# is never in this file or in any shell's environment.
+
+if_missing = "error"
+
+# The daemon keeps the key in memory, so pi gets it at once. pi waits only 10 s
+# for anthropic-key, and a first read through op can take longer on the Pi;
+# ~/.bashrc warms the cache at sign-in. The daemon exits after idle_timeout,
+# taking the key with it, and nothing is written to disk.
+[daemon]
+enabled = true
+socket_scope = "user"
+share_across_commands = true
+idle_timeout = "12h"
+max_cache_ttl = "12h"
+
+[providers.homelab]
+type = "1password"
+vault = "Homelab"
+
+[secrets]
+# op://Homelab/Anthropic API key/password. env = false: never exported by
+# `fnox exec`; anthropic-key reads it with `fnox get`.
+ANTHROPIC_API_KEY = { provider = "homelab", value = "Anthropic API key/password", env = false }

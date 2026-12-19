@@ -1,20 +1,21 @@
 #!/bin/sh
 # Prints the Anthropic API key for pi on the Raspberry Pi. pi runs this from
 # auth.json ("key": "!~/.pi/agent/anthropic-key") when the key is first needed
-# and keeps the output in memory for that process. The key is never written to
-# disk; it is cached in RAM (see below).
+# and keeps the output in memory for that process.
 #
-# The key lives in 1Password; a service account scoped read-only to one vault
-# fetches it. The service account token is stored as a systemd credential bound
-# to this host and user (systemd-creds --user), so a copy of the file elsewhere
-# is useless. A plain 0400 token file is the fallback where that is unavailable.
+# fnox reads the key from 1Password (op, service account scoped read-only to the
+# Homelab vault) and its daemon keeps it in memory (~/.pi/agent/fnox.toml), so
+# after the first read it comes back at once. The key is never written to disk.
+# The service account token is a systemd credential bound to this host and user
+# (systemd-creds --user); a plain 0400 token file is the fallback.
 #
-# Needs: op (mise use -g 1password), systemd-creds >= 256 for the .cred file,
-# and the token in ~/.config/pi-anthropic/. pi throws away this script's
-# stderr, so every failure is also written to ~/.cache/pi-anthropic/last-error.
+# pi waits 10 s for this script and throws away its stderr, so ~/.bashrc runs it
+# at sign-in to warm the daemon, and every failure is also written to
+# ~/.cache/pi-anthropic/last-error. `anthropic-key --refresh` re-reads 1Password.
 set -eu
 
-ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/password"}
+agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
+cfg=${PI_ANTHROPIC_FNOX_CONFIG:-$agent/fnox.toml}
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
 log=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-error
 
@@ -27,55 +28,43 @@ die() {
   exit 1
 }
 
-# The key is cached in RAM, in $XDG_RUNTIME_DIR (a tmpfs that systemd removes
-# when your last session ends, and at reboot), for PI_ANTHROPIC_CACHE_HOURS
-# (default 12). Fetching it through 1Password can take longer on a Pi than the
-# 10 seconds pi waits; a cached key returns at once. Prime it from a shell, where
-# nothing times out: anthropic-key >/dev/null. PI_ANTHROPIC_CACHE_HOURS=0 turns
-# the cache off; anthropic-key --forget drops it.
-run=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
-cache=$run/pi-anthropic/key
-hours=${PI_ANTHROPIC_CACHE_HOURS:-12}
-if [ "${1:-}" = --forget ]; then rm -f "$cache"; exit 0; fi
-if [ "$hours" -gt 0 ] && [ -s "$cache" ] \
-    && [ -n "$(find "$cache" -mmin -$((hours * 60)) 2>/dev/null)" ]; then
-  cat "$cache"
-  exit 0
-fi
-
 # pi kills this script after 10 seconds (resolve-config-value.ts), before die()
 # can run. So say up front that a run started; success removes the line.
 mkdir -p "$(dirname "$log")"
-printf '%s anthropic-key: started and did not finish; killed after 10 s by pi? time it: time %s >/dev/null\n' \
+printf '%s anthropic-key: started and did not finish; killed after 10 s by pi? warm it: %s >/dev/null\n' \
   "$(date '+%F %T')" "$0" >"$log"
 
-# pi runs this with sh -c, which reads no rc file, so mise's activation (and
-# with it op on PATH) may be missing. Fall back to mise's shims and mise itself.
-op=$(command -v op 2>/dev/null) \
-  || { s=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/op; [ -x "$s" ] && op=$s; } \
-  || op=$(mise which op 2>/dev/null) \
-  || op=$("$HOME/.local/bin/mise" which op 2>/dev/null) \
-  || die "op not found on PATH or through mise (mise use -g 1password)"
+# pi runs this with sh -c, which reads no rc file, so mise's activation may be
+# missing. mise's shims put fnox, and op (which fnox runs), on PATH.
+PATH=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$HOME/.local/bin:$PATH
+command -v fnox >/dev/null || die "fnox not found (mise use -g fnox)"
+command -v op >/dev/null || die "op not found (mise use -g 1password)"
+[ -r "$cfg" ] || die "no fnox config at $cfg (run pi/rpi/install.sh)"
 
+# The token goes to fnox only, never to an rc file. The daemon's cache is keyed
+# on it, so every call must pass the same token: rotate it and the cache empties.
 if [ -r "$dir/op-token.cred" ]; then
   command -v systemd-creds >/dev/null || die "systemd-creds not found"
-  OP_SERVICE_ACCOUNT_TOKEN=$(systemd-creds decrypt --user --name=op-token "$dir/op-token.cred" - 2>"$err") \
+  token=$(systemd-creds decrypt --user --name=op-token "$dir/op-token.cred" - 2>"$err") \
     || die "systemd-creds decrypt failed: $(cat "$err")"
 elif [ -r "$dir/op-token" ]; then
-  OP_SERVICE_ACCOUNT_TOKEN=$(cat "$dir/op-token")
+  token=$(cat "$dir/op-token")
 else
   die "no service account token in $dir (see pi/rpi/README.md)"
 fi
-case $OP_SERVICE_ACCOUNT_TOKEN in
+case $token in
   ops_*) ;;
   *) die "the stored token does not start with ops_; store it again" ;;
 esac
-export OP_SERVICE_ACCOUNT_TOKEN
 
-key=$("$op" read --no-newline "$ref" 2>"$err") || die "op read $ref failed: $(cat "$err")"
-[ -n "$key" ] || die "op read $ref returned an empty value"
+refresh=
+[ "${1:-}" = --refresh ] && refresh=--refresh
+# The same directory every time: with share_across_commands the daemon keys
+# its cache on the working directory too.
+cd "$HOME"
+key=$(FNOX_OP_SERVICE_ACCOUNT_TOKEN=$token fnox -c "$cfg" --non-interactive \
+  get $refresh ANTHROPIC_API_KEY 2>"$err") \
+  || die "fnox get ANTHROPIC_API_KEY failed: $(tr '\n' ' ' <"$err")"
+[ -n "$key" ] || die "fnox returned an empty value"
 rm -f "$log"
-if [ "$hours" -gt 0 ] && [ -d "$run" ] && [ -w "$run" ]; then
-  (umask 077; mkdir -p "$run/pi-anthropic"; printf '%s' "$key" >"$cache.tmp" && mv "$cache.tmp" "$cache")
-fi
 printf '%s' "$key"

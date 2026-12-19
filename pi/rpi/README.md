@@ -8,9 +8,10 @@ No sandbox.
 rpi/
 ├── settings.json          # Mocha, Claude Opus 5.5 only, quiet startup (copied, not linked)
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
-├── anthropic-key          # prints the key: 1Password service account → op read
+├── anthropic-key          # prints the key: fnox → 1Password service account, daemon-cached
+├── fnox.toml              # fnox config: Homelab vault, ANTHROPIC_API_KEY, daemon
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
-├── bashrc                 # sourced by ~/.bashrc: mise, and the key fetched at sign-in
+├── bashrc                 # sourced by ~/.bashrc: mise, and fnox warmed at sign-in
 ├── install.sh             # links all of the above into ~/.pi/agent
 └── verify                 # checks the key chain end to end
 ```
@@ -24,7 +25,7 @@ On the Pi, with these dotfiles checked out:
 
 1. `pi/rpi/install.sh` links `mise-global/config.toml` to
    `~/.config/mise/config.toml` and pi's files into `~/.pi/agent`.
-2. `mise install`: 1Password CLI, neovim, pi, httpie (with uv), Claude Code,
+2. `mise install`: 1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code,
    ast-grep, atuin, fx, jaq, nushell and ripgrep. No lockfile.
    - pi is the standalone `pi-linux-arm64` binary from GitHub releases (aqua
      backend, sha256 checked), so the Pi needs no Node; extensions such as
@@ -37,11 +38,15 @@ On the Pi, with these dotfiles checked out:
      ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
    - mise holds back releases younger than 24 hours, so `latest` can be a day behind.
 3. `install.sh` also makes `~/.bashrc` source `pi/rpi/bashrc`, which activates
-   mise and, at each sign-in, fetches the key in the background into a RAM
-   cache (`$XDG_RUNTIME_DIR/pi-anthropic/key`, removed at logout and reboot,
-   kept 12 hours). pi waits only 10 seconds for the helper, and a fresh fetch
-   through 1Password can take longer on the Pi; from the cache it is instant.
-   `anthropic-key --forget` drops the cache.
+   mise and, at each sign-in, runs the helper in the background to warm
+   [fnox's daemon](https://fnox.jdx.dev/guide/daemon): it reads the key from
+   1Password once and keeps it in memory for 12 hours (`max_cache_ttl`), or
+   until 12 idle hours pass, so pi gets it in milliseconds. pi waits only
+   10 seconds for the helper, and a first read through 1Password can take
+   longer on the Pi. A read that pi cuts off still finishes in the daemon, so
+   the next pi start finds the key. After rotating the key in 1Password:
+   `~/.pi/agent/anthropic-key --refresh >/dev/null`, or
+   `fnox -c ~/.pi/agent/fnox.toml daemon stop`.
 4. The key, below.
 5. Optional: `export PI_SKIP_VERSION_CHECK=1` in the shell rc, since mise updates pi.
 
@@ -51,7 +56,10 @@ pi reads it through `auth.json`'s `"key": "!~/.pi/agent/anthropic-key"`: it
 runs the script when the key is first needed and holds the output in memory
 for that process
 ([providers.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md#load-an-api-key-from-a-command)).
-The key is never written to the Pi's disk.
+The script calls `fnox -c ~/.pi/agent/fnox.toml get ANTHROPIC_API_KEY`, and
+fnox runs `op read` with the service account
+([fnox: 1Password](https://fnox.jdx.dev/providers/1password)). The key is
+never written to the Pi's disk.
 
 1. **Anthropic Console:** a workspace of its own for the Pi, with a monthly
    spend limit, and a key in it used nowhere else. Archiving the workspace
@@ -62,7 +70,7 @@ The key is never written to the Pi's disk.
    A service account with read access to that vault
    alone fetches it ([Service accounts](https://developer.1password.com/docs/service-accounts/)).
    The token reads everything in `Homelab`, and the Pi's user (pi included)
-   can decrypt the token. Another reference: set `PI_ANTHROPIC_KEY_REF`.
+   can decrypt the token. Another item: change `value` in `fnox.toml`.
 3. **The token on the Pi**, encrypted and bound to this host and user:
 
    ```sh
@@ -70,16 +78,19 @@ The key is never written to the Pi's disk.
    read -rs t && printf %s "$t" | systemd-creds encrypt --user --name=op-token - ~/.config/pi-anthropic/op-token.cred; unset t
    ```
 
+   The helper decrypts it for each call and passes it to fnox alone, as
+   `FNOX_OP_SERVICE_ACCOUNT_TOKEN`; it is never in a shell's environment or in
+   `fnox.toml`. fnox keys its cache on the token, so a new token starts empty.
    The Pi has no TPM, so this protects a copy of the file (a backup, `scp`),
    not a stolen SD card. Where `systemd-creds --user` is unavailable (systemd
    < 256), store the token in `~/.config/pi-anthropic/op-token`, mode 0400.
 
 4. Check: `pi/rpi/anthropic-auth-check` asks the API itself (`GET /v1/models/…`,
    no tokens spent) and prints the status and the API's error. `pi/rpi/verify`
-   runs every check (signature, scope, key, pi, API). pi discards the helper's
+   runs every check (signature, scope, key, fnox, pi, API). pi discards the helper's
    errors; the last one is in `~/.cache/pi-anthropic/last-error`. By hand:
    `~/.pi/agent/anthropic-key | wc -c` prints the key's length, and
    `/login` in pi lists Anthropic as configured.
 
-Rotate the Anthropic key in 1Password: pi picks up the new one at its next
-start. Lost Pi: revoke the service account token and archive the workspace.
+Rotate the Anthropic key in 1Password, then `anthropic-key --refresh`: pi
+picks up the new one at its next start. Lost Pi: revoke the service account token and archive the workspace.

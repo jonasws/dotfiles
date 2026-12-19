@@ -16,7 +16,7 @@ else
   mkdir -p "$(dirname "$mise_cfg")"
   ln -sfn "$mise_src" "$mise_cfg"
 fi
-# ~/.bashrc sources pi/rpi/bashrc: mise activation, and the key fetched at sign-in.
+# ~/.bashrc sources pi/rpi/bashrc: mise activation, and fnox warmed at sign-in.
 line=". \"$here/bashrc\""
 if ! grep -qF "$here/bashrc" "$HOME/.bashrc" 2>/dev/null; then
   printf '\n# pi on the Raspberry Pi (dotfiles)\n%s\n' "$line" >>"$HOME/.bashrc"
@@ -32,6 +32,7 @@ cp "$here/settings.json" "$agent/settings.json"
 ln -sfn "$(dirname "$here")/themes"   "$agent/themes"
 ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
 ln -sfn "$here/anthropic-key"         "$agent/anthropic-key"
+ln -sfn "$here/fnox.toml"             "$agent/fnox.toml"
 
 # auth.json is pi's own file (/login writes to it), so it is created once and
 # never linked. It holds a command, not the key.

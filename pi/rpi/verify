@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Checks the Pi's Anthropic key chain: op signature, service account scope,
-# the key, the helper and pi. Prints lengths, never the key. Run on the Pi.
+# the key, fnox, the helper and pi. Prints lengths, never the key. Run on the Pi.
 set -u
 ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
 failed=0
 ref=${PI_ANTHROPIC_KEY_REF:-'op://Homelab/Anthropic API key/password'}
 cred=~/.config/pi-anthropic/op-token.cred
+cfg=~/.pi/agent/fnox.toml
 
 # 1. The op binary is signed by 1Password
 op=$(mise which op) || { fail "op not installed (mise use -g 1password)"; exit 1; }
@@ -42,9 +43,21 @@ case $key in
   "")       fail "op read $ref returned nothing (field name?)" ;;
   *)        fail "op read $ref does not look like an Anthropic key" ;;
 esac
+
+# 5. fnox reads it through the same service account, with the daemon on
+if ! command -v fnox >/dev/null; then
+  fail "fnox not installed (mise use -g fnox)"
+else
+  n=$(cd && FNOX_OP_SERVICE_ACCOUNT_TOKEN=$OP_SERVICE_ACCOUNT_TOKEN \
+    fnox -c "$cfg" --non-interactive --no-daemon get ANTHROPIC_API_KEY 2>/dev/null | wc -c)
+  [ "$n" -gt 0 ] && ok "fnox $(fnox --version | awk '{print $2}') reads ANTHROPIC_API_KEY: $n chars" \
+    || fail "fnox -c $cfg get ANTHROPIC_API_KEY failed (run it with -v)"
+  (cd && fnox -c "$cfg" daemon status 2>/dev/null | grep -qi running) \
+    && ok "fnox daemon running" || echo "     fnox daemon not running yet; the helper starts it"
+fi
 unset key OP_SERVICE_ACCOUNT_TOKEN
 
-# 5. The chain pi uses: helper script, then pi itself
+# 6. The chain pi uses: helper script, then pi itself
 n=$(~/.pi/agent/anthropic-key 2>/dev/null | wc -c)
 [ "$n" -gt 0 ] && ok "~/.pi/agent/anthropic-key prints $n chars" || fail "helper prints nothing"
 # pi's own check works offline: it only tells whether the helper yields a key.
@@ -56,7 +69,7 @@ case $res in
      [ -r ~/.cache/pi-anthropic/last-error ] && echo "     helper: $(cat ~/.cache/pi-anthropic/last-error)" ;;
 esac
 
-# 6. The Anthropic API accepts the key (no tokens spent)
+# 7. The Anthropic API accepts the key (no tokens spent)
 here=$(dirname "$(readlink -f "$0")")
 if out=$("$here/anthropic-auth-check" 2>&1); then
   ok "Anthropic API: $(printf '%s' "$out" | tail -n 1 | sed 's/^PASS  //')"

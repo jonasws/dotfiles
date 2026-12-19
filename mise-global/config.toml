@@ -2,6 +2,7 @@
 # No lockfile: every tool resolves its latest release for this platform.
 [tools]
 1password = "latest"
+fnox = "latest"
 # aqua rather than the registry default, a vfox plugin that fetches release
 # data from the GitHub API (that failed in testing); aqua checks sha256.
 "aqua:neovim/neovim" = "0.13"
