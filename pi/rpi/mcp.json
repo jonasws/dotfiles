@@ -4,21 +4,42 @@
     "context7": {
       "description": "Current documentation and code examples for libraries, frameworks, SDKs and CLIs. Prefer it over web search for anything about a library.",
       "url": "https://mcp.context7.com/mcp",
-      "headers": { "Authorization": "Bearer ${CONTEXT7_API_KEY}" },
+      "headers": {
+        "Authorization": "Bearer ${CONTEXT7_API_KEY}"
+      },
       "exposure": "codemode",
-      "toolExposure": { "resolve-library-id": "direct", "query-docs": "direct" }
+      "toolExposure": {
+        "resolve-library-id": "direct",
+        "query-docs": "direct"
+      }
     },
     "exa": {
       "description": "Web search and page fetching. Use when a fact may be newer than your training data, or to read a URL.",
       "url": "https://mcp.exa.ai/mcp",
-      "headers": { "x-api-key": "${EXA_API_KEY}" },
+      "headers": {
+        "x-api-key": "${EXA_API_KEY}"
+      },
       "exposure": "codemode",
-      "toolExposure": { "web_search_exa": "direct", "web_fetch_exa": "direct" }
+      "toolExposure": {
+        "web_search_exa": "direct",
+        "web_fetch_exa": "direct"
+      }
+    },
+    "aws-knowledge": {
+      "description": "AWS documentation, regional availability of services and features, and AWS agent skills. Public, no key, rate limited.",
+      "url": "https://knowledge-mcp.global.api.aws",
+      "exposure": "codemode",
+      "toolExposure": {
+        "aws___search_documentation": "direct",
+        "aws___read_documentation": "direct"
+      }
     },
     "atuin": {
       "description": "Search this machine's shell history and past coding-agent threads (Atuin).",
       "command": "~/.local/share/mise/shims/atuin",
-      "args": ["mcp"],
+      "args": [
+        "mcp"
+      ],
       "exposure": "codemode"
     }
   }

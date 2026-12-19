@@ -11,7 +11,7 @@ rpi/
 ├── fnox.toml              # fnox: Homelab vault, the three keys, daemon, proxy rules
 ├── launch                 # `pi` (bashrc): pi behind fnox's credential proxy
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
-├── mcp.json               # MCP servers: Context7, Exa (hosted), atuin (stdio)
+├── mcp.json               # MCP servers: Context7, Exa, AWS Knowledge (hosted), atuin (stdio)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
 ├── bashrc                 # sourced by ~/.bashrc: mise, atuin, fnox warmed at sign-in, pi()
 ├── install.sh             # links all of the above into ~/.pi/agent
@@ -125,12 +125,16 @@ reads `mcp.json`:
 |---|---|---|
 | Context7 | HTTP, `mcp.context7.com` | `resolve-library-id`, `query-docs` |
 | Exa | HTTP, `mcp.exa.ai` | `web_search_exa`, `web_fetch_exa` |
+| AWS Knowledge | HTTP, `knowledge-mcp.global.api.aws` | `aws___search_documentation`, `aws___read_documentation` |
 | atuin | stdio, `atuin mcp` | none (codemode only) |
 
 The headers carry `${CONTEXT7_API_KEY}` and `${EXA_API_KEY}`, which inside
 `launch` are fnox's placeholders: pi's `fetch` goes through `HTTPS_PROXY`, and
 fnox swaps in the real key. Stdio servers inherit pi's environment, so they
 sit behind the same proxy.
+AWS Knowledge needs no key: its requests pass through the proxy untouched
+(`egress = "permissive"`), subject to AWS's rate limits
+([AWS Knowledge MCP Server](https://awslabs.github.io/mcp/servers/aws-knowledge-mcp-server)).
 
 `"defaultTools": ["+codemode"]` gives pi one tool that runs a script in a
 QuickJS sandbox calling the other tools, for chained calls without each

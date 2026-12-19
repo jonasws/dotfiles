@@ -84,7 +84,7 @@ probe='
   [ "$code" = 200 ] && echo "PASS Exa API: 200" || echo "FAIL Exa API: HTTP $code"
   # pi connects to each server in mcp.json, through the proxy.
   list=$(pi mcp list </dev/null 2>&1)
-  for srv in context7 exa atuin; do
+  for srv in context7 exa aws-knowledge atuin; do
     line=$(printf "%s\n" "$list" | grep "^$srv:" || echo "$srv: missing from mcp.json")
     case $line in *": connected"*) echo "PASS MCP $line";; *) echo "FAIL MCP $line";; esac
   done'
