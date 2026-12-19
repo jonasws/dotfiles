@@ -3,9 +3,6 @@
 [tools]
 1password = "latest"
 fnox = "latest"
-# ctx7: Context7's CLI (npm), run by pi/rpi/bin/ctx7 behind fnox's proxy.
-node = "lts"
-"npm:ctx7" = "latest"
 # aqua rather than the registry default, a vfox plugin that fetches release
 # data from the GitHub API (that failed in testing); aqua checks sha256.
 "aqua:neovim/neovim" = "0.13"

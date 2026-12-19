@@ -6,14 +6,14 @@ No sandbox.
 
 ```
 rpi/
-├── settings.json          # Mocha, Claude Opus 5.5 only, quiet startup (copied, not linked)
+├── settings.json          # Mocha, Claude Opus 5.5 only, codemode, quiet startup (copied, not linked)
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── fnox.toml              # fnox: Homelab vault, the three keys, daemon, proxy rules
 ├── launch                 # `pi` (bashrc): pi behind fnox's credential proxy
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
-├── skills/web-research/   # tells pi how to use ctx7 and Exa (curl)
+├── mcp.json               # MCP servers: Context7, Exa (hosted), atuin (stdio)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
-├── bashrc                 # sourced by ~/.bashrc: mise, fnox warmed at sign-in, pi()
+├── bashrc                 # sourced by ~/.bashrc: mise, atuin, fnox warmed at sign-in, pi()
 ├── install.sh             # links all of the above into ~/.pi/agent
 └── verify                 # checks the key chain end to end
 ```
@@ -26,9 +26,12 @@ in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set
 On the Pi, with these dotfiles checked out:
 
 1. `pi/rpi/install.sh` links `mise-global/config.toml` to
-   `~/.config/mise/config.toml` and pi's files into `~/.pi/agent`.
-2. `mise install`: 1Password CLI, fnox, Node and ctx7, neovim, pi, httpie (with uv), Claude Code,
-   ast-grep, atuin, fx, jaq, nushell and ripgrep. No lockfile.
+   `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`
+   and pi's files into `~/.pi/agent`.
+2. `mise install`: 1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code,
+   ast-grep, atuin, fx, jaq, nushell and ripgrep. No Node, no lockfile.
+   Then `pi/rpi/install.sh` again: it needs atuin installed to write pi's
+   atuin extension.
    - pi is the standalone `pi-linux-arm64` binary from GitHub releases (aqua
      backend, sha256 checked), so the Pi needs no Node; extensions such as
      `footer.ts` still load. Upgrade with `mise upgrade pi`, not `pi update`.
@@ -59,12 +62,15 @@ requests to its host:
 | Key | Host | Header |
 |---|---|---|
 | Anthropic | `api.anthropic.com` | `x-api-key` |
-| Exa | `api.exa.ai` | `x-api-key` |
-| Context7 | `context7.com` | `authorization` |
+| Exa | `mcp.exa.ai` | `x-api-key` |
+| Context7 | `mcp.context7.com` | `authorization` |
+
+Two narrow extra rules let `verify` call the REST APIs: Exa `POST /contents`
+on `api.exa.ai`, Context7 `GET /api/v2/libs/search` on `context7.com`.
 
 Other hosts pass through untouched (`egress = "permissive"`). No process but
-fnox holds a real key: not pi, not the agent's shell, not ctx7 or curl, and
-nothing is written to disk. pi reads `ANTHROPIC_API_KEY` from its environment
+fnox holds a real key: not pi, not the agent's shell, not curl or an MCP server,
+and nothing is written to disk. pi reads `ANTHROPIC_API_KEY` from its environment
 ([providers.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md)),
 so `auth.json` must have no anthropic entry: `install.sh` removes the one
 earlier versions wrote.
@@ -73,8 +79,6 @@ earlier versions wrote.
   because a proxy that cannot read a key refuses to start, and names the one
   that fails.
 - `launch` removes the service account token from pi's environment.
-- `ctx7` is Context7's CLI (`npm:ctx7` in mise). Exa publishes no CLI, so the
-  skill has pi call Exa's API with curl.
 - `command pi` runs pi without the proxy, and so without keys.
   `FNOX_PROXY_LOG=info pi` shows the proxy's per-request lines, drawn over
   pi's screen. `launch --exec CMD` runs any command behind the same proxy.
@@ -108,8 +112,38 @@ Setting it up:
 4. **Check:** `pi/rpi/verify` checks the signature, the service account's
    scope, the three items, then behind the proxy: placeholders and no token,
    `pi auth check`, the Anthropic API (`anthropic-auth-check`, `GET
-   /v1/models/…`, no tokens spent), `ctx7 library react` and Exa's
-   `/contents` for example.com (about $0.001).
+   /v1/models/…`, no tokens spent), Context7's library search, Exa's
+   `/contents` for example.com (about $0.001), `pi mcp list`, then codemode
+   and atuin (daemon, threads, pi extension).
+
+## MCP and codemode
+
+pi's built-in MCP client ([mcp.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/mcp.md))
+reads `mcp.json`:
+
+| Server | Transport | Tools called directly |
+|---|---|---|
+| Context7 | HTTP, `mcp.context7.com` | `resolve-library-id`, `query-docs` |
+| Exa | HTTP, `mcp.exa.ai` | `web_search_exa`, `web_fetch_exa` |
+| atuin | stdio, `atuin mcp` | none (codemode only) |
+
+The headers carry `${CONTEXT7_API_KEY}` and `${EXA_API_KEY}`, which inside
+`launch` are fnox's placeholders: pi's `fetch` goes through `HTTPS_PROXY`, and
+fnox swaps in the real key. Stdio servers inherit pi's environment, so they
+sit behind the same proxy.
+
+`"defaultTools": ["+codemode"]` gives pi one tool that runs a script in a
+QuickJS sandbox calling the other tools, for chained calls without each
+result passing through the context. On a 2 GB Pi, `PI_CODEMODE_MAX_WORKERS=1`
+caps it at one 256 MB VM.
+
+## Atuin
+
+`bashrc` starts atuin's daemon (outside the proxy) and runs `atuin init bash`.
+`[threads]` in `atuin/config.toml` and `install.sh`'s
+`atuin setup --agent-history --agents pi` add `~/.pi/agent/extensions/atuin.ts`,
+which records pi's bash tool calls in atuin with author `pi`. Ctrl-T resumes
+a past thread ([Atuin docs](https://docs.atuin.sh/)).
 
 Limits: without a sandbox, the agent runs as your user and could decrypt the
 service account token and run `fnox get` itself. The proxy keeps keys out of

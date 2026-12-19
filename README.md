@@ -33,7 +33,7 @@ mise does three jobs here, configured in two files:
 
 | File | Linked to | Holds |
 | ---- | --------- | ----- |
-| [`mise-global/config.toml`](mise-global/config.toml) | `~/.config/mise/config.toml` | The Raspberry Pi's minimal tool set: 1Password CLI, fnox, Node + ctx7, neovim, pi, httpie, Claude Code, ast-grep, atuin, fx, jaq, nushell, ripgrep. No lockfile. |
+| [`mise-global/config.toml`](mise-global/config.toml) | `~/.config/mise/config.toml` | The Raspberry Pi's minimal tool set: 1Password CLI, fnox, neovim, pi, httpie, Claude Code, ast-grep, atuin, fx, jaq, nushell, ripgrep. No lockfile. |
 | [`mise.toml`](mise.toml) | not linked | This repo's dotfile groups and maintenance tasks. They resolve only from here: `mise run …` inside the repo, or `mise -C ~/dotfiles run …` from anywhere. |
 
 Homebrew ([`homebrew/Brewfile`](homebrew/Brewfile)) installs the GUI apps

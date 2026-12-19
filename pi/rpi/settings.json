@@ -9,5 +9,8 @@
   "quietStartup": true,
   "collapseChangelog": true,
   "hideThinkingBlock": true,
-  "editorPaddingX": 1
+  "editorPaddingX": 1,
+  "defaultTools": [
+    "+codemode"
+  ]
 }

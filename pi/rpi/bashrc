@@ -7,6 +7,23 @@ if command -v mise >/dev/null || [ -x "$HOME/.local/bin/mise" ]; then
   eval "$("$(command -v mise || echo "$HOME/.local/bin/mise")" activate bash)"
 fi
 
+# atuin: shell history with threads (~/.atuin/config.toml, from the repo's
+# atuin/config.toml). Ctrl-R searches history; Ctrl-T resumes a coding-agent
+# thread (bind_ai_resume). Its daemon records history and captures pi's
+# threads; it starts here, outside pi, so it never inherits pi's proxy
+# variables and loses its way out when that pi exits. mise's shim, since mise's
+# PATH may not be set up yet at this point.
+# https://docs.atuin.sh/latest/ai/threads/
+_atuin=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/atuin
+[ -x "$_atuin" ] || _atuin=$(command -v atuin || true)
+if [ -n "$_atuin" ]; then
+  # atuin's init calls `atuin` by name.
+  command -v atuin >/dev/null || PATH="$(dirname "$_atuin"):$PATH"
+  ( "$_atuin" daemon start --daemonize >/dev/null 2>&1 & )
+  eval "$("$_atuin" init bash)"
+fi
+unset _atuin
+
 # Warm fnox's daemon at sign-in, in the background: it reads the keys from
 # 1Password once and keeps them in memory (~/.pi/agent/fnox.toml), so pi
 # starts at once. A warm daemon answers in milliseconds.
@@ -14,7 +31,7 @@ if [ -x "$HOME/.pi/agent/launch" ]; then
   ( "$HOME/.pi/agent/launch" --warm >/dev/null 2>&1 & )
 fi
 
-# pi behind fnox's credential proxy: pi, ctx7 and curl to Exa get placeholders,
+# pi behind fnox's credential proxy: pi and its MCP servers get placeholders,
 # and fnox adds the real keys to their requests (launch). `command pi` runs pi
 # without it, and without keys.
 pi() { "$HOME/.pi/agent/launch" "$@"; }

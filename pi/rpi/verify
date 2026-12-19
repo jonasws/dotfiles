@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the Pi's key chain: op signature, service account scope, the three
-# keys in 1Password and through fnox, then pi, Anthropic, ctx7 and Exa behind
-# fnox's proxy, as launch runs them. Prints lengths, never a key. Run on the Pi.
+# keys in 1Password, then pi, Anthropic, Exa, Context7 and the MCP servers
+# behind fnox's proxy, as launch runs them; codemode and atuin. Prints lengths,
+# never a key. Run on the Pi.
 set -u
 ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
@@ -58,7 +59,7 @@ here=$(dirname "$(readlink -f "$0")")
 probe='
   case $(env) in *ops_*) echo "FAIL the service account token reaches the command";;
     *) echo "PASS no service account token behind the proxy";; esac
-  for v in ANTHROPIC_API_KEY EXA_API_KEY; do
+  for v in ANTHROPIC_API_KEY EXA_API_KEY CONTEXT7_API_KEY; do
     case $(printenv $v) in fnox_proxy_*) echo "PASS $v is a placeholder";;
       *) echo "FAIL $v is not a placeholder";; esac
   done
@@ -71,13 +72,22 @@ probe='
   else
     echo "FAIL Anthropic API: $(printf "%s" "$out" | grep -v "^key " | sed "s/^FAIL  //; s/^ *//" | paste -sd" " -)"
   fi
-  if out=$(ctx7 library react 2>&1); then echo "PASS ctx7 library react answered"
-  else echo "FAIL ctx7: $(printf "%s" "$out" | tail -n 1)"; fi
-  # /contents for one page costs about $0.001; search would cost more.
+  # Both MCP servers also answer without a key, so ask each REST API, which
+  # refuses a bad key. Context7 library search is free; Exa /contents for one
+  # page costs about $0.001.
+  code=$(curl -sS -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $CONTEXT7_API_KEY" \
+    "https://context7.com/api/v2/libs/search?libraryName=react&query=react")
+  [ "$code" = 200 ] && echo "PASS Context7 API: 200" || echo "FAIL Context7 API: HTTP $code"
   code=$(curl -sS -o /dev/null -w "%{http_code}" https://api.exa.ai/contents \
     -H "x-api-key: $EXA_API_KEY" -H "content-type: application/json" \
     -d "{\"urls\": [\"https://example.com\"], \"text\": {\"maxCharacters\": 100}}")
-  [ "$code" = 200 ] && echo "PASS Exa /contents: 200" || echo "FAIL Exa /contents: HTTP $code"'
+  [ "$code" = 200 ] && echo "PASS Exa API: 200" || echo "FAIL Exa API: HTTP $code"
+  # pi connects to each server in mcp.json, through the proxy.
+  list=$(pi mcp list </dev/null 2>&1)
+  for srv in context7 exa atuin; do
+    line=$(printf "%s\n" "$list" | grep "^$srv:" || echo "$srv: missing from mcp.json")
+    case $line in *": connected"*) echo "PASS MCP $line";; *) echo "FAIL MCP $line";; esac
+  done'
 res=$(~/.pi/agent/launch --exec sh -c "$probe" sh "$here" 2>&1) || true
 case $res in
   *PASS*|*FAIL*) ;;
@@ -93,6 +103,23 @@ $res
 EOF2
 (cd && fnox -c ~/.pi/agent/fnox.toml daemon status 2>/dev/null | grep -qi running) \
   && ok "fnox daemon running: the next pi starts at once"
+
+# 7. Codemode, and atuin recording pi's commands and threads
+[ "$(jq -r '.defaultTools // [] | index("+codemode") != null' ~/.pi/agent/settings.json 2>/dev/null)" = true ] \
+  && ok "codemode on (settings.json defaultTools)" || fail "codemode not in ~/.pi/agent/settings.json (rerun install.sh)"
+if ! command -v atuin >/dev/null; then
+  fail "atuin not installed (mise install)"
+else
+  atuin daemon status 2>/dev/null | grep -q "running" \
+    && ok "atuin $(atuin --version | awk '{print $2}') daemon running" \
+    || fail "atuin daemon not running (it starts at sign-in: atuin daemon start --daemonize)"
+  grep -Eq '^\[threads\]' ~/.atuin/config.toml 2>/dev/null \
+    && sed -n '/^\[threads\]/,/^\[/p' ~/.atuin/config.toml | grep -Eq '^enabled *= *true' \
+    && ok "atuin threads enabled (~/.atuin/config.toml)" || fail "atuin threads not enabled in ~/.atuin/config.toml"
+  [ -f ~/.pi/agent/extensions/atuin.ts ] \
+    && ok "atuin's pi extension installed (~/.pi/agent/extensions/atuin.ts)" \
+    || fail "no atuin pi extension (rerun install.sh after mise install)"
+fi
 
 [ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"
 [ "$failed" = 0 ]
