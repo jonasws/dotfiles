@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Checks the Pi's Anthropic key chain: op signature, service account scope,
-# the key, fnox, the helper, pi, and Exa and Context7 behind fnox's proxy. Prints lengths, never the key. Run on the Pi.
+# Checks the Pi's key chain: op signature, service account scope, the three
+# keys in 1Password and through fnox, then pi, Anthropic, ctx7 and Exa behind
+# fnox's proxy, as launch runs them. Prints lengths, never a key. Run on the Pi.
 set -u
 ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
 failed=0
-ref=${PI_ANTHROPIC_KEY_REF:-'op://Homelab/Anthropic API key/password'}
 cred=~/.config/pi-anthropic/op-token.cred
 cfg=~/.pi/agent/fnox.toml
 
@@ -36,77 +36,41 @@ vaults=$("$op" vault list 2>/dev/null | tail -n +2 | awk '{ $1=""; sub(/^ /, "")
   && ok "can read exactly one vault: Homelab" \
   || fail "vaults readable: $(printf '%s' "$vaults" | paste -sd, -)"
 
-# 4. The key resolves (length and prefix only, never the key)
-key=$("$op" read --no-newline "$ref" 2>/dev/null)
-case $key in
-  sk-ant-*) ok "op read $ref: ${#key} chars, sk-ant-…" ;;
-  "")       fail "op read $ref returned nothing (field name?)" ;;
-  *)        fail "op read $ref does not look like an Anthropic key" ;;
-esac
-
-# 5. fnox reads it through the same service account, with the daemon on
-if ! command -v fnox >/dev/null; then
-  fail "fnox not installed (mise use -g fnox)"
-else
-  n=$(cd && FNOX_OP_SERVICE_ACCOUNT_TOKEN=$OP_SERVICE_ACCOUNT_TOKEN \
-    fnox -c "$cfg" --non-interactive --no-daemon get ANTHROPIC_API_KEY 2>/dev/null | wc -c)
-  [ "$n" -gt 0 ] && ok "fnox $(fnox --version | awk '{print $2}') reads ANTHROPIC_API_KEY: $n chars" \
-    || fail "fnox -c $cfg get ANTHROPIC_API_KEY failed (run it with -v)"
-  (cd && fnox -c "$cfg" daemon status 2>/dev/null | grep -qi running) \
-    && ok "fnox daemon running" || echo "     fnox daemon not running yet; the helper starts it"
-fi
+# 4. The keys resolve in 1Password (length only, never the key)
+for item in "Anthropic API key" "Exa API key" "Context7 API key"; do
+  key=$("$op" read --no-newline "op://Homelab/$item/password" 2>/dev/null)
+  [ -n "$key" ] && ok "op read op://Homelab/$item/password: ${#key} chars" \
+    || fail "op read op://Homelab/$item/password returned nothing (item or field name?)"
+done
 unset key OP_SERVICE_ACCOUNT_TOKEN
 
-# 6. The chain pi uses: helper script, then pi itself
-n=$(~/.pi/agent/anthropic-key 2>/dev/null | wc -c)
-[ "$n" -gt 0 ] && ok "~/.pi/agent/anthropic-key prints $n chars" || fail "helper prints nothing"
-# pi's own check works offline: it only tells whether the helper yields a key.
-# not_ready means the helper failed under pi; its error is in last-error.
-runlog=~/.cache/pi-anthropic/last-run
-rm -f "$runlog"
-res=$(pi auth check --provider anthropic --model claude-opus-5-5 --json 2>&1 || true)
-case $res in
-  *'"status":"ready"'*) ok "pi auth check: ready (anthropic/claude-opus-5-5)" ;;
-  *) fail "pi auth check: $res"
-     echo "     pi: $(command -v pi) $(pi --version 2>&1 | head -1)"
-     agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
-     [ -n "${PI_CODING_AGENT_DIR:-}" ] && echo "     PI_CODING_AGENT_DIR=$PI_CODING_AGENT_DIR"
-     for v in ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_OAUTH_TOKEN; do
-       [ "${!v+set}" = set ] && echo "     $v is set (empty: $([ -z "${!v}" ] && echo yes || echo no))"
-     done
-     # auth.json holds a command, not the key; show only its shape.
-     if [ -r "$agent/auth.json" ]; then
-       echo "     auth.json: $(stat -c '%a %U' "$agent/auth.json"), anthropic entry: $(jq -c '.anthropic
-         | if . == null then "missing"
-           else {type, key: (if (.key // "") | startswith("!") then .key
-                             elif .key then "<literal, \(.key | length) chars>" else null end)} end' \
-         "$agent/auth.json" 2>&1)"
-     else
-       echo "     no $agent/auth.json (run pi/rpi/install.sh)"
-     fi
-     if [ -r "$runlog" ]; then
-       echo "     pi ran the helper: $(paste -sd' ' "$runlog")"
-     else
-       echo "     pi did not run the helper"
-     fi
-     [ -r ~/.cache/pi-anthropic/last-error ] && echo "     helper: $(cat ~/.cache/pi-anthropic/last-error)" ;;
-esac
-
-# 7. The Anthropic API accepts the key (no tokens spent)
-here=$(dirname "$(readlink -f "$0")")
-if out=$("$here/anthropic-auth-check" 2>&1); then
-  ok "Anthropic API: $(printf '%s' "$out" | tail -n 1 | sed 's/^PASS  //')"
+# 5. pi must take the key from the proxy, not from auth.json
+auth=~/.pi/agent/auth.json
+if [ -s "$auth" ] && [ -n "$(jq -r '.anthropic // empty' "$auth" 2>/dev/null)" ]; then
+  fail "$auth has an anthropic entry, which pi uses instead of the proxy (rerun install.sh)"
 else
-  fail "Anthropic API: $(printf '%s' "$out" | grep -v '^key ' | sed 's/^FAIL  //; s/^ *//' | paste -sd' ' -)"
+  ok "no anthropic entry in $auth"
 fi
 
-# 8. Exa and Context7 through fnox's credential proxy, as launch runs pi
+# 6. Behind the proxy, as pi runs: launch reads the three keys through fnox
+# (it names any it cannot read), then runs this probe with placeholders.
 here=$(dirname "$(readlink -f "$0")")
 probe='
   case $(env) in *ops_*) echo "FAIL the service account token reaches the command";;
-    *) echo "PASS no service account token in proxied commands";; esac
-  case $EXA_API_KEY in fnox_proxy_*) echo "PASS EXA_API_KEY is a placeholder";;
-    *) echo "FAIL EXA_API_KEY is not a placeholder";; esac
+    *) echo "PASS no service account token behind the proxy";; esac
+  for v in ANTHROPIC_API_KEY EXA_API_KEY; do
+    case $(printenv $v) in fnox_proxy_*) echo "PASS $v is a placeholder";;
+      *) echo "FAIL $v is not a placeholder";; esac
+  done
+  res=$(pi auth check --provider anthropic --model claude-opus-5-5 --json 2>&1)
+  case $res in *"\"status\":\"ready\""*) echo "PASS pi auth check: ready";;
+    *) echo "FAIL pi auth check: $res";; esac
+  # GET /v1/models/claude-opus-5-5: no tokens spent.
+  if out=$("$1/anthropic-auth-check" 2>&1); then
+    echo "PASS Anthropic API: $(printf "%s" "$out" | tail -n 1 | sed "s/^PASS  //")"
+  else
+    echo "FAIL Anthropic API: $(printf "%s" "$out" | grep -v "^key " | sed "s/^FAIL  //; s/^ *//" | paste -sd" " -)"
+  fi
   if out=$(ctx7 library react 2>&1); then echo "PASS ctx7 library react answered"
   else echo "FAIL ctx7: $(printf "%s" "$out" | tail -n 1)"; fi
   # /contents for one page costs about $0.001; search would cost more.
@@ -114,12 +78,10 @@ probe='
     -H "x-api-key: $EXA_API_KEY" -H "content-type: application/json" \
     -d "{\"urls\": [\"https://example.com\"], \"text\": {\"maxCharacters\": 100}}")
   [ "$code" = 200 ] && echo "PASS Exa /contents: 200" || echo "FAIL Exa /contents: HTTP $code"'
-res=$(. "$here/lib/op-token.sh"; die() { echo "FAIL $*"; exit 1; }; load_op_token; cd &&
-  RUST_LOG=error fnox -c ~/.pi/agent/fnox.toml --non-interactive proxy run -- \
-    env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN sh -c "$probe" 2>&1) || true
+res=$(~/.pi/agent/launch --exec sh -c "$probe" sh "$here" 2>&1) || true
 case $res in
   *PASS*|*FAIL*) ;;
-  *) res="FAIL fnox proxy did not start: $(printf '%s' "$res" | tr -s ' \n' ' ' | cut -c1-200)" ;;
+  *) res="FAIL launch: $(printf '%s' "$res" | tr -s ' \n' ' ' | cut -c1-240)" ;;
 esac
 while IFS= read -r line; do
   case $line in
@@ -129,6 +91,8 @@ while IFS= read -r line; do
 done <<EOF2
 $res
 EOF2
+(cd && fnox -c ~/.pi/agent/fnox.toml daemon status 2>/dev/null | grep -qi running) \
+  && ok "fnox daemon running: the next pi starts at once"
 
 [ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"
 [ "$failed" = 0 ]

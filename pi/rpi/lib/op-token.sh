@@ -1,4 +1,4 @@
-# Sourced by anthropic-key, launch and verify. Puts mise's shims (fnox, op, ctx7)
+# Sourced by launch and verify. Puts mise's shims (fnox, op, ctx7)
 # on PATH and exports the 1Password service account token as
 # FNOX_OP_SERVICE_ACCOUNT_TOKEN, for fnox alone. The caller defines die().
 #

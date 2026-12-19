@@ -16,7 +16,7 @@ else
   mkdir -p "$(dirname "$mise_cfg")"
   ln -sfn "$mise_src" "$mise_cfg"
 fi
-# ~/.bashrc sources pi/rpi/bashrc: mise activation, and fnox warmed at sign-in.
+# ~/.bashrc sources pi/rpi/bashrc: mise, fnox warmed at sign-in, and pi().
 line=". \"$here/bashrc\""
 if ! grep -qF "$here/bashrc" "$HOME/.bashrc" 2>/dev/null; then
   printf '\n# pi on the Raspberry Pi (dotfiles)\n%s\n' "$line" >>"$HOME/.bashrc"
@@ -31,7 +31,6 @@ rm -f "$agent/settings.json"
 cp "$here/settings.json" "$agent/settings.json"
 ln -sfn "$(dirname "$here")/themes"   "$agent/themes"
 ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
-ln -sfn "$here/anthropic-key"         "$agent/anthropic-key"
 ln -sfn "$here/fnox.toml"             "$agent/fnox.toml"
 # launch: pi behind fnox's credential proxy (bashrc's pi function runs it).
 ln -sfn "$here/launch"                "$agent/launch"
@@ -40,29 +39,24 @@ mkdir -p "$agent/skills"
 for old in bin fnox; do [ -L "$agent/$old" ] && rm -f "$agent/$old"; done
 ln -sfn "$here/skills/web-research"   "$agent/skills/web-research"
 
-# auth.json is pi's own file (/login writes to it), so it is never linked, and
-# entries for other providers are kept. Its anthropic entry is always set to
-# run anthropic-key, which prints the key with `fnox get ANTHROPIC_API_KEY`.
-# It holds a command, not the key. A replaced file is kept as auth.json.bak.
+# pi reads ANTHROPIC_API_KEY, a placeholder from fnox's proxy (launch), but a
+# key in auth.json would win. So the anthropic entry an earlier version of this
+# script wrote (a command) is removed; a literal key is reported, not touched.
+# Other providers' entries are kept. https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/providers.md
 auth=$agent/auth.json
-cmd="!$agent/anthropic-key"
-umask 077
-if [ ! -s "$auth" ]; then
-  printf '{\n  "anthropic": { "type": "api_key", "key": "%s" }\n}\n' "$cmd" >"$auth"
-  echo "wrote $auth"
-else
+[ -L "$agent/anthropic-key" ] && rm -f "$agent/anthropic-key"
+if [ -s "$auth" ]; then
   jq=$(command -v jq || command -v jaq || true)
-  if [ -n "$jq" ] && [ "$("$jq" -r '.anthropic.key // ""' "$auth")" = "$cmd" ]; then
-    echo "kept $auth (anthropic runs $agent/anthropic-key)"
-  elif [ -n "$jq" ] && "$jq" --arg k "$cmd" '.anthropic = {type: "api_key", key: $k}' "$auth" >"$auth.new"; then
-    cp -p "$auth" "$auth.bak"
-    mv "$auth.new" "$auth"
-    echo "set $auth's anthropic entry to run $agent/anthropic-key (old file: $auth.bak)"
+  if [ -z "$jq" ]; then
+    echo "check $auth by hand: it must have no \"anthropic\" entry (no jq here)"
   else
-    rm -f "$auth.new"
-    cp -p "$auth" "$auth.bak"
-    printf '{\n  "anthropic": { "type": "api_key", "key": "%s" }\n}\n' "$cmd" >"$auth"
-    echo "replaced $auth (no jq to merge; old file: $auth.bak)"
+    case $("$jq" -r '.anthropic.key // ""' "$auth") in
+      "") ;;
+      "!$agent/anthropic-key")
+        (umask 077; "$jq" 'del(.anthropic)' "$auth" >"$auth.new") && mv "$auth.new" "$auth"
+        echo "removed the anthropic entry from $auth (launch supplies the key)" ;;
+      *) echo "WARN $auth has its own anthropic credential, which pi uses instead of"
+         echo "     fnox's proxy: remove it with /logout in pi, or delete the entry" ;;
+    esac
   fi
 fi
-chmod 600 "$auth"

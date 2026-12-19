@@ -3,26 +3,27 @@
 # GET /v1/models/claude-opus-5-5, which costs no tokens, so a 200 also proves
 # the key's workspace can use the only model pi runs (pi/rpi/settings.json).
 #
-#   anthropic-auth-check            key from ANTHROPIC_API_KEY, else ~/.pi/agent/anthropic-key
+#   anthropic-auth-check            behind fnox's proxy, as pi runs
+#   ANTHROPIC_API_KEY=sk-ant-… anthropic-auth-check   a key of your own
 #
+# Run bare, it reruns itself through launch --exec: ANTHROPIC_API_KEY is then
+# fnox's placeholder, and the proxy puts in the real key, as it does for pi.
 # The key goes to curl on stdin (--config -), never on its command line, so it
 # does not show up in ps. Prints the HTTP status and the API's error type and
 # message; never the key. Exit status: 0 when the API accepts the key.
 set -eu
 
 model=claude-opus-5-5
-helper=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/anthropic-key
+launch=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/launch
 
-if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
-  key=$ANTHROPIC_API_KEY; from=ANTHROPIC_API_KEY
-else
-  key=$("$helper") || { echo "FAIL  $helper printed nothing; its error is above"; exit 1; }
-  from=$helper
+if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
+  exec "$launch" --exec "$(readlink -f "$0")"
 fi
+key=$ANTHROPIC_API_KEY
 case $key in
-  sk-ant-*) echo "key   from $from: ${#key} chars, sk-ant-…" ;;
-  "")       echo "FAIL  empty key from $from"; exit 1 ;;
-  *)        echo "WARN  key from $from does not start with sk-ant-" ;;
+  fnox_proxy_*) echo "key   fnox's placeholder; the proxy adds the real key" ;;
+  sk-ant-*) echo "key   from ANTHROPIC_API_KEY: ${#key} chars, sk-ant-…" ;;
+  *)        echo "WARN  ANTHROPIC_API_KEY is neither a placeholder nor sk-ant-…" ;;
 esac
 
 body=$(mktemp)

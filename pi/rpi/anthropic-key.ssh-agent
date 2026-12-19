@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# DRAFT, not wired in: install.sh still links anthropic-key (systemd-creds).
+# DRAFT, not wired in, and outdated: pi now gets its key from fnox's proxy (launch).
 # Agent-locked token storage; ECDSA keys cannot unlock it (random signatures).
 # Still to do: enroll an explicit public key, ~/.ssh/rc socket link, verify, README.
 # Prints the Anthropic API key for pi on the Raspberry Pi. pi runs this from

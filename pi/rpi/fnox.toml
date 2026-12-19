@@ -1,23 +1,23 @@
 #:schema https://fnox.jdx.dev/schema.json
 
-# fnox config for pi on the Raspberry Pi: the Anthropic key, which pi reads
-# through anthropic-key (`fnox get`), and the Exa and Context7 keys, which
-# fnox's credential proxy adds to requests (launch, `fnox proxy run`).
-# install.sh links it to
-# ~/.pi/agent/fnox.toml, and anthropic-key reads it with `fnox -c` from $HOME,
-# so no project's fnox.toml mixes in (a global ~/.config/fnox/config.toml would).
+# fnox config for pi on the Raspberry Pi. install.sh links it to
+# ~/.pi/agent/fnox.toml, and launch reads it with `fnox -c` from $HOME, so no
+# project's fnox.toml mixes in (a global ~/.config/fnox/config.toml would).
 #
-# The key itself lives in 1Password; a service account scoped read-only to the
-# Homelab vault fetches it. anthropic-key hands fnox the service account token
-# as FNOX_OP_SERVICE_ACCOUNT_TOKEN (decrypted from systemd-creds), so the token
-# is never in this file or in any shell's environment.
+# launch runs pi as `fnox proxy run -- pi`: pi and every command it runs get
+# placeholders for the three keys below, and fnox puts the real key into
+# requests to that key's host only. https://fnox.jdx.dev/guide/proxy
+#
+# The keys live in 1Password; a service account scoped read-only to the
+# Homelab vault reads them. launch hands fnox the service account token as
+# FNOX_OP_SERVICE_ACCOUNT_TOKEN (decrypted from systemd-creds), so the token
+# is never in this file or in pi's environment.
 
 if_missing = "error"
 
-# The daemon keeps the key in memory, so pi gets it at once. pi waits only 10 s
-# for anthropic-key, and a first read through op can take longer on the Pi;
-# ~/.bashrc warms the cache at sign-in. The daemon exits after idle_timeout,
-# taking the key with it, and nothing is written to disk.
+# The daemon keeps the keys in memory, so launch starts pi at once after the
+# first read; bashrc warms it at sign-in (launch --warm). The daemon exits
+# after idle_timeout, taking the keys with it, and nothing is written to disk.
 [daemon]
 enabled = true
 socket_scope = "user"
@@ -30,22 +30,23 @@ type = "1password"
 vault = "Homelab"
 
 [secrets]
-# op://Homelab/Anthropic API key/password. env = false: never exported by
-# `fnox exec`; anthropic-key reads it with `fnox get`.
+# op://Homelab/<item>/password. env = false: they reach no environment; only
+# the proxy rules below use them.
 ANTHROPIC_API_KEY = { provider = "homelab", value = "Anthropic API key/password", env = false }
-# op://Homelab/Exa API key/password and op://Homelab/Context7 API key/password.
-# Only in the proxy rules below: pi and its commands get placeholders.
 EXA_API_KEY = { provider = "homelab", value = "Exa API key/password", env = false }
 CONTEXT7_API_KEY = { provider = "homelab", value = "Context7 API key/password", env = false }
 
-# `launch` runs pi as `fnox proxy run -- pi`. pi and every command it runs get
-# placeholders in EXA_API_KEY and CONTEXT7_API_KEY, and HTTPS_PROXY pointing at
-# fnox; fnox swaps in the real key only for requests to that key's host.
-# https://fnox.jdx.dev/guide/proxy
 [proxy]
-# Other hosts (Anthropic, git, package registries) pass through untouched.
+# Other hosts (git, package registries, web pages) pass through untouched.
 # "strict" would refuse them; it only pays off with a sandbox.
 egress = "permissive"
+# Anthropic accepts requests up to 32 MB; fnox's default cap is 10 MiB.
+max_body_bytes = 33554432
+
+[[proxy.rules]]
+secret = "ANTHROPIC_API_KEY"
+domain = "api.anthropic.com"
+header = "x-api-key"
 
 [[proxy.rules]]
 secret = "EXA_API_KEY"

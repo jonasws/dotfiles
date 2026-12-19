@@ -7,14 +7,14 @@ if command -v mise >/dev/null || [ -x "$HOME/.local/bin/mise" ]; then
   eval "$("$(command -v mise || echo "$HOME/.local/bin/mise")" activate bash)"
 fi
 
-# Warm fnox's daemon at sign-in, in the background: it reads the Anthropic key
-# from 1Password once and keeps it in memory (~/.pi/agent/fnox.toml), so pi,
-# which gives the helper only 10 seconds, gets it at once. A warm daemon
-# answers in milliseconds, so this runs at every sign-in.
-if [ -x "$HOME/.pi/agent/anthropic-key" ]; then
-  ( "$HOME/.pi/agent/anthropic-key" >/dev/null 2>&1 & )
+# Warm fnox's daemon at sign-in, in the background: it reads the keys from
+# 1Password once and keeps them in memory (~/.pi/agent/fnox.toml), so pi
+# starts at once. A warm daemon answers in milliseconds.
+if [ -x "$HOME/.pi/agent/launch" ]; then
+  ( "$HOME/.pi/agent/launch" --warm >/dev/null 2>&1 & )
 fi
 
-# pi behind fnox's credential proxy, so ctx7 and curl to Exa get the keys
-# without pi or its commands holding them (launch).
+# pi behind fnox's credential proxy: pi, ctx7 and curl to Exa get placeholders,
+# and fnox adds the real keys to their requests (launch). `command pi` runs pi
+# without it, and without keys.
 pi() { "$HOME/.pi/agent/launch" "$@"; }
