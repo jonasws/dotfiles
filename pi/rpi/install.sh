@@ -33,11 +33,11 @@ ln -sfn "$(dirname "$here")/themes"   "$agent/themes"
 ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
 ln -sfn "$here/anthropic-key"         "$agent/anthropic-key"
 ln -sfn "$here/fnox.toml"             "$agent/fnox.toml"
-# ctx7 and exa behind fnox's credential proxy. settings.json's
-# shellCommandPrefix puts ~/.pi/agent/bin first on PATH in pi's bash tool.
-ln -sfn "$here/bin"                   "$agent/bin"
-ln -sfn "$here/fnox"                  "$agent/fnox"
+# launch: pi behind fnox's credential proxy (bashrc's pi function runs it).
+ln -sfn "$here/launch"                "$agent/launch"
 mkdir -p "$agent/skills"
+# Links from the earlier per-tool wrappers, now replaced by launch.
+for old in bin fnox; do [ -L "$agent/$old" ] && rm -f "$agent/$old"; done
 ln -sfn "$here/skills/web-research"   "$agent/skills/web-research"
 
 # auth.json is pi's own file (/login writes to it), so it is never linked, and

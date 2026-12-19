@@ -1,4 +1,4 @@
-# Sourced by anthropic-key and lib/proxied. Puts mise's shims (fnox, op, ctx7)
+# Sourced by anthropic-key, launch and verify. Puts mise's shims (fnox, op, ctx7)
 # on PATH and exports the 1Password service account token as
 # FNOX_OP_SERVICE_ACCOUNT_TOKEN, for fnox alone. The caller defines die().
 #
@@ -9,6 +9,12 @@
 # may be missing.
 PATH=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$HOME/.local/bin:$PATH
 export PATH
+
+# Inside pi, which launch starts behind fnox's proxy, these point at that
+# proxy. A fnox daemon started from there would keep them, and lose its way to
+# 1Password when that pi exits. fnox and op need no proxy.
+unset HTTPS_PROXY HTTP_PROXY ALL_PROXY https_proxy http_proxy all_proxy \
+  SSL_CERT_FILE NODE_EXTRA_CA_CERTS REQUESTS_CA_BUNDLE CURL_CA_BUNDLE DENO_CERT NODE_USE_ENV_PROXY
 
 load_op_token() {
   _dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic

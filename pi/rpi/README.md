@@ -9,13 +9,12 @@ rpi/
 ├── settings.json          # Mocha, Claude Opus 5.5 only, quiet startup (copied, not linked)
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── anthropic-key          # prints the key: fnox → 1Password service account, daemon-cached
-├── fnox.toml              # fnox config: Homelab vault, ANTHROPIC_API_KEY, daemon
-├── fnox/                  # one fnox config per proxied tool: exa.toml, context7.toml
-├── bin/                   # ctx7 and exa, each behind fnox's credential proxy
-├── lib/                   # op-token.sh (token for fnox), proxied, exa-api (curl)
-├── skills/web-research/   # tells pi when and how to use ctx7 and exa
+├── fnox.toml              # fnox: Homelab vault, the three keys, daemon, proxy rules
+├── launch                 # `pi` (bashrc): pi behind fnox's credential proxy
+├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
+├── skills/web-research/   # tells pi how to use ctx7 and Exa (curl)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
-├── bashrc                 # sourced by ~/.bashrc: mise, and fnox warmed at sign-in
+├── bashrc                 # sourced by ~/.bashrc: mise, fnox warmed at sign-in, pi()
 ├── install.sh             # links all of the above into ~/.pi/agent
 └── verify                 # checks the key chain end to end
 ```
@@ -103,31 +102,38 @@ never written to the Pi's disk.
 
 ## Context7 and Exa
 
-pi's bash tool runs `ctx7` (Context7's CLI, `npm:ctx7` in mise) and `exa`
-(`lib/exa-api`, curl against Exa's API: Exa publishes no CLI). Both start behind
-[fnox's credential proxy](https://fnox.jdx.dev/guide/proxy): the command gets
-a placeholder `CONTEXT7_API_KEY` or `EXA_API_KEY`, and the proxy puts the real
-key into the request header, for one host only (`context7.com`,
-`api.exa.ai`), and refuses every other host. So the keys are read when a tool
-runs, through the fnox daemon (1Password once, then memory), and are never in
-pi's environment, the agent's shell or the tool's process.
+`pi` in your shell is a function (`bashrc`) that runs `launch`:
+`fnox proxy run -- pi`, configured by `fnox.toml`'s `[proxy]`
+([credential proxy](https://fnox.jdx.dev/guide/proxy)). pi and every command
+it runs get placeholders in `CONTEXT7_API_KEY` and `EXA_API_KEY`, plus
+`HTTPS_PROXY` and a CA pointing at fnox. fnox puts the real key into the
+request header only for `context7.com` and `api.exa.ai`, and lets other hosts
+through untouched (`egress = "permissive"`). The keys come through the fnox
+daemon (1Password once, then memory) and are never in pi's environment, the
+agent's shell or a tool's process.
+
+- `ctx7` is Context7's CLI (`npm:ctx7` in mise). Exa publishes no CLI, so the
+  skill has pi call Exa's API with curl.
+- Before starting the proxy, `launch` checks that both keys can be read: a
+  proxy that cannot read a key refuses to start. If one is missing, pi starts
+  without the proxy and says why.
+- `launch` removes the service account token from pi's environment.
+  `anthropic-key` decrypts its own copy.
 
 1. In 1Password, vault `Homelab`: items `Context7 API key` and `Exa API key`,
    field `password`. The service account already reads that vault. Other
-   names: change `value` in `fnox/context7.toml` and `fnox/exa.toml`.
-2. `install.sh` links `bin/`, `fnox/` and the skill into `~/.pi/agent`, and
-   `settings.json`'s `shellCommandPrefix` puts `~/.pi/agent/bin` first on PATH
-   in pi's bash tool, ahead of mise's `ctx7`. In your own shell, `bashrc`
-   defines `ctx7` and `exa` as functions that call the same wrappers.
-3. `verify` checks that a proxied command sees a placeholder and no token,
-   then runs `ctx7 library react` and `exa fetch https://example.com`
-   (about $0.001).
+   names: change `value` in `fnox.toml`.
+2. `install.sh` links `launch` and the skill into `~/.pi/agent`.
+3. `verify` runs a command behind the same proxy. It checks that the command
+   sees a placeholder and no token, then runs `ctx7 library react` and Exa's
+   `/contents` for example.com (about $0.001).
 
 Limits: without a sandbox, the agent runs as your user and could decrypt the
 service account token and run `fnox get` itself, as for the Anthropic key. The
 proxy keeps keys out of environments, transcripts and logs, and confines each
-key to its host; it is not a wall. A 401 from either tool means the key in
-1Password is wrong. `FNOX_PROXY_LOG=info exa …` shows the proxy's own lines.
+key to its host; it is not a wall. `fnox proxy run --sandbox` would make it
+one. `command pi` runs pi without the proxy. `FNOX_PROXY_LOG=info pi` shows
+the proxy's per-request lines, drawn over pi's screen.
 
 Rotate the Anthropic key in 1Password, then `anthropic-key --refresh`: pi
 picks up the new one at its next start. Lost Pi: revoke the service account token and archive the workspace.

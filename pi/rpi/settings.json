@@ -9,6 +9,5 @@
   "quietStartup": true,
   "collapseChangelog": true,
   "hideThinkingBlock": true,
-  "editorPaddingX": 1,
-  "shellCommandPrefix": "PATH=\"$HOME/.pi/agent/bin:$PATH\""
+  "editorPaddingX": 1
 }

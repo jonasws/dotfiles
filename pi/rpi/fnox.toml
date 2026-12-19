@@ -1,6 +1,9 @@
 #:schema https://fnox.jdx.dev/schema.json
 
-# fnox config for pi on the Raspberry Pi. install.sh links it to
+# fnox config for pi on the Raspberry Pi: the Anthropic key, which pi reads
+# through anthropic-key (`fnox get`), and the Exa and Context7 keys, which
+# fnox's credential proxy adds to requests (launch, `fnox proxy run`).
+# install.sh links it to
 # ~/.pi/agent/fnox.toml, and anthropic-key reads it with `fnox -c` from $HOME,
 # so no project's fnox.toml mixes in (a global ~/.config/fnox/config.toml would).
 #
@@ -30,3 +33,28 @@ vault = "Homelab"
 # op://Homelab/Anthropic API key/password. env = false: never exported by
 # `fnox exec`; anthropic-key reads it with `fnox get`.
 ANTHROPIC_API_KEY = { provider = "homelab", value = "Anthropic API key/password", env = false }
+# op://Homelab/Exa API key/password and op://Homelab/Context7 API key/password.
+# Only in the proxy rules below: pi and its commands get placeholders.
+EXA_API_KEY = { provider = "homelab", value = "Exa API key/password", env = false }
+CONTEXT7_API_KEY = { provider = "homelab", value = "Context7 API key/password", env = false }
+
+# `launch` runs pi as `fnox proxy run -- pi`. pi and every command it runs get
+# placeholders in EXA_API_KEY and CONTEXT7_API_KEY, and HTTPS_PROXY pointing at
+# fnox; fnox swaps in the real key only for requests to that key's host.
+# https://fnox.jdx.dev/guide/proxy
+[proxy]
+# Other hosts (Anthropic, git, package registries) pass through untouched.
+# "strict" would refuse them; it only pays off with a sandbox.
+egress = "permissive"
+
+[[proxy.rules]]
+secret = "EXA_API_KEY"
+domain = "api.exa.ai"
+header = "x-api-key"
+
+[[proxy.rules]]
+secret = "CONTEXT7_API_KEY"
+domain = "context7.com"
+header = "authorization"
+# ctx7 checks for the ctx7sk- prefix before it sends anything.
+placeholder = "ctx7sk-fnox-proxy-placeholder"

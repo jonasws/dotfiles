@@ -1,0 +1,38 @@
+#!/bin/sh
+# Starts pi behind fnox's credential proxy (`fnox proxy run`, configured in
+# ~/.pi/agent/fnox.toml): pi and every command it runs see placeholder
+# EXA_API_KEY and CONTEXT7_API_KEY, and fnox adds the real keys to requests to
+# api.exa.ai and context7.com. bashrc makes `pi` run this.
+# https://fnox.jdx.dev/guide/proxy
+set -eu
+die() { printf 'pi launch: %s\n' "$*" >&2; exit 1; }
+here=$(dirname "$(readlink -f "$0")")
+. "$here/lib/op-token.sh"
+cfg=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/fnox.toml
+real=$(mise which pi 2>/dev/null) || die "pi not installed (mise install pi)"
+dir=$PWD
+
+why=
+if ( load_op_token ) 2>/dev/null; then
+  load_op_token
+  # fnox runs from $HOME: its daemon keys its cache on the working directory.
+  cd "$HOME"
+  # A proxy whose key cannot be read refuses to start, so check first. From the
+  # daemon's cache this takes milliseconds; a cold cache reads 1Password.
+  for k in EXA_API_KEY CONTEXT7_API_KEY; do
+    fnox -c "$cfg" --non-interactive get "$k" >/dev/null 2>&1 \
+      || { why="fnox cannot read $k (fnox -c $cfg get $k)"; break; }
+  done
+else
+  why="no 1Password service account token"
+fi
+if [ -n "$why" ]; then
+  printf 'pi launch: %s; starting pi without the Exa and Context7 keys\n' "$why" >&2
+  unset FNOX_OP_SERVICE_ACCOUNT_TOKEN
+  cd "$dir"
+  exec "$real" "$@"
+fi
+# The token is fnox's alone (env -u); pi's anthropic-key decrypts its own.
+# RUST_LOG=error keeps fnox's per-request lines off pi's screen.
+exec env RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run -- \
+  env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN -u RUST_LOG -C "$dir" "$real" "$@"

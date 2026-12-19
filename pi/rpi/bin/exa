@@ -1,6 +1,0 @@
-#!/bin/sh
-# exa: Exa web search behind fnox's credential proxy (lib/exa-api does the
-# requests). It sees a placeholder EXA_API_KEY; the proxy sends the real key to
-# api.exa.ai only.
-here=$(dirname "$(readlink -f "$0")")
-exec "$here/../lib/proxied" exa "$here/../lib/exa-api" "$@"

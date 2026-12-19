@@ -15,7 +15,6 @@ if [ -x "$HOME/.pi/agent/anthropic-key" ]; then
   ( "$HOME/.pi/agent/anthropic-key" >/dev/null 2>&1 & )
 fi
 
-# ctx7 and exa through fnox's credential proxy, as pi runs them; mise's own
-# ctx7 would come first on PATH and run without a key.
-ctx7() { "$HOME/.pi/agent/bin/ctx7" "$@"; }
-exa() { "$HOME/.pi/agent/bin/exa" "$@"; }
+# pi behind fnox's credential proxy, so ctx7 and curl to Exa get the keys
+# without pi or its commands holding them (launch).
+pi() { "$HOME/.pi/agent/launch" "$@"; }
