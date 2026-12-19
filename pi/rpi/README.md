@@ -42,11 +42,12 @@ The key is never written to the Pi's disk.
    spend limit, and a key in it used nowhere else. Archiving the workspace
    kills the key
    ([Workspaces](https://platform.claude.com/docs/en/build-with-claude/workspaces)).
-2. **1Password:** a vault `Raspberry Pi` holding only an API Credential item
-   `Anthropic API key`, and a service account with read access to that vault
-   alone ([Service accounts](https://developer.1password.com/docs/service-accounts/)).
-   The token opens everything the service account can read, which is why the
-   vault holds nothing else. Another reference: set `PI_ANTHROPIC_KEY_REF`.
+2. **1Password:** the key is the item `Anthropic API key` in the vault
+   `Homelab` (`op://Homelab/Anthropic API key/credential`; for a Password item
+   the field is `password`). A service account with read access to that vault
+   alone fetches it ([Service accounts](https://developer.1password.com/docs/service-accounts/)).
+   The token reads everything in `Homelab`, and the Pi's user (pi included)
+   can decrypt the token. Another reference: set `PI_ANTHROPIC_KEY_REF`.
 3. **The token on the Pi**, encrypted and bound to this host and user:
 
    ```sh

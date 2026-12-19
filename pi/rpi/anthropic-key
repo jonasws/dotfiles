@@ -9,7 +9,7 @@
 # is useless. A plain 0400 token file is the fallback where that is unavailable.
 set -eu
 
-ref=${PI_ANTHROPIC_KEY_REF:-"op://Raspberry Pi/Anthropic API key/credential"}
+ref=${PI_ANTHROPIC_KEY_REF:-"op://Homelab/Anthropic API key/credential"}
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
 
 if [ -r "$dir/op-token.cred" ]; then
