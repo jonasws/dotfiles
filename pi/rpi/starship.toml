@@ -16,6 +16,9 @@ $git_branch\
 $git_state\
 $git_status\
 $cmd_duration\
+${custom.temp}\
+${custom.temp_warm}\
+${custom.temp_hot}\
 $line_break\
 $python\
 $character"""
@@ -76,6 +79,34 @@ format = "[$virtualenv]($style) "
 style = "overlay1"
 detect_extensions = []
 detect_files = []
+
+# CPU temperature (not part of the Pure preset), coloured by how close the Pi 4
+# is to throttling at 80°C: grey below 65, yellow below 80, red from 80.
+# Hidden where there is no sensor (the Mac) and with STARSHIP_CPU_TEMP=0.
+# Each module runs a small sh; PI_TEMP_FILE overrides the sensor for testing.
+[custom.temp]
+description = "CPU temperature below 65°C"
+shell = ["sh"]
+when = 'f=${PI_TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}; [ "${STARSHIP_CPU_TEMP:-1}" != 0 ] && [ -r "$f" ] && [ "$(cat "$f")" -lt 65000 ]'
+command = 'echo $(( $(cat "${PI_TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}") / 1000 ))°C'
+style = "overlay1"
+format = "[$output]($style) "
+
+[custom.temp_warm]
+description = "CPU temperature from 65°C, nearing throttling"
+shell = ["sh"]
+when = 'f=${PI_TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}; [ "${STARSHIP_CPU_TEMP:-1}" != 0 ] && [ -r "$f" ] && t=$(cat "$f") && [ "$t" -ge 65000 ] && [ "$t" -lt 80000 ]'
+command = 'echo $(( $(cat "${PI_TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}") / 1000 ))°C'
+style = "yellow"
+format = "[$output]($style) "
+
+[custom.temp_hot]
+description = "CPU temperature from 80°C, where the Pi 4 throttles"
+shell = ["sh"]
+when = 'f=${PI_TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}; [ "${STARSHIP_CPU_TEMP:-1}" != 0 ] && [ -r "$f" ] && [ "$(cat "$f")" -ge 80000 ]'
+command = 'echo $(( $(cat "${PI_TEMP_FILE:-/sys/class/thermal/thermal_zone0/temp}") / 1000 ))°C'
+style = "bold red"
+format = "[$output]($style) "
 
 # https://github.com/catppuccin/starship/blob/main/themes/mocha.toml
 [palettes.catppuccin_mocha]
