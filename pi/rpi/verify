@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Checks the Pi's Anthropic key chain: op signature, service account scope,
+# the key, the helper and pi. Prints lengths, never the key. Run on the Pi.
+set -u
+ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
+fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
+failed=0
+ref=${PI_ANTHROPIC_KEY_REF:-'op://Homelab/Anthropic API key/credential'}
+cred=~/.config/pi-anthropic/op-token.cred
+
+# 1. The op binary is signed by 1Password
+op=$(mise which op) || { fail "op not installed (mise use -g 1password)"; exit 1; }
+curl -fsSL https://downloads.1password.com/linux/keys/1password.asc | gpg --batch --quiet --import 2>/dev/null
+if gpg --batch --status-fd 1 --verify "$(dirname "$op")/op.sig" "$op" 2>/dev/null \
+    | grep -q '^\[GNUPG:\] VALIDSIG 3FEF9748469ADBE15DA7CA80AC2D62742012EA22'; then
+  ok "op $("$op" --version) signed by 3FEF…EA22"
+else
+  fail "op signature does not verify"
+fi
+
+# 2. The service account token decrypts
+if OP_SERVICE_ACCOUNT_TOKEN=$(systemd-creds decrypt --user --name=op-token "$cred" - 2>/dev/null) \
+    && [ -n "$OP_SERVICE_ACCOUNT_TOKEN" ]; then
+  export OP_SERVICE_ACCOUNT_TOKEN
+  ok "token decrypts from $cred"
+else
+  fail "cannot decrypt $cred"; exit 1
+fi
+
+# 3. It is a service account, scoped to Homelab only
+"$op" whoami 2>/dev/null | grep -q 'SERVICE_ACCOUNT' \
+  && ok "authenticated as a service account" || fail "op whoami failed"
+vaults=$("$op" vault list 2>/dev/null | tail -n +2 | awk '{ $1=""; sub(/^ /, ""); print }')
+[ "$vaults" = "Homelab" ] \
+  && ok "can read exactly one vault: Homelab" \
+  || fail "vaults readable: $(printf '%s' "$vaults" | paste -sd, -)"
+
+# 4. The key resolves (length and prefix only, never the key)
+key=$("$op" read --no-newline "$ref" 2>/dev/null)
+case $key in
+  sk-ant-*) ok "op read $ref: ${#key} chars, sk-ant-…" ;;
+  "")       fail "op read $ref returned nothing (field name?)" ;;
+  *)        fail "op read $ref does not look like an Anthropic key" ;;
+esac
+unset key OP_SERVICE_ACCOUNT_TOKEN
+
+# 5. The chain pi uses: helper script, then pi itself
+n=$(~/.pi/agent/anthropic-key 2>/dev/null | wc -c)
+[ "$n" -gt 0 ] && ok "~/.pi/agent/anthropic-key prints $n chars" || fail "helper prints nothing"
+[ "$(pi auth check --provider anthropic 2>/dev/null)" = ready ] \
+  && ok "pi auth check: ready" || fail "pi auth check: $(pi auth check --provider anthropic 2>&1)"
+
+[ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"
+[ "$failed" = 0 ]

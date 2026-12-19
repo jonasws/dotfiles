@@ -9,7 +9,8 @@ rpi/
 ├── settings.json          # Mocha, Anthropic default model, quiet startup
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── anthropic-key          # prints the key: 1Password service account → op read
-└── install.sh             # links all of the above into ~/.pi/agent
+├── install.sh             # links all of the above into ~/.pi/agent
+└── verify                 # checks the key chain end to end
 ```
 
 The themes are the shared ones in [`../themes`](../themes). These files are not
@@ -59,7 +60,8 @@ The key is never written to the Pi's disk.
    not a stolen SD card. Where `systemd-creds --user` is unavailable (systemd
    < 256), store the token in `~/.config/pi-anthropic/op-token`, mode 0400.
 
-4. Check: `~/.pi/agent/anthropic-key | wc -c` prints the key's length, and
+4. Check: `pi/rpi/verify` runs every check (signature, scope, key, pi). By hand:
+   `~/.pi/agent/anthropic-key | wc -c` prints the key's length, and
    `/login` in pi lists Anthropic as configured.
 
 Rotate the Anthropic key in 1Password: pi picks up the new one at its next
