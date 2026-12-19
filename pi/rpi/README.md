@@ -20,8 +20,12 @@ in `mise.toml`'s `[dotfiles]`: `mise dot apply` on the Pi would link the Mac set
 On the Pi, with these dotfiles checked out:
 
 1. Node ≥ 22.19 and pi: `mise use -g node@lts npm:@earendil-works/pi-coding-agent`.
-2. 1Password CLI, from 1Password's apt repository (has arm64):
-   <https://developer.1password.com/docs/cli/get-started/>.
+2. 1Password CLI: `mise use -g 1password`. mise does not check its signature
+   (`mise tool 1password` shows `Security: [none]`), so check it once:
+   `curl -fsSL https://downloads.1password.com/linux/keys/1password.asc | gpg --import`,
+   then `gpg --verify "$(dirname "$(mise which op)")/op.sig" "$(mise which op)"`
+   must say `Good signature` from key `3FEF 9748 469A DBE1 5DA7 CA80 AC2D 6274 2012 EA22`
+   ([Verify 1Password CLI](https://developer.1password.com/docs/cli/verify/)).
 3. `pi/rpi/install.sh`
 4. The key, below.
 5. Optional: `export PI_SKIP_VERSION_CHECK=1` in the shell rc, since mise updates pi.
