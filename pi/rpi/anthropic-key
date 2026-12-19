@@ -16,7 +16,6 @@ set -eu
 
 agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
 cfg=${PI_ANTHROPIC_FNOX_CONFIG:-$agent/fnox.toml}
-dir=${XDG_CONFIG_HOME:-$HOME/.config}/pi-anthropic
 log=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-error
 # One line per run (time, parent command, outcome; never the key), for verify.
 runlog=${XDG_CACHE_HOME:-$HOME/.cache}/pi-anthropic/last-run
@@ -40,35 +39,17 @@ mkdir -p "$(dirname "$log")"
 printf '%s anthropic-key: started and did not finish; killed after 10 s by pi? warm it: %s >/dev/null\n' \
   "$(date '+%F %T')" "$0" >"$log"
 
-# pi runs this with sh -c, which reads no rc file, so mise's activation may be
-# missing. mise's shims put fnox, and op (which fnox runs), on PATH.
-PATH=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims:$HOME/.local/bin:$PATH
-command -v fnox >/dev/null || die "fnox not found (mise use -g fnox)"
-command -v op >/dev/null || die "op not found (mise use -g 1password)"
+# mise's shims on PATH, and the service account token for fnox alone.
+. "$(dirname "$(readlink -f "$0")")/lib/op-token.sh"
+load_op_token
 [ -r "$cfg" ] || die "no fnox config at $cfg (run pi/rpi/install.sh)"
-
-# The token goes to fnox only, never to an rc file. The daemon's cache is keyed
-# on it, so every call must pass the same token: rotate it and the cache empties.
-if [ -r "$dir/op-token.cred" ]; then
-  command -v systemd-creds >/dev/null || die "systemd-creds not found"
-  token=$(systemd-creds decrypt --user --name=op-token "$dir/op-token.cred" - 2>"$err") \
-    || die "systemd-creds decrypt failed: $(cat "$err")"
-elif [ -r "$dir/op-token" ]; then
-  token=$(cat "$dir/op-token")
-else
-  die "no service account token in $dir (see pi/rpi/README.md)"
-fi
-case $token in
-  ops_*) ;;
-  *) die "the stored token does not start with ops_; store it again" ;;
-esac
 
 refresh=
 [ "${1:-}" = --refresh ] && refresh=--refresh
 # The same directory every time: with share_across_commands the daemon keys
 # its cache on the working directory too.
 cd "$HOME"
-key=$(FNOX_OP_SERVICE_ACCOUNT_TOKEN=$token fnox -c "$cfg" --non-interactive \
+key=$(fnox -c "$cfg" --non-interactive \
   get $refresh ANTHROPIC_API_KEY 2>"$err") \
   || die "fnox get ANTHROPIC_API_KEY failed: $(tr '\n' ' ' <"$err")"
 [ -n "$key" ] || die "fnox returned an empty value"

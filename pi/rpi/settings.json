@@ -3,9 +3,12 @@
   "theme": "catppuccin-mocha",
   "defaultProvider": "anthropic",
   "defaultModel": "claude-opus-5-5",
-  "enabledModels": ["anthropic/claude-opus-5-5"],
+  "enabledModels": [
+    "anthropic/claude-opus-5-5"
+  ],
   "quietStartup": true,
   "collapseChangelog": true,
   "hideThinkingBlock": true,
-  "editorPaddingX": 1
+  "editorPaddingX": 1,
+  "shellCommandPrefix": "PATH=\"$HOME/.pi/agent/bin:$PATH\""
 }

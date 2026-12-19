@@ -1,0 +1,38 @@
+#:schema https://fnox.jdx.dev/schema.json
+
+# Exa's API key behind fnox's credential proxy, for bin/exa (lib/proxied runs
+# it with `fnox -c ~/.pi/agent/fnox/exa.toml proxy run`). The command gets a
+# placeholder; the real key goes only into the x-api-key header of requests to
+# api.exa.ai. https://fnox.jdx.dev/guide/proxy
+#
+# One config per tool: [proxy] is top-level only, and a proxy resolves every
+# rule's secret before it starts, so a missing key for one tool would stop the other.
+
+if_missing = "error"
+
+# The same daemon as ~/.pi/agent/fnox.toml (socket_scope = "user"): the key is
+# read from 1Password once and then kept in memory.
+[daemon]
+enabled = true
+socket_scope = "user"
+share_across_commands = true
+idle_timeout = "12h"
+max_cache_ttl = "12h"
+
+[providers.homelab]
+type = "1password"
+vault = "Homelab"
+
+[secrets]
+# op://Homelab/Exa API key/password
+EXA_API_KEY = { provider = "homelab", value = "Exa API key/password", env = false }
+
+[proxy]
+egress = "strict"   # every other host is refused
+
+[[proxy.rules]]
+secret = "EXA_API_KEY"
+domain = "api.exa.ai"
+header = "x-api-key"
+methods = ["POST"]
+paths = ["/search", "/contents"]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the Pi's Anthropic key chain: op signature, service account scope,
-# the key, fnox, the helper and pi. Prints lengths, never the key. Run on the Pi.
+# the key, fnox, the helper, pi, and ctx7 and exa behind fnox's proxy. Prints lengths, never the key. Run on the Pi.
 set -u
 ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
@@ -98,6 +98,27 @@ if out=$("$here/anthropic-auth-check" 2>&1); then
   ok "Anthropic API: $(printf '%s' "$out" | tail -n 1 | sed 's/^PASS  //')"
 else
   fail "Anthropic API: $(printf '%s' "$out" | grep -v '^key ' | sed 's/^FAIL  //; s/^ *//' | paste -sd' ' -)"
+fi
+
+# 8. ctx7 and exa through fnox's credential proxy (placeholders only)
+agent=${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}
+env_seen=$("$agent/bin/../lib/proxied" exa env 2>&1 || true)
+case $env_seen in
+  *ops_*) fail "the service account token reaches proxied commands" ;;
+  *EXA_API_KEY=fnox_proxy_*) ok "proxied commands see a placeholder key and no token" ;;
+  *EXA_API_KEY=*) fail "proxied commands see a real EXA_API_KEY" ;;
+  *) fail "proxy for exa did not start: $(printf '%s' "$env_seen" | tail -n 2 | paste -sd' ' -)" ;;
+esac
+if out=$("$agent/bin/ctx7" library react 2>&1); then
+  ok "ctx7 library react: $(printf '%s' "$out" | grep -m1 -o '/[a-z0-9._-]*/[a-z0-9._-]*' || echo answered)"
+else
+  fail "ctx7: $(printf '%s' "$out" | tail -n 2 | paste -sd' ' -)"
+fi
+# exa fetch costs about $0.001; search would cost more.
+if out=$("$agent/bin/exa" fetch -c 200 https://example.com 2>&1); then
+  ok "exa fetch https://example.com: $(printf '%s' "$out" | head -n 1)"
+else
+  fail "exa: $(printf '%s' "$out" | tail -n 2 | paste -sd' ' -)"
 fi
 
 [ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"

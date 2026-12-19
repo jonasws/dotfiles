@@ -1,0 +1,72 @@
+#!/bin/sh
+# Exa web search from the shell: search and fetch, with curl and jq. Run it as
+# `exa`, which starts it behind fnox's proxy; EXA_API_KEY here is a placeholder.
+# API: https://exa.ai/docs/reference/search, https://exa.ai/docs/reference/get-contents
+set -eu
+usage() {
+  cat <<'U'
+usage: exa search [-n N] [-t lite|auto|deep] [--text] [--json] QUERY…
+       exa fetch  [-c CHARS] [--json] URL…
+
+search   ranked pages with query-relevant highlights (type auto, 5 results)
+         --text adds each page's text (up to 4000 chars); -t deep for synthesis
+fetch    the text of known URLs, as markdown (up to 12000 chars each)
+--json   the API's JSON response
+U
+  exit "${1:-0}"
+}
+jq=$(command -v jq || command -v jaq) || { echo "exa: needs jq or jaq" >&2; exit 1; }
+[ -n "${EXA_API_KEY:-}" ] || { echo "exa: no EXA_API_KEY; run exa, not lib/exa-api" >&2; exit 1; }
+
+cmd=${1:-}; [ $# -gt 0 ] && shift
+n=5 type=auto text=false json=false chars=12000
+while [ $# -gt 0 ]; do
+  case $1 in
+    -n) n=$2; shift 2 ;;
+    -t) type=$2; shift 2 ;;
+    -c) chars=$2; shift 2 ;;
+    --text) text=true; shift ;;
+    --json) json=true; shift ;;
+    -h|--help) usage ;;
+    --) shift; break ;;
+    -*) echo "exa: unknown option $1" >&2; usage 2 ;;
+    *) break ;;
+  esac
+done
+[ $# -gt 0 ] || usage 2
+
+case $cmd in
+  search)
+    path=/search
+    body=$("$jq" -n --arg q "$*" --arg t "$type" --argjson n "$n" --argjson text "$text" \
+      '{query: $q, type: $t, numResults: $n,
+        contents: ({highlights: true} + (if $text then {text: {maxCharacters: 4000}} else {} end))}')
+    ;;
+  fetch)
+    path=/contents
+    body=$(printf '%s\n' "$@" | "$jq" -R . | "$jq" -s --argjson c "$chars" \
+      '{urls: ., text: {maxCharacters: $c}}')
+    ;;
+  -h|--help|help|"") usage ;;
+  *) echo "exa: unknown command $cmd" >&2; usage 2 ;;
+esac
+
+out=$(mktemp); trap 'rm -f "$out"' EXIT
+code=$(printf '%s' "$body" | curl -sS --max-time 60 -o "$out" -w '%{http_code}' \
+  -X POST "https://api.exa.ai$path" \
+  -H "x-api-key: $EXA_API_KEY" -H 'content-type: application/json' --data-binary @-) || {
+  echo "exa: request failed (curl exit $?)" >&2; exit 1; }
+if [ "$code" != 200 ]; then
+  msg=$("$jq" -r '.error // .message // empty' "$out" 2>/dev/null || true)
+  echo "exa: HTTP $code${msg:+: $msg}" >&2
+  exit 1
+fi
+if $json; then cat "$out"; echo; exit 0; fi
+"$jq" -r '
+  (.results[] |
+    "## \(.title // .url)\n\(.url)" +
+    (if .publishedDate then "\npublished \(.publishedDate[0:10])" else "" end) +
+    (if (.highlights // []) | length > 0 then "\n\n" + (.highlights | map("> " + gsub("\n"; " ")) | join("\n")) else "" end) +
+    (if .text then "\n\n" + .text else "" end) + "\n"),
+  ((.statuses // [])[] | select(.status != "success") | "failed: \(.id): \(.error.tag // .status)")
+' "$out"
