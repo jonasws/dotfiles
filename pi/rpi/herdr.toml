@@ -1,0 +1,14 @@
+# herdr on the Pi, linked to ~/.config/herdr/config.toml by phone-setup.
+# herdr/config.toml in the repo root is the Mac's (keys, popups, plugins);
+# this keeps only what a headless box driven from a phone needs.
+# `herdr --default-config` prints the rest.
+onboarding = false
+
+# Catppuccin Mocha
+[theme.custom]
+sidebar_bg = "#181825"
+active_row_bg = "#313244"
+selection_bg = "#45475a"
+accent = "#cba6f7"
+overlay0 = "#7f849c"
+overlay1 = "#9399b2"

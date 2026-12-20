@@ -17,7 +17,11 @@ rpi/
 ├── starship.toml          # starship's Pure preset: plain text, ❯ on its own line
 ├── bashrc                 # sourced by ~/.bashrc: mise, atuin, starship, fnox warmed at sign-in, pi()
 ├── install.sh             # links pi's files into ~/.pi/agent, the mise, atuin and starship configs
-└── verify                 # checks the key chain end to end
+├── phone-setup            # herdr service, Collie, Tailscale operator and linger
+├── herdr.toml             # herdr on the Pi: Mocha, no onboarding
+├── collie.toml            # Collie: mirror herdr, no telemetry
+├── launchers.toml         # Collie's + Launch rows: pi, pi --continue, pi --resume
+└── verify                 # checks the key chain, then the PWA on the MagicDNS name
 ```
 
 The themes are the shared ones in [`../themes`](../themes). These files are not
@@ -31,7 +35,7 @@ On the Pi, with these dotfiles checked out:
    `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`,
    `starship.toml` to `~/.config/starship.toml` and pi's files into
    `~/.pi/agent`.
-2. `sudo apt install bubblewrap` for fnox's sandbox, then `mise install`:
+2. `sudo apt install bubblewrap jq` for fnox's sandbox and the scripts, then `mise install`:
    1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code, ast-grep,
    atuin, fd, fx, jaq, nushell, ripgrep and starship. No Node, no lockfile.
    Then `pi/rpi/install.sh` again: it needs atuin installed to write pi's
@@ -54,6 +58,7 @@ On the Pi, with these dotfiles checked out:
    (`max_cache_ttl`), so pi starts at once.
 4. The keys, below. Then a new shell, and `pi/rpi/verify`.
 5. Optional: `export PI_SKIP_VERSION_CHECK=1` in the shell rc, since mise updates pi.
+6. The phone, below: `pi/rpi/phone-setup`, then `pi/rpi/verify` again.
 
 ## The keys: fnox's credential proxy
 
@@ -190,3 +195,62 @@ Rotate a key in 1Password, then
 `fnox -c ~/dotfiles/pi/rpi/fnox.toml daemon clear` (or `daemon stop`): the next pi
 start reads the new one. Lost Pi: revoke the service account token and
 archive the workspace.
+
+## The phone: Collie and herdr
+
+[Collie](https://github.com/AltanS/collie) is a PWA that mirrors terminal
+sessions. Its bridge listens on `127.0.0.1:8787`; `collie start` publishes it
+on the tailnet with `tailscale serve`, so the phone opens
+`https://<pi>.<tailnet>.ts.net` over Tailscale, with a real certificate.
+herdr runs the sessions; SSH from Termius or Ghostty attaches to the same ones
+with `herdr`.
+
+Once, in the [Tailscale admin console](https://login.tailscale.com/admin/dns):
+MagicDNS and **Enable HTTPS** on. Then `pi/rpi/phone-setup`, which:
+
+- sets `tailscale set --operator=$USER`, so Collie may run `tailscale serve`
+  ([install.md](https://github.com/AltanS/collie/blob/main/docs/install.md#before-you-start));
+- turns on linger, so user services run with nobody signed in;
+- installs herdr if missing, links `herdr.toml`, and runs `herdr server` as
+  `herdr.service`, so sessions exist before anyone attaches;
+- installs Collie (`colliepwa.dev/install.sh`, arm64 binary), links
+  `collie.toml` and `launchers.toml`, runs `COLLIE_MUX=herdr collie start`
+  (the `collie.service` user unit plus `tailscale serve`), sets
+  `COLLIE_TRUSTED_USER` to your tailnet login and writes Web Push keys.
+
+On the phone: Tailscale on, open the URL, run `collie pair` on the Pi, install
+to the home screen. `verify` checks the units, linger, MagicDNS, the
+certificate, the operator, `tailscale serve`, and fetches
+`https://<pi>.<tailnet>.ts.net/api/health` (the one unpaired route) and `/` by
+the MagicDNS name, the path the phone takes. It runs on the Pi, so it does not
+prove a tailnet ACL lets the phone in.
+
+**herdr, not herdr-core.** Collie's [herdr page](https://github.com/AltanS/collie/blob/main/docs/herdr.md#herdr-core-notes):
+
+| | herdr (TUI server) | herdr-core (`hc`) |
+|---|---|---|
+| Spaces and tabs | From herdr | Need herdr-app (a desktop window) |
+| Mirror | Colour | Plain text |
+| pi's dialogs | Tappable | Escape only (by colour) |
+| Two pi in one folder | Works | Needs Collie's pi extension |
+
+What Collie does for pi, with no setup here:
+
+| Feature | How |
+|---|---|
+| Chat and History | Reads `~/.pi/agent/sessions` by the pane's folder; no hook |
+| Harness buttons | Model, Compact, Tree, Resume |
+| Send keys | Enter steers a turn; Alt+Enter queues |
+| + Launch | `launchers.toml`: types `pi` into a fresh shell, so launch applies |
+
+Skipped for now:
+
+- `pi-extension/collie-session-label.ts`: only for herdr-core.
+- WalkyTalky (`collie skill install pi`) and Collie's MCP server: pi would
+  call `collie` from inside fnox's sandbox, which blocks loopback HTTP;
+  whether its local socket gets through is untested.
+- A fresh pi pane shows an empty Chat until pi's first reply: pi writes its
+  log then.
+- From the New page, pick a project folder: `launch` refuses `~` as the
+  sandbox root.
+

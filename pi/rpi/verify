@@ -2,7 +2,7 @@
 # Checks the Pi's key chain: op signature, service account scope, the three
 # keys in 1Password, then pi, Anthropic, Exa, Context7 and the MCP servers
 # behind fnox's proxy, as launch runs them; codemode and atuin. Prints lengths,
-# never a key. Run on the Pi.
+# never a key; then herdr, Collie and the PWA on the MagicDNS name. Run on the Pi.
 set -u
 ok()   { printf '\033[32mPASS\033[0m %s\n' "$1"; }
 fail() { printf '\033[31mFAIL\033[0m %s\n' "$1"; failed=1; }
@@ -140,6 +140,43 @@ else
   [ -f ~/.pi/agent/extensions/atuin.ts ] \
     && ok "atuin's pi extension installed (~/.pi/agent/extensions/atuin.ts)" \
     || fail "no atuin pi extension (rerun install.sh after mise install)"
+fi
+
+# 8. The phone: herdr, Collie, and the PWA on the Pi's MagicDNS name (phone-setup)
+if ! command -v collie >/dev/null && [ ! -x ~/.local/bin/collie ]; then
+  echo "skip phone checks: Collie not installed (run phone-setup)"
+else
+  [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = yes ] \
+    && ok "linger on: herdr and Collie run with nobody signed in" \
+    || fail "linger off: sudo loginctl enable-linger $USER"
+  for unit in herdr collie; do
+    systemctl --user is-active --quiet "$unit" && ok "$unit.service active" \
+      || fail "$unit.service not active (systemctl --user status $unit)"
+  done
+  ts=$(tailscale status --json 2>/dev/null) || ts=
+  host=$(printf '%s' "$ts" | jq -r '.Self.DNSName // empty' 2>/dev/null | sed 's/\.$//')
+  if [ -z "$host" ]; then
+    fail "tailscale is not up (sudo tailscale up --operator=$USER)"
+  else
+    [ "$(printf '%s' "$ts" | jq -r '.CurrentTailnet.MagicDNSEnabled')" = true ] \
+      && ok "MagicDNS on: $host" || fail "MagicDNS off (https://login.tailscale.com/admin/dns)"
+    printf '%s' "$ts" | jq -e --arg h "$host" '.CertDomains // [] | index($h)' >/dev/null \
+      && ok "HTTPS certificate for $host" || fail "HTTPS off (Enable HTTPS at https://login.tailscale.com/admin/dns)"
+    [ "$(tailscale debug prefs 2>/dev/null | jq -r '.OperatorUser // ""')" = "$USER" ] \
+      && ok "tailscale operator is $USER" || fail "tailscale operator is not $USER: sudo tailscale set --operator=$USER"
+    tailscale serve status 2>/dev/null | grep -q '127.0.0.1:8787' \
+      && ok "tailscale serve: https://$host -> 127.0.0.1:8787" \
+      || fail "tailscale serve does not publish Collie (collie start)"
+    # Through the tailnet name, as the phone asks: DNS, the certificate, serve,
+    # the bridge. /api/health is the one route that needs no pairing.
+    if health=$(curl -fsS -m 10 "https://$host/api/health" 2>&1); then
+      ok "Collie $(printf '%s' "$health" | jq -r '.version // "?"') answers at https://$host/api/health"
+    else
+      fail "https://$host/api/health: $health"
+    fi
+    code=$(curl -sS -o /dev/null -m 10 -w '%{http_code}' "https://$host/" 2>/dev/null)
+    [ "$code" = 200 ] && ok "the PWA loads at https://$host/" || fail "https://$host/: HTTP $code"
+  fi
 fi
 
 [ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"

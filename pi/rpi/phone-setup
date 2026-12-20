@@ -1,0 +1,80 @@
+#!/bin/sh
+# Reaching pi from the phone: herdr runs the sessions, Collie mirrors them as a
+# PWA over Tailscale (https://<pi>.<tailnet>.ts.net). Run on the Pi after
+# install.sh; safe to rerun. Asks for sudo twice (tailscale operator, linger).
+#
+# Once, by hand, in https://login.tailscale.com/admin/dns: MagicDNS and HTTPS
+# certificates on. Then on the phone: Tailscale signed in to the same tailnet,
+# open the URL this prints, pair (collie pair), install to the home screen.
+# https://github.com/AltanS/collie/blob/main/docs/install.md
+set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+jq=$(command -v jq || command -v jaq || true)
+[ -n "$jq" ] || { echo "needs jq or jaq (mise install)"; exit 1; }
+link() { mkdir -p "$(dirname "$2")"; ln -sfn "$1" "$2"; }
+
+# Tailscale: up, MagicDNS and HTTPS on, and this user may run `tailscale serve`.
+command -v tailscale >/dev/null || { echo "install Tailscale first (user-data does)"; exit 1; }
+st=$(tailscale status --json) || { echo "tailscale is not up: sudo tailscale up --operator=$USER"; exit 1; }
+[ "$(printf '%s' "$st" | "$jq" -r '.CurrentTailnet.MagicDNSEnabled')" = true ] \
+  || echo "WARN MagicDNS is off: turn it on at https://login.tailscale.com/admin/dns"
+[ -n "$(printf '%s' "$st" | "$jq" -r '.CertDomains // [] | .[0] // empty')" ] \
+  || echo "WARN HTTPS certificates are off: Enable HTTPS at https://login.tailscale.com/admin/dns"
+if [ "$(tailscale debug prefs | "$jq" -r '.OperatorUser // ""')" != "$USER" ]; then
+  sudo tailscale set --operator="$USER"
+fi
+
+# Keep user services (herdr, Collie) running with nobody signed in.
+[ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] || sudo loginctl enable-linger "$USER"
+
+# herdr: the Pi's config, and its headless server as a user service, so the
+# sessions outlive SSH and exist before anyone attaches. `herdr` over SSH
+# attaches to the same server.
+command -v herdr >/dev/null || [ -x "$HOME/.local/bin/herdr" ] \
+  || curl -fsSL https://herdr.dev/install.sh | sh
+herdr=$(command -v herdr || echo "$HOME/.local/bin/herdr")
+link "$here/herdr.toml" "$cfg/herdr/config.toml"
+mkdir -p "$cfg/systemd/user"
+cat >"$cfg/systemd/user/herdr.service" <<EOF
+# Written by $here/phone-setup.
+[Unit]
+Description=herdr headless server
+
+[Service]
+ExecStart=$herdr server
+ExecStop=$herdr server stop
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now herdr.service
+
+# Collie: the standalone binary, mirroring herdr. Its config folder is herdr's
+# plugin folder on a host with herdr, so launchers.toml goes beside its .env.
+command -v collie >/dev/null || [ -x "$HOME/.local/bin/collie" ] \
+  || curl -fsSL https://colliepwa.dev/install.sh | sh
+collie=$(command -v collie || echo "$HOME/.local/bin/collie")
+link "$here/collie.toml" "$HOME/.collie/config.toml"
+cdir=$("$herdr" plugin config-dir herdr.collie 2>/dev/null) || cdir=$cfg/collie
+link "$here/launchers.toml" "$cdir/launchers.toml"
+
+COLLIE_MUX=herdr "$collie" start
+# Only your tailnet login may drive sessions, on top of per-device pairing.
+login=$(tailscale status --json | "$jq" -r '.User[(.Self.UserID|tostring)].LoginName // empty')
+if [ -n "$login" ] && ! grep -q '^COLLIE_TRUSTED_USER=' "$cdir/.env" 2>/dev/null; then
+  printf 'COLLIE_TRUSTED_USER=%s\n' "$login" >>"$cdir/.env"
+  restart=1
+fi
+# Web Push keys (Android takes push from a browser tab, too).
+if ! grep -q '^COLLIE_VAPID_PUBLIC' "$cdir/.env" 2>/dev/null; then
+  "$collie" push-keys && restart=1
+fi
+[ -z "${restart:-}" ] || "$collie" restart
+
+echo
+echo "Next: on the phone, open the tailnet URL above, then pair it: $collie pair"
+echo "Check everything with $here/verify"
