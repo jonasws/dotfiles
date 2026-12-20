@@ -172,7 +172,7 @@ MCP servers), in fnox's OS sandbox, bubblewrap on Linux
 | | Inside the sandbox |
 |---|---|
 | Writable | The git root pi started in, temporary files, `~/.pi/agent`, `~/.local/share/atuin`, `~/.cache` |
-| Hidden | `fnox.toml`, the service account token, `~/.ssh`, `~/.config/op`, `~/.gnupg` and similar |
+| Hidden | `fnox.toml`, the service account token, Collie's bridge registry and secrets, `~/.ssh`, `~/.config/op`, `~/.gnupg` and similar |
 | Read-only | The rest of your home folder and the system; the repo's `.git/hooks` and `.git/config` |
 | Network | The proxy only, even for clients that ignore `HTTPS_PROXY` |
 
