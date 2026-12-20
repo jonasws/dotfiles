@@ -62,8 +62,19 @@ sandbox_allow_write = [
   "~/.local/share/atuin",          # atuin records pi's commands and threads
   "~/.cache",                      # uv, pip and other caches
 ]
-# The service account token, which fnox's default list does not know.
-sandbox_deny_read = ["~/.config/pi-anthropic"]
+sandbox_deny_read = [
+  # The service account token, which fnox's default list does not know.
+  "~/.config/pi-anthropic",
+  # Collie's bridge registry. The sandbox has its own PID namespace, so the
+  # collie CLI (Morph's `collie trick view`) sees the bridge's pid as dead
+  # and deletes its file: EROFS. Hidden, the CLI uses the default state dir
+  # and its walky socket, the bridge's own. https://github.com/AltanS/collie/blob/main/docs/multiplexers.md
+  "~/.local/state/collie/hook-targets",
+  # Collie's secrets: the CLI's read credential and the crew key. Morph
+  # needs neither. https://github.com/AltanS/collie/blob/main/docs/security.md
+  "~/.local/state/collie/local-secret",
+  "~/.local/state/collie/crew-trust.json",
+]
 
 # pi's model requests.
 [[proxy.rules]]
