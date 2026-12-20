@@ -270,3 +270,8 @@ Skipped for now:
 - Node 24 (mise) for CDK. `launch` moves npm's and CDK's caches under
   `~/.cache`, which the sandbox lets pi write; `~/.npm` and `~/.cdk` stay
   read-only.
+- `settings.json` compacts Opus 5.5 at about 200K tokens instead of near its
+  1M window (`reserveTokens` 800000 under `compaction.modelOverrides`): a long
+  session then re-sends a summary, not hundreds of thousands of cached tokens
+  each turn. Raise or drop the override for a task that needs the whole window
+  ([compaction.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/compaction.md)).

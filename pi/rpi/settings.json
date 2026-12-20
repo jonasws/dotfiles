@@ -18,5 +18,12 @@
     "cacheMisses": true,
     "cacheWarming": true,
     "compactionCosts": true
+  },
+  "compaction": {
+    "modelOverrides": {
+      "anthropic/claude-opus-5-5": {
+        "reserveTokens": 800000
+      }
+    }
   }
 }
