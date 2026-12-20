@@ -10,8 +10,6 @@ rpi/
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
 ├── extensions/write-guard.ts # blocks write/edit outside the project
 ├── AGENTS.md              # instructions for every pi session here (~/.pi/agent/AGENTS.md)
-├── agents/                # subagents: implementer, researcher, cdk-reviewer
-├── extensions/subagent/ … # pi's examples: subagents, /plan, todos, git checkpoints
 ├── fnox.toml              # fnox: Homelab vault, keys, daemon, proxy rules, sandbox (not linked)
 ├── launch                 # `pi` (bashrc): pi behind fnox's proxy, in its sandbox (not linked)
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
@@ -261,7 +259,7 @@ Skipped for now:
   sandbox root.
 
 
-## Instructions, subagents and skills
+## Instructions and Node
 
 - `AGENTS.md` is this machine's version of `agents/AGENTS.md`: the sandbox,
   the proxy, the tools here, CDK snapshots. Sections that hold everywhere
@@ -269,13 +267,6 @@ Skipped for now:
   are copied word for word; recopy them when the shared file changes. pi also
   reads each repo's own `AGENTS.md` or `CLAUDE.md`
   ([configuration.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/configuration.md)).
-- `extensions/README.md` lists pi's example extensions copied here. The
-  `subagent` tool runs `agents/*.md` as separate pi processes, inside the
-  same sandbox and proxy; `cdk-reviewer` gets read-only tools (MCP tools stay).
-- Skills: `systematic-debugging`, `test-driven-development` and
-  `request-review` from `claude/skills`, linked into `~/.pi/agent/skills`.
-  pi does not read `~/.claude/skills`
-  ([skills.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md)).
 - Node 24 (mise) for CDK. `launch` moves npm's and CDK's caches under
   `~/.cache`, which the sandbox lets pi write; `~/.npm` and `~/.cdk` stay
   read-only.

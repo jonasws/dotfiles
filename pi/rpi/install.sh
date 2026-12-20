@@ -51,24 +51,12 @@ link "$here/mcp.json" "$agent/mcp.json"
 # Instructions for every pi session on the Pi (the Mac's agents/AGENTS.md
 # assumes tuios and nono).
 link "$here/AGENTS.md" "$agent/AGENTS.md"
-# pi's examples: subagents, /plan, todos, a git checkpoint per turn
-# (extensions/README.md), and the subagents they run.
-for ext in subagent plan-mode todo.ts git-checkpoint.ts; do
-  ln -sfn "$here/extensions/$ext" "$agent/extensions/$ext"
-done
-mkdir -p "$agent/agents"
-for a in "$here"/agents/*.md; do
-  ln -sfn "$a" "$agent/agents/$(basename "$a")"
-done
-# Claude Code skills that hold on the Pi; the rest assume tuios, nono or the
-# JVM. pi reads Agent Skills from here, not from ~/.claude/skills.
-mkdir -p "$agent/skills"
-for s in systematic-debugging test-driven-development request-review; do
-  ln -sfn "$repo/claude/skills/$s" "$agent/skills/$s"
-done
 # Links left by earlier versions of this setup.
 # launch and fnox.toml stay in the checkout: pi can write ~/.pi/agent.
-for old in bin fnox skills/web-research launch fnox.toml; do
+for old in bin fnox skills/web-research launch fnox.toml \
+  extensions/subagent extensions/plan-mode extensions/todo.ts extensions/git-checkpoint.ts \
+  agents/implementer.md agents/researcher.md agents/cdk-reviewer.md \
+  skills/systematic-debugging skills/test-driven-development skills/request-review; do
   [ -L "$agent/$old" ] && rm -f "$agent/$old"
 done
 
