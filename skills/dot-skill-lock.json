@@ -39,6 +39,16 @@
       "sourceUrl": "https://github.com/ast-grep/agent-skill.git",
       "updatedAt": "2026-12-11T10:39:58.684Z"
     },
+    "aws-architecture-diagram": {
+      "commit": "9c929694515ae3ed27f9b3df1214f659ebdad0cb",
+      "installedAt": "2026-12-20T11:21:55.004Z",
+      "skillFolderHash": "142c76d450ed371354a75b6c87fec93affc9be2b",
+      "skillPath": "skills/aws-architecture-diagram/SKILL.md",
+      "source": "Andrew-Chemis/aws-architecture-diagrams",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Andrew-Chemis/aws-architecture-diagrams.git",
+      "updatedAt": "2026-12-20T11:21:55.004Z"
+    },
     "context7": {
       "installedAt": "2026-03-16T07:55:03.701Z",
       "skillFolderHash": "c7ab574e006997d98e8a2d8fb7a1db0d2477b180",
