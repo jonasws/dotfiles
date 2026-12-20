@@ -21,6 +21,9 @@ jaq = "latest"
 nu = "latest"
 ripgrep = "latest"
 starship = "latest"
+# Node for CDK (synth, snapshots, npm ci). fnox's proxy sets NODE_USE_ENV_PROXY
+# and NODE_EXTRA_CA_CERTS, so it works behind the proxy unchanged.
+node = "24"
 
 [settings]
 experimental = true

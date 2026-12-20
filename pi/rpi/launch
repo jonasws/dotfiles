@@ -61,6 +61,9 @@ agent=
 [ "$mode" = pi ] && agent=HERDR_AGENT=pi
 
 # The token is fnox's alone (env -u). RUST_LOG=error keeps fnox's per-request
-# lines off pi's screen; FNOX_PROXY_LOG=info shows them.
+# lines off pi's screen; FNOX_PROXY_LOG=info shows them. npm's and CDK's caches
+# move under ~/.cache, which the sandbox lets pi write: ~/.npm and ~/.cdk stay
+# read-only, so nothing pi writes there runs later outside the sandbox.
 exec env $agent RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run $sandbox -- \
-  env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN -u RUST_LOG -C "$dir" "$@"
+  env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN -u RUST_LOG -C "$dir" \
+  NPM_CONFIG_CACHE="$HOME/.cache/npm" CDK_HOME="$HOME/.cache/cdk" "$@"
