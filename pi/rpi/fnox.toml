@@ -3,7 +3,7 @@
 # fnox config for pi on the Raspberry Pi. launch reads it from this checkout
 # with `fnox -c`, so no project's fnox.toml mixes in (a global
 # ~/.config/fnox/config.toml would). Not linked into ~/.pi/agent, which pi
-# writes.
+# can write from inside the sandbox.
 #
 # launch runs pi as `fnox proxy run -- pi`: pi and every command it runs get
 # placeholders for the three keys below, and fnox puts the real key into
@@ -42,11 +42,28 @@ CONTEXT7_API_KEY = { provider = "homelab", value = "op://Homelab/Context7 API ke
 
 [proxy]
 # Other hosts (git, package registries, web pages) pass through untouched.
-# "strict" would refuse them; it only pays off with a sandbox, and pi runs
-# without one: Collie's Morph and others write outside the project.
+# "strict" would refuse them; it only pays off with a sandbox.
 egress = "permissive"
 # Anthropic accepts requests up to 32 MB; fnox's default cap is 10 MiB.
 max_body_bytes = 33554432
+
+# OS sandbox around pi and everything it runs (bash, stdio MCP servers):
+# the proxy is its only way out, it can write only the project (launch starts
+# fnox in the git root) and temporary files, and fnox's config, 1Password's
+# and other credential directories are hidden. Needs bwrap (apt install
+# bubblewrap) and user namespaces; it never falls back to running unsandboxed.
+# `launch --no-sandbox` turns it off for one run.
+# https://fnox.jdx.dev/guide/proxy#sandbox
+sandbox = true
+sandbox_allow_write = [
+  # pi's sessions and state, with lock files beside them. Nothing run outside
+  # the sandbox lives there: launch and this file stay in the checkout.
+  "~/.pi/agent",
+  "~/.local/share/atuin",          # atuin records pi's commands and threads
+  "~/.cache",                      # uv, pip and other caches
+]
+# The service account token, which fnox's default list does not know.
+sandbox_deny_read = ["~/.config/pi-anthropic"]
 
 # pi's model requests.
 [[proxy.rules]]
