@@ -12,5 +12,11 @@
   "editorPaddingX": 1,
   "defaultTools": [
     "+codemode"
-  ]
+  ],
+  "defaultThinkingLevel": "medium",
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true
+  }
 }

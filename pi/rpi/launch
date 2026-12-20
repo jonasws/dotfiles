@@ -64,6 +64,11 @@ agent=
 # lines off pi's screen; FNOX_PROXY_LOG=info shows them. npm's and CDK's caches
 # move under ~/.cache, which the sandbox lets pi write: ~/.npm and ~/.cdk stay
 # read-only, so nothing pi writes there runs later outside the sandbox.
+# PI_CACHE_RETENTION=long: Anthropic's 1-hour prompt cache instead of 5 minutes.
+# A write costs 2x input instead of 1.25x, a read 0.05x either way: it pays for
+# itself when the phone is idle between turns for more than 5 minutes.
+# https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md
 exec env $agent RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run $sandbox -- \
   env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN -u RUST_LOG -C "$dir" \
-  NPM_CONFIG_CACHE="$HOME/.cache/npm" CDK_HOME="$HOME/.cache/cdk" "$@"
+  NPM_CONFIG_CACHE="$HOME/.cache/npm" CDK_HOME="$HOME/.cache/cdk" \
+  PI_CACHE_RETENTION=long "$@"
