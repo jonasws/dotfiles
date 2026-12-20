@@ -34,9 +34,9 @@ _starship=${MISE_DATA_DIR:-$HOME/.local/share/mise}/shims/starship
 unset _starship
 
 # Warm fnox's daemon at sign-in, in the background: it reads the keys from
-# 1Password once and keeps them in memory (fnox.toml), and starts the daemon
-# outside any sandbox. launch is called from this checkout, never from
-# ~/.pi/agent, which pi can write.
+# 1Password once and keeps them in memory (fnox.toml), for every
+# directory pi starts in. launch is called from this checkout, never from
+# ~/.pi/agent, which pi writes.
 _pi_launch=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/launch
 ( "$_pi_launch" --warm >/dev/null 2>&1 & )
 

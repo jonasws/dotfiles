@@ -54,13 +54,6 @@ else
   ok "no anthropic entry in $auth"
 fi
 
-# fnox's sandbox needs bubblewrap and unprivileged user namespaces.
-if command -v bwrap >/dev/null && bwrap --ro-bind / / --unshare-user --unshare-net true 2>/dev/null; then
-  ok "bwrap $(bwrap --version | awk '{print $2}') can sandbox pi"
-else
-  fail "bwrap missing or user namespaces off: sudo apt install bubblewrap (or sandbox_backend = \"landlock\" in fnox.toml)"
-fi
-
 # 6. Behind the proxy, as pi runs: launch reads the three keys through fnox
 # (it names any it cannot read), then runs this probe with placeholders.
 probe='
@@ -89,27 +82,13 @@ probe='
     -H "x-api-key: $EXA_API_KEY" -H "content-type: application/json" \
     -d "{\"urls\": [\"https://example.com\"], \"text\": {\"maxCharacters\": 100}}")
   [ "$code" = 200 ] && echo "PASS Exa API: 200" || echo "FAIL Exa API: HTTP $code"
-  # The fnox sandbox: home read-only outside the allowed paths, the token and
-  # the fnox config hidden, no network but the proxy.
-  if touch "$HOME/.pi-sandbox-probe" 2>/dev/null; then rm -f "$HOME/.pi-sandbox-probe"
-    echo "FAIL sandbox: home is writable (sandbox off? bwrap missing?)"
-  else echo "PASS sandbox: home is read-only"; fi
-  [ -e "$HOME/.config/pi-anthropic/op-token.cred" ] || [ -e "$HOME/.config/pi-anthropic/op-token" ] \
-    && echo "FAIL sandbox: the service account token is readable" \
-    || echo "PASS sandbox: the service account token is hidden"
-  grep -q "proxy" "$1/fnox.toml" 2>/dev/null && echo "FAIL sandbox: fnox.toml is readable" \
-    || echo "PASS sandbox: fnox.toml is hidden"
-  curl -s -o /dev/null -m 5 --noproxy "*" https://example.com \
-    && echo "FAIL sandbox: direct connections get out" \
-    || echo "PASS sandbox: no network but the proxy"
   # pi connects to each server in mcp.json, through the proxy.
   list=$(pi mcp list </dev/null 2>&1)
   for srv in context7 exa aws-knowledge atuin; do
     line=$(printf "%s\n" "$list" | grep "^$srv:" || echo "$srv: missing from mcp.json")
     case $line in *": connected"*) echo "PASS MCP $line";; *) echo "FAIL MCP $line";; esac
   done'
-# From the checkout: the sandbox makes the launch directory's git root writable.
-res=$(cd "$here" && "$here/launch" --exec sh -c "$probe" sh "$here" 2>&1) || true
+res=$(cd && "$here/launch" --exec sh -c "$probe" sh "$here" 2>&1) || true
 case $res in
   *PASS*|*FAIL*) ;;
   *) res="FAIL launch: $(printf '%s' "$res" | tr -s ' \n' ' ' | cut -c1-240)" ;;

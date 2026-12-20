@@ -2,15 +2,14 @@
 
 A minimal [pi](https://github.com/earendil-works/pi) setup for the headless Pi
 that `user-data` provisions: Anthropic only, Catppuccin Mocha, a one-row footer,
-keys behind fnox's credential proxy, and pi in fnox's OS sandbox.
+keys behind fnox's credential proxy. No sandbox: pi runs with your rights.
 
 ```
 rpi/
 ├── settings.json          # Mocha, Claude Opus 5.5 only, codemode, quiet startup (copied, not linked)
 ├── extensions/footer.ts   # dir, branch | model · thinking · context % · cost
-├── extensions/write-guard.ts # blocks write/edit outside the project
-├── fnox.toml              # fnox: Homelab vault, keys, daemon, proxy rules, sandbox (not linked)
-├── launch                 # `pi` (bashrc): pi behind fnox's proxy, in its sandbox (not linked)
+├── fnox.toml              # fnox: Homelab vault, keys, daemon, proxy rules (not linked)
+├── launch                 # `pi` (bashrc): pi behind fnox's proxy (not linked)
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
 ├── mcp.json               # MCP servers: Context7, Exa, AWS Knowledge (hosted), atuin (stdio)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
@@ -35,7 +34,7 @@ On the Pi, with these dotfiles checked out:
    `~/.config/mise/config.toml`, `atuin/config.toml` to `~/.atuin/config.toml`,
    `starship.toml` to `~/.config/starship.toml` and pi's files into
    `~/.pi/agent`.
-2. `sudo apt install bubblewrap jq` for fnox's sandbox and the scripts, then `mise install`:
+2. `sudo apt install jq` for the scripts, then `mise install`:
    1Password CLI, fnox, neovim, pi, httpie (with uv), Claude Code, ast-grep,
    atuin, fd, fx, jaq, nushell, ripgrep and starship. No Node, no lockfile.
    Then `pi/rpi/install.sh` again: it needs atuin installed to write pi's
@@ -91,8 +90,7 @@ earlier versions wrote.
 - `launch` removes the service account token from pi's environment.
 - `command pi` runs pi without the proxy, and so without keys.
   `FNOX_PROXY_LOG=info pi` shows the proxy's per-request lines, drawn over
-  pi's screen. `launch --exec CMD` runs any command behind the same proxy,
-  in the same sandbox.
+  pi's screen. `launch --exec CMD` runs any command behind the same proxy.
 
 Setting it up:
 
@@ -125,8 +123,7 @@ Setting it up:
    `pi auth check`, the Anthropic API (`anthropic-auth-check`, `GET
    /v1/models/…`, no tokens spent), Context7's library search, Exa's
    `/contents` for example.com (about $0.001), `pi mcp list`, then codemode
-   and atuin (daemon, threads, pi extension), bubblewrap and the sandbox
-   (home read-only, token and `fnox.toml` hidden, no direct network).
+   and atuin (daemon, threads, pi extension), then herdr, Collie and the PWA.
 
 ## MCP and codemode
 
@@ -161,35 +158,25 @@ caps it at one 256 MB VM.
 which records pi's bash tool calls in atuin with author `pi`. Ctrl-T resumes
 a past thread ([Atuin docs](https://docs.atuin.sh/)).
 
-## The sandbox
+## No sandbox
 
 pi has no permission system of its own: it runs every tool call with your
 user's rights ([security.md](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/security.md)).
-`sandbox = true` in `fnox.toml` runs pi, and everything it starts (bash, stdio
-MCP servers), in fnox's OS sandbox, bubblewrap on Linux
-([fnox: Sandbox](https://fnox.jdx.dev/guide/proxy#sandbox)):
+fnox's sandbox and a write guard were here, and came out: Collie's Morph and
+other tools write outside the project. What stays:
 
-| | Inside the sandbox |
-|---|---|
-| Writable | The git root pi started in, temporary files, `~/.pi/agent`, `~/.local/share/atuin`, `~/.cache` |
-| Hidden | `fnox.toml`, the service account token, `~/.ssh`, `~/.config/op`, `~/.gnupg` and similar |
-| Read-only | The rest of your home folder and the system; the repo's `.git/hooks` and `.git/config` |
-| Network | The proxy only, even for clients that ignore `HTTPS_PROXY` |
-
-- `launch` starts fnox in the git root (or the current directory outside a
-  repository), because the sandbox makes fnox's working directory writable,
-  and refuses `$HOME` or `/`. `pi --no-sandbox` runs one pi without it.
-- `launch` and `fnox.toml` stay in the checkout, not in `~/.pi/agent`, which pi
-  can write: nothing that runs outside the sandbox lives there. Started inside
-  this checkout, pi could edit `launch`; run it in other projects.
-- fnox's daemon keys its cache on the working directory, so the first pi in a
-  repository reads 1Password (a few seconds); later ones start at once.
+- The keys are never in pi's environment, only placeholders; fnox adds them
+  to requests for their hosts. pi could still get them the way fnox does
+  (decrypt the token as you), so this keeps keys out of logs, transcripts
+  and child processes, not out of reach.
+- `launch` and `fnox.toml` stay in the checkout, not in `~/.pi/agent`.
+- fnox runs in pi's directory, which herdr reports to Collie as the pane's
+  folder. Its daemon keys the cache on that directory, so the first pi in a
+  new one reads 1Password (a few seconds).
 - Ctrl-C reaches fnox, which stops pi. Esc still interrupts a turn.
-- `extensions/write-guard.ts` blocks pi's `write` and `edit` tools outside the
-  git root and the temporary directory, so pi gets a clear reason instead of a
-  failed write. It cannot judge bash commands; the sandbox can.
-- No bubblewrap or user namespaces: fnox refuses to start pi, never running it
-  unsandboxed. `sandbox_backend = "landlock"` (Linux 6.12+) needs neither.
+
+To bring the sandbox back: `sandbox = true` in `fnox.toml`
+([fnox: Sandbox](https://fnox.jdx.dev/guide/proxy#sandbox)), with bubblewrap.
 
 Rotate a key in 1Password, then
 `fnox -c ~/dotfiles/pi/rpi/fnox.toml daemon clear` (or `daemon stop`): the next pi
@@ -249,11 +236,7 @@ What Collie does for pi, with no setup here:
 Skipped for now:
 
 - `pi-extension/collie-session-label.ts`: only for herdr-core.
-- WalkyTalky (`collie skill install pi`) and Collie's MCP server: pi would
-  call `collie` from inside fnox's sandbox, which blocks loopback HTTP;
-  whether its local socket gets through is untested.
+- WalkyTalky (`collie skill install pi`) and Collie's MCP server.
 - A fresh pi pane shows an empty Chat until pi's first reply: pi writes its
   log then.
-- From the New page, pick a project folder: `launch` refuses `~` as the
-  sandbox root.
 

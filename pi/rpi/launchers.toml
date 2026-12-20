@@ -1,8 +1,8 @@
 # Collie's "+ Launch" rows, linked beside the instance .env by phone-setup.
 # Each command is typed into a fresh herdr shell, so `pi` is bashrc's function:
-# launch, with fnox's proxy and sandbox. No cwd: from a pane's switcher the row
-# opens in that pane's folder; from the New page, pick a project folder (launch
-# refuses ~ as the sandbox root). The list is an allowlist; edits apply live.
+# launch, behind fnox's proxy. No cwd: from a pane's switcher the row opens in
+# that pane's folder, from the New page in the folder you pick. The list is an
+# allowlist; edits apply live.
 # https://github.com/AltanS/collie/blob/main/docs/configure.md#your-own-launchers
 
 [[launchers]]

@@ -27,8 +27,7 @@ link "$repo/atuin/config.toml" "$HOME/.atuin/config.toml"
 mkdir -p "$HOME/.local/share/atuin"
 # starship: the Pure preset.
 link "$here/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
-# fnox's sandbox skips writable paths that don't exist when pi starts.
-mkdir -p "$HOME/.cache" "$HOME/.pi/agent/sessions"
+mkdir -p "$HOME/.pi/agent/sessions"
 # ~/.bashrc sources pi/rpi/bashrc: mise, atuin, starship, fnox warmed at sign-in, pi().
 line=". \"$here/bashrc\""
 if ! grep -qF "$here/bashrc" "$HOME/.bashrc" 2>/dev/null; then
@@ -44,13 +43,11 @@ rm -f "$agent/settings.json"
 cp "$here/settings.json" "$agent/settings.json"
 ln -sfn "$(dirname "$here")/themes"   "$agent/themes"
 ln -sfn "$here/extensions/footer.ts"  "$agent/extensions/footer.ts"
-# Blocks write/edit outside the project (the sandbox is the real boundary).
-ln -sfn "$here/extensions/write-guard.ts" "$agent/extensions/write-guard.ts"
 # MCP servers: Context7 and Exa (hosted, keys from the proxy) and atuin.
 link "$here/mcp.json" "$agent/mcp.json"
 # Links left by earlier versions of this setup.
 # launch and fnox.toml stay in the checkout: pi can write ~/.pi/agent.
-for old in bin fnox skills/web-research launch fnox.toml; do
+for old in bin fnox skills/web-research launch fnox.toml extensions/write-guard.ts; do
   [ -L "$agent/$old" ] && rm -f "$agent/$old"
 done
 
