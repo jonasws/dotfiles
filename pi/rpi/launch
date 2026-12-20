@@ -54,7 +54,13 @@ for k in ANTHROPIC_API_KEY EXA_API_KEY CONTEXT7_API_KEY; do
 done
 [ "$mode" = warm ] && exit 0
 
+# herdr names a pane's agent from its foreground process, here fnox: the
+# hint makes it pi, so Collie offers Chat and pi's buttons.
+# https://github.com/herdrdev/herdr/blob/master/docs/versions/0.9.5/website/src/content/docs/agents.mdx
+agent=
+[ "$mode" = pi ] && agent=HERDR_AGENT=pi
+
 # The token is fnox's alone (env -u). RUST_LOG=error keeps fnox's per-request
 # lines off pi's screen; FNOX_PROXY_LOG=info shows them.
-exec env RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run $sandbox -- \
+exec env $agent RUST_LOG="${FNOX_PROXY_LOG:-error}" fnox -c "$cfg" --non-interactive proxy run $sandbox -- \
   env -u FNOX_OP_SERVICE_ACCOUNT_TOKEN -u RUST_LOG -C "$dir" "$@"
