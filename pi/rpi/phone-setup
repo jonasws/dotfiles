@@ -59,7 +59,12 @@ command -v collie >/dev/null || [ -x "$HOME/.local/bin/collie" ] \
   || curl -fsSL https://colliepwa.dev/install.sh | sh
 collie=$(command -v collie || echo "$HOME/.local/bin/collie")
 link "$here/collie.toml" "$HOME/.collie/config.toml"
-cdir=$("$herdr" plugin config-dir herdr.collie 2>/dev/null) || cdir=$cfg/collie
+# Never ~/.config/collie: with herdr installed Collie ignores that .env.
+cdir=$("$herdr" plugin config-dir herdr.collie 2>/dev/null || true)
+[ -n "$cdir" ] || cdir=$cfg/herdr/plugins/config/herdr.collie
+if [ -f "$cfg/collie/.env" ]; then
+  echo "WARN Collie ignores $cfg/collie/.env: move what $cdir/.env lacks, then delete it"
+fi
 link "$here/launchers.toml" "$cdir/launchers.toml"
 
 COLLIE_MUX=herdr "$collie" start

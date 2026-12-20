@@ -149,6 +149,12 @@ else
   [ "$(loginctl show-user "$USER" -p Linger --value 2>/dev/null)" = yes ] \
     && ok "linger on: herdr and Collie run with nobody signed in" \
     || fail "linger off: sudo loginctl enable-linger $USER"
+  cdir=$(herdr plugin config-dir herdr.collie 2>/dev/null) || cdir=
+  [ -n "$cdir" ] || cdir=${XDG_CONFIG_HOME:-$HOME/.config}/herdr/plugins/config/herdr.collie
+  [ "$(readlink -f "$cdir/launchers.toml")" = "$here/launchers.toml" ] \
+    && ok "Collie launchers: $cdir/launchers.toml (pi through launch)" \
+    || fail "$cdir/launchers.toml is not this repo's (rerun phone-setup)"
+  [ -f ~/.config/collie/.env ] && fail "Collie ignores ~/.config/collie/.env: move it to $cdir/.env"
   for unit in herdr collie; do
     systemctl --user is-active --quiet "$unit" && ok "$unit.service active" \
       || fail "$unit.service not active (systemctl --user status $unit)"
