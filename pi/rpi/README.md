@@ -215,8 +215,11 @@ MagicDNS and **Enable HTTPS** on. Then `pi/rpi/phone-setup`, which:
   `herdr.service`, so sessions exist before anyone attaches;
 - installs Collie (`colliepwa.dev/install.sh`, arm64 binary), links
   `collie.toml` and `launchers.toml`, runs `COLLIE_MUX=herdr collie start`
-  (the `collie.service` user unit plus `tailscale serve`), sets
-  `COLLIE_TRUSTED_USER` to your tailnet login and writes Web Push keys.
+  (the `collie.service` user unit plus `tailscale serve`) and writes Web Push
+  keys. No `COLLIE_TRUSTED_USER`: `tailscale serve` sends no login for a
+  tagged device, and the phone is `tag:developer-phone`, so Collie would
+  refuse it. Pairing gates every route; the tailnet policy decides who
+  reaches the Pi's port 443.
 
 On the phone: Tailscale on, open the URL, run `collie pair` on the Pi, install
 to the home screen. `verify` checks the units, linger, MagicDNS, the

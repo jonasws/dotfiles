@@ -63,15 +63,9 @@ cdir=$("$herdr" plugin config-dir herdr.collie 2>/dev/null) || cdir=$cfg/collie
 link "$here/launchers.toml" "$cdir/launchers.toml"
 
 COLLIE_MUX=herdr "$collie" start
-# Only your tailnet login may drive sessions, on top of per-device pairing.
-# A Pi joined with a tagged auth key is owned by "tagged-devices", not you:
-# then name your login by hand (tailscale whois <phone's 100.x address>).
-login=$(tailscale status --json | "$jq" -r 'if (.Self.Tags // []) == [] then .User[(.Self.UserID|tostring)].LoginName // empty else empty end')
-[ -n "$login" ] || echo "WARN set COLLIE_TRUSTED_USER=<your tailnet login> in $cdir/.env by hand, then collie restart"
-if [ -n "$login" ] && ! grep -q '^COLLIE_TRUSTED_USER=' "$cdir/.env" 2>/dev/null; then
-  printf 'COLLIE_TRUSTED_USER=%s\n' "$login" >>"$cdir/.env"
-  restart=1
-fi
+# No COLLIE_TRUSTED_USER: tailscale serve sends no login for a tagged device
+# (the phone is tag:developer-phone), so Collie would refuse it. Pairing gates
+# every route; the tailnet policy decides who reaches :443.
 # Web Push keys (Android takes push from a browser tab, too).
 if ! grep -q '^COLLIE_VAPID_PUBLIC' "$cdir/.env" 2>/dev/null; then
   "$collie" push-keys && restart=1
