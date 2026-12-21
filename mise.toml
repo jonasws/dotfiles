@@ -287,6 +287,10 @@ run = "{{config_root}}/nono/tuios-gate/check-policy"
 description = "List herdr-core methods nono/hc-gate/policy.toml leaves unplaced, and parameters hc-gate does not know"
 run = "{{config_root}}/nono/hc-gate/check-policy"
 
+[tasks."nono:rex-gate-check"]
+description = "Check nono/rex-gate's rex flags and JSON shapes against the installed Rex, and list Rex's sockets (run in a Rex terminal)"
+run = "{{config_root}}/nono/rex-gate/check"
+
 [tasks."nono:probe"]
 description = "Run the sandbox and docs probes that need no human; PASS/FAIL per probe ID"
 run = "bash {{config_root}}/nono/battle/probe.sh"

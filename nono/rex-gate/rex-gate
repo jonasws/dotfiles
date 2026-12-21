@@ -1,0 +1,632 @@
+#!/usr/bin/env python3
+"""A Rex gate for one sandboxed agent.
+
+    rex-gate --listen SOCK --rex REX --block BLOCK --parent-pid PID
+             --registry DIR --sandbox AGENT_SANDBOX --cwd DIR --roots FILE
+             --harness NAME
+
+Rex checks nothing per client: whoever reaches its socket can run Lua on the
+host, start programs, type into any terminal and read any screen, in every
+session. Its wire format is not published, so this gate does not proxy the
+socket. It takes one request per connection from the `rex` shim in the
+sandbox, a command line in the shape of the rex CLI, and runs the real CLI on
+the host with a command line it builds itself. Anything it does not know is
+refused.
+
+Who is calling: agent-sandbox starts the gate on the host, before nono, with
+the agent's block (REX_BLOCK as Rex set it) and its own pid, which nono keeps
+as the block's foreground process. The agent's own REX_BLOCK is never read.
+Each connection's peer must descend from that pid.
+
+What it reaches: only the agent's session. Every command names the session
+with -s and the agent's block, and every block argument is resolved against
+that session's block list to one full ID first. Typing and screens reach only
+blocks that run under nono now: the agent's own and other sandboxed agents in
+the session, each registered by its own gate with its agent-sandbox pid, and
+only while that pid is the block's foreground process or one of its
+ancestors. Closing and renaming reach only blocks this gate started. Spawns
+run through agent-sandbox, with the shell skipped (--shell=none), and their
+folder inside the agent's folder or a sandboxed root.
+"""
+
+import argparse
+import json
+import os
+import re
+import signal
+import socket
+import socketserver
+import struct
+import subprocess
+import sys
+import threading
+import time
+
+LINE_LIMIT = 1 << 20
+OUTPUT_LIMIT = 8 << 20
+REX_TIMEOUT = 30
+DIRECTIONS = ("right", "left", "above", "below")
+FULL_ID = re.compile(r"block:[0-9a-f-]{36}")
+KEY = re.compile(r"[A-Za-z0-9+_\[\]-]{1,32}")
+METHOD = re.compile(r"[A-Za-z0-9_.]{1,128}")
+DURATION = re.compile(r"[0-9]{1,6}(ms|s|m|h)")
+WORD = re.compile(r"[a-z][a-z0-9-]{0,31}")
+
+
+class Refused(Exception):
+    pass
+
+
+def log(msg):
+    sys.stderr.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} rex-gate: {msg}\n")
+    sys.stderr.flush()
+
+
+def load_roots(path):
+    """Root folders from nono/sandboxed-roots, as launch-agent reads them."""
+    home = os.path.expanduser("~")
+    roots = []
+    with open(path) as f:
+        for line in f:
+            fields = line.split()
+            if not fields or fields[0].startswith("#"):
+                continue
+            root = fields[0]
+            if root.startswith("~/"):
+                root = os.path.join(home, root[2:])
+            roots.append(os.path.realpath(root))
+    return roots
+
+
+def under(path, root):
+    return path == root or path.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
+def parent_of(pid):
+    try:
+        out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout
+        return int(out.strip())
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return 0
+
+
+def descends(pid, ancestor, parent=parent_of):
+    """True if pid is ancestor or one of its descendants."""
+    for _ in range(64):
+        if pid == ancestor:
+            return True
+        if pid <= 1:
+            return False
+        pid = parent(pid)
+    return False
+
+
+def peer_pid(conn):
+    """The pid of the process on the other end of a Unix socket."""
+    if sys.platform == "darwin":
+        # SOL_LOCAL, LOCAL_PEERPID
+        return conn.getsockopt(0, 2)
+    pid, _, _ = struct.unpack("3i", conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i")))
+    return pid
+
+
+def parse(args, values=(), flags=(), positional=(0, 0), rest=False):
+    """Parse a rex command line strictly.
+
+    values: options that take a value ("-b", "--block"), as {spelling: name}.
+    flags: boolean options, as {spelling: name}; "--name=false" is accepted.
+    positional: (min, max) count of positional arguments before any "--".
+    rest: whether "--" and a command after it may follow.
+    Combined short options and unknown options are refused.
+    """
+    values, flags = dict(values), dict(flags)
+    opts, pos, cmd = {}, [], None
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--":
+            if not rest:
+                raise Refused("no command may follow")
+            cmd = args[i + 1:]
+            break
+        if a.startswith("-") and a != "-":
+            name, eq, val = a.partition("=")
+            if name in values:
+                if not eq:
+                    i += 1
+                    if i == len(args):
+                        raise Refused(f"{name} needs a value")
+                    val = args[i]
+                key = values[name]
+                if key in opts:
+                    raise Refused(f"{name} given twice")
+                opts[key] = val
+            elif name in flags:
+                if eq and val not in ("true", "false"):
+                    raise Refused(f"{name}={val}")
+                opts[flags[name]] = (val != "false") if eq else True
+            else:
+                raise Refused(f"option {name}")
+        else:
+            pos.append(a)
+        i += 1
+    lo, hi = positional
+    if not lo <= len(pos) <= hi:
+        raise Refused("arguments")
+    return opts, pos, cmd
+
+
+class Rex:
+    """The real rex CLI on the host."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def run(self, args, stdin=None, timeout=REX_TIMEOUT):
+        try:
+            p = subprocess.run([self.path, *args], input=(stdin or "").encode(), capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return 1, b"", b"rex-gate: rex did not answer in time\n"
+        return p.returncode, p.stdout[:OUTPUT_LIMIT], p.stderr[:OUTPUT_LIMIT]
+
+    def json(self, args):
+        code, out, err = self.run(args)
+        if code != 0:
+            raise Refused(f"rex {args[0]} failed: {err.decode(errors='replace').strip()}")
+        try:
+            return json.loads(out)
+        except ValueError:
+            raise Refused(f"rex {args[0]} gave no JSON")
+
+
+def find_blocks(data):
+    """Every object with a block_id in a rex JSON reply, whatever its nesting."""
+    found = []
+    if isinstance(data, dict):
+        if isinstance(data.get("block_id"), str):
+            found.append(data)
+        for v in data.values():
+            found.extend(find_blocks(v))
+    elif isinstance(data, list):
+        for v in data:
+            found.extend(find_blocks(v))
+    return found
+
+
+def new_block_ids(data):
+    ids = [b["block_id"] for b in find_blocks(data)]
+    if isinstance(data, dict):
+        ids += [i for i in data.get("block_ids") or [] if isinstance(i, str)]
+    return [i for i in dict.fromkeys(ids) if FULL_ID.fullmatch(i)]
+
+
+def foreground_pid(data):
+    fg = data.get("foreground") if isinstance(data, dict) else None
+    pid = fg.get("pid") if isinstance(fg, dict) else None
+    return pid if isinstance(pid, int) and pid > 1 else 0
+
+
+class Registry:
+    """Which blocks run a sandboxed agent: one file per block, written by that
+    agent's own gate on the host, holding its agent-sandbox pid. The sandbox
+    cannot write here (liflig-base denies the folder)."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def _file(self, block):
+        if not FULL_ID.fullmatch(block):
+            raise Refused("block id")
+        return os.path.join(self.path, block.replace(":", "-"))
+
+    def register(self, block, pid):
+        tmp = self._file(block) + f".{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump({"pid": pid}, f)
+        os.replace(tmp, self._file(block))
+
+    def unregister(self, block, pid):
+        if self.pid(block) == pid:
+            try:
+                os.unlink(self._file(block))
+            except FileNotFoundError:
+                pass
+
+    def pid(self, block):
+        try:
+            with open(self._file(block)) as f:
+                pid = json.load(f).get("pid")
+        except (OSError, ValueError, AttributeError):
+            return 0
+        return pid if isinstance(pid, int) and pid > 1 else 0
+
+    def sweep(self):
+        for name in os.listdir(self.path):
+            path = os.path.join(self.path, name)
+            try:
+                with open(path) as f:
+                    pid = json.load(f).get("pid")
+                if not isinstance(pid, int) or not alive(pid):
+                    os.unlink(path)
+            except (OSError, ValueError, AttributeError):
+                pass
+
+
+class Gate:
+    def __init__(self, rex, block, pid, registry, sandbox, cwd, roots, harness, path_env, parent=parent_of):
+        self.rex = rex
+        self.me = block
+        self.pid = pid
+        self.registry = registry
+        self.prefix = ["/usr/bin/env", "-u", "NONO_CAP_FILE", sandbox]
+        self.cwd = os.path.realpath(cwd)
+        self.roots = roots
+        self.harness = harness
+        self.path_env = path_env
+        self.parent = parent
+        self.spawned = set()
+        self.lock = threading.Lock()
+
+    # Blocks
+
+    def blocks(self):
+        data = self.rex.json(["block", "ls", "-s", self.me, "--json", "--short=false"])
+        return {b["block_id"]: b for b in find_blocks(data) if FULL_ID.fullmatch(b["block_id"])}
+
+    def resolve(self, ref):
+        """One block of the agent's session, by full ID, label or ID suffix,
+        as Rex matches targets, pinned to its full ID."""
+        blocks = self.blocks()
+        if ref in blocks:
+            return ref
+        for match in (
+            lambda b: isinstance(b.get("label"), str) and b["label"].casefold() == ref.casefold(),
+            lambda b: len(ref) >= 4 and b["block_id"].endswith(ref),
+        ):
+            hits = [i for i, b in blocks.items() if match(b)]
+            if len(hits) == 1:
+                return hits[0]
+            if hits:
+                raise Refused(f"block {ref!r} is ambiguous")
+        raise Refused(f"no block {ref!r} in this session")
+
+    def sandboxed(self, block):
+        """The block runs a sandboxed agent now."""
+        if block == self.me:
+            return True
+        pid = self.registry.pid(block)
+        if not pid or not alive(pid):
+            return False
+        data = self.rex.json(["block", "call", "-s", self.me, "-b", block, "process"])
+        fg = foreground_pid(data)
+        return bool(fg) and descends(fg, pid, self.parent)
+
+    def target(self, ref, need="session"):
+        block = self.me if ref is None else self.resolve(ref)
+        if need == "sandboxed" and not self.sandboxed(block):
+            raise Refused("the block does not run a sandboxed agent")
+        if need == "spawned" and block not in self.spawned and block != self.me:
+            raise Refused("the block was not started by this agent")
+        return block
+
+    def _cwd(self, cwd):
+        if cwd is None:
+            return self.cwd
+        real = os.path.realpath(os.path.join(self.cwd, cwd))
+        if under(real, self.cwd) or any(under(real, root) for root in self.roots):
+            return real
+        raise Refused("cwd outside the sandboxed roots")
+
+    # Commands
+
+    def handle(self, argv, stdin):
+        if not argv or not all(isinstance(a, str) and "\0" not in a for a in argv):
+            raise Refused("command line")
+        head = argv[0]
+        if head in ("block", "session", "api") and len(argv) > 1:
+            head = f"{head} {argv[1]}"
+            args = argv[2:]
+        else:
+            args = argv[1:]
+        command = COMMANDS.get(head)
+        if command is None:
+            raise Refused(f"rex {head} is not allowed from the agent sandbox")
+        return command(self, args, stdin)
+
+    def ls(self, args, stdin):
+        opts, _, _ = parse(args, flags={"--json": "json"})
+        return self.rex.run(["session", "inspect", self.me] + (["--json"] if opts.get("json") else []))
+
+    def session_inspect(self, args, stdin):
+        opts, pos, _ = parse(args, flags={"--json": "json"}, positional=(0, 1))
+        if pos:
+            self.target(pos[0])
+        return self.rex.run(["session", "inspect", self.me] + (["--json"] if opts.get("json") else []))
+
+    def block_ls(self, args, stdin):
+        opts, _, _ = parse(args, flags={"--json": "json", "-q": "quiet", "--quiet": "quiet", "--short": "short"})
+        out = ["block", "ls", "-s", self.me]
+        out += ["--json"] if opts.get("json") else []
+        out += ["--quiet"] if opts.get("quiet") else []
+        out += ["--short=false"] if opts.get("short") is False else []
+        return self.rex.run(out)
+
+    def block_inspect(self, args, stdin):
+        opts, pos, _ = parse(args, flags={"--json": "json"}, positional=(0, 1))
+        block = self.target(pos[0] if pos else None)
+        return self.rex.run(["block", "inspect", "-s", self.me, block] + (["--json"] if opts.get("json") else []))
+
+    def capture(self, args, stdin):
+        opts, _, _ = parse(
+            args,
+            values={"-b": "block", "--block": "block", "--format": "format"},
+            flags={"--trim": "trim", "--unwrap": "unwrap"},
+        )
+        block = self.target(opts.get("block"), "sandboxed")
+        fmt = opts.get("format", "text")
+        if fmt not in ("text", "html", "vt"):
+            raise Refused("--format")
+        out = ["capture", "-s", self.me, "-b", block, f"--format={fmt}"]
+        out += ["--trim"] if opts.get("trim") else []
+        out += ["--unwrap"] if opts.get("unwrap") else []
+        return self.rex.run(out)
+
+    def send(self, args, stdin):
+        opts, pos, _ = parse(args, values={"-b": "block", "--block": "block"}, flags={"--submit": "submit"}, positional=(0, 1))
+        block = self.target(opts.get("block"), "sandboxed")
+        text = pos[0] if pos else (stdin or "")
+        if not text:
+            raise Refused("nothing to send")
+        # The text always goes on stdin, so it is never read as an option.
+        return self.rex.run(["send", "-s", self.me, "-b", block] + (["--submit"] if opts.get("submit") else []), stdin=text)
+
+    def send_key(self, args, stdin):
+        opts, keys, _ = parse(args, values={"-b": "block", "--block": "block", "--action": "action"}, positional=(1, 16))
+        block = self.target(opts.get("block"), "sandboxed")
+        if not all(KEY.fullmatch(k) for k in keys):
+            raise Refused("key")
+        out = ["send-key", "-s", self.me, "-b", block]
+        if "action" in opts:
+            if opts["action"] not in ("press", "release", "repeat"):
+                raise Refused("--action")
+            out.append(f"--action={opts['action']}")
+        return self.rex.run(out + ["--"] + keys)
+
+    def _spawn(self, args, split):
+        values = {"-c": "cwd", "--cwd": "cwd", "--label": "label"}
+        if split:
+            values.update({"--split": "split", "--ratio": "ratio"})
+        opts, _, cmd = parse(args, values=values, flags={"--focus": "focus", "--json": "json"}, rest=True)
+        out = ["split", "-s", self.me, "-b", self.me] if split else ["run", "-s", self.me]
+        if split:
+            direction = opts.get("split", "right")
+            if direction not in DIRECTIONS:
+                raise Refused("--split")
+            ratio = opts.get("ratio", "50")
+            if not ratio.isdigit() or not 1 <= int(ratio) <= 99:
+                raise Refused("--ratio")
+            out += [f"--split={direction}", f"--ratio={ratio}"]
+        label = opts.get("label")
+        if label is not None:
+            if not 0 < len(label) <= 128 or any(ord(c) < 32 for c in label):
+                raise Refused("--label")
+            out += ["--label", label]
+        # agent-sandbox runs on the host before nono: the PATH it was started
+        # with, and the profile of the agent that asked. --shell=none starts it
+        # directly, not through a login shell.
+        out += [
+            f"--cwd={self._cwd(opts.get('cwd'))}",
+            "--shell=none",
+            f"--env=PATH={self.path_env}",
+            f"--env=AGENT_HARNESS={self.harness}",
+            f"--focus={'true' if opts.get('focus') else 'false'}",
+            "--json",
+            "--",
+            *self.prefix,
+            *(cmd or []),
+        ]
+        code, stdout, stderr = self.rex.run(out)
+        if code != 0:
+            return code, stdout, stderr
+        try:
+            ids = new_block_ids(json.loads(stdout))
+        except ValueError:
+            ids = []
+        with self.lock:
+            self.spawned.update(ids)
+        if not ids:
+            log("a spawn returned no block id; it cannot be closed through the gate")
+        return code, (stdout if opts.get("json") else "".join(i + "\n" for i in ids).encode()), stderr
+
+    def split(self, args, stdin):
+        return self._spawn(args, split=True)
+
+    def run(self, args, stdin):
+        return self._spawn(args, split=False)
+
+    def wait(self, args, stdin):
+        opts, pos, _ = parse(args, values={"--for": "for"}, flags={"--json": "json"}, positional=(1, 1))
+        block = self.target(pos[0])
+        out = ["wait", "-s", self.me, block]
+        if "for" in opts:
+            if not DURATION.fullmatch(opts["for"]):
+                raise Refused("--for")
+            out.append(f"--for={opts['for']}")
+        out += ["--json"] if opts.get("json") else []
+        return self.rex.run(out, timeout=None)
+
+    def block_close(self, args, stdin):
+        _, pos, _ = parse(args, positional=(1, 16))
+        blocks = [self.target(p, "spawned") for p in pos]
+        if self.me in blocks:
+            raise Refused("the agent's own block")
+        code, out, err = self.rex.run(["block", "close", "-s", self.me, *blocks])
+        if code == 0:
+            with self.lock:
+                self.spawned.difference_update(blocks)
+        return code, out, err
+
+    def block_rename(self, args, stdin):
+        _, pos, _ = parse(args, positional=(1, 2))
+        block = self.target(pos[0] if len(pos) == 2 else None, "spawned")
+        label = pos[-1]
+        if not 0 < len(label) <= 128 or any(ord(c) < 32 for c in label):
+            raise Refused("label")
+        return self.rex.run(["block", "rename", "-s", self.me, "--", block, label])
+
+    def api_list(self, args, stdin):
+        opts, _, _ = parse(args, flags={"--json": "json", "-q": "quiet"})
+        return self.rex.run(["api", "list"] + (["--json"] if opts.get("json") else []) + (["-q"] if opts.get("quiet") else []))
+
+    def api_describe(self, args, stdin):
+        opts, pos, _ = parse(args, flags={"--json": "json"}, positional=(1, 1))
+        if not METHOD.fullmatch(pos[0]):
+            raise Refused("method")
+        return self.rex.run(["api", "describe", pos[0]] + (["--json"] if opts.get("json") else []))
+
+    def help(self, args, stdin):
+        _, pos, _ = parse(args, positional=(0, 2))
+        if not all(WORD.fullmatch(p) for p in pos):
+            raise Refused("help topic")
+        return self.rex.run(["help", *pos])
+
+
+COMMANDS = {
+    "ls": Gate.ls,
+    "session inspect": Gate.session_inspect,
+    "block ls": Gate.block_ls,
+    "block inspect": Gate.block_inspect,
+    "capture": Gate.capture,
+    "send": Gate.send,
+    "send-key": Gate.send_key,
+    "split": Gate.split,
+    "run": Gate.run,
+    "wait": Gate.wait,
+    "block close": Gate.block_close,
+    "block rename": Gate.block_rename,
+    "api list": Gate.api_list,
+    "api describe": Gate.api_describe,
+    "help": Gate.help,
+}
+
+
+def reply(code, out=b"", err=b""):
+    return (json.dumps({
+        "code": code,
+        "stdout": out.decode(errors="replace") if isinstance(out, bytes) else out,
+        "stderr": err.decode(errors="replace") if isinstance(err, bytes) else err,
+    }) + "\n").encode()
+
+
+def make_handler(gate, parent_pid, parent=parent_of):
+    class Handler(socketserver.StreamRequestHandler):
+        def handle(self):
+            try:
+                pid = peer_pid(self.connection)
+            except OSError:
+                pid = 0
+            if not pid or not descends(pid, parent_pid, parent):
+                log(f"refused a connection from pid {pid}, outside the agent's process tree")
+                self.wfile.write(reply(126, err="rex-gate: not from this agent\n"))
+                return
+            line = self.rfile.readline(LINE_LIMIT + 1)
+            try:
+                if len(line) > LINE_LIMIT:
+                    raise Refused("request too long")
+                req = json.loads(line)
+                if not isinstance(req, dict) or not isinstance(req.get("argv"), list):
+                    raise Refused("request")
+                stdin = req.get("stdin")
+                if stdin is not None and not isinstance(stdin, str):
+                    raise Refused("stdin")
+                code, out, err = gate.handle(req["argv"], stdin)
+                self.wfile.write(reply(code, out, err))
+            except Refused as e:
+                log(f"refused {line[:200]!r}: {e}")
+                self.wfile.write(reply(126, err=f"rex-gate: {e}\n"))
+            except ValueError:
+                self.wfile.write(reply(2, err="rex-gate: the request is not JSON\n"))
+
+    return Handler
+
+
+class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+
+def main():
+    p = argparse.ArgumentParser(description="A Rex gate for one sandboxed agent.")
+    p.add_argument("--listen", required=True)
+    p.add_argument("--rex", required=True, help="absolute path of the real rex CLI")
+    p.add_argument("--block", required=True, help="the agent's block (REX_BLOCK, read on the host)")
+    p.add_argument("--parent-pid", type=int, required=True, help="agent-sandbox's pid, which nono keeps")
+    p.add_argument("--registry", required=True, help="folder of sandboxed blocks, out of the sandbox's reach")
+    p.add_argument("--sandbox", required=True, help="absolute path of agent-sandbox")
+    p.add_argument("--cwd", required=True, help="the folder the agent started in")
+    p.add_argument("--roots", required=True, help="nono/sandboxed-roots")
+    p.add_argument("--harness", required=True, help="the agent's AGENT_HARNESS")
+    args = p.parse_args()
+    if not os.path.isabs(args.sandbox) or not os.path.isabs(args.rex):
+        p.error("--sandbox and --rex must be absolute paths")
+    if not re.fullmatch(r"[a-z0-9-]+", args.harness):
+        p.error("--harness must be a profile name")
+    if not FULL_ID.fullmatch(args.block):
+        p.error("--block must be a full block ID")
+
+    registry = Registry(args.registry)
+    registry.sweep()
+    gate = Gate(Rex(args.rex), args.block, args.parent_pid, registry, args.sandbox, args.cwd,
+                load_roots(args.roots), args.harness, os.environ.get("PATH", "/usr/bin:/bin"))
+    try:
+        if args.block not in gate.blocks():
+            log(f"{args.block} is not in its own session's block list")
+            return 1
+    except Refused as e:
+        log(f"cannot reach Rex: {e}")
+        return 1
+    registry.register(args.block, args.parent_pid)
+
+    if os.path.exists(args.listen):
+        os.unlink(args.listen)
+    os.umask(0o077)
+    server = Server(args.listen, make_handler(gate, args.parent_pid))
+    os.chmod(args.listen, 0o600)
+
+    def stop(*_):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, stop)
+
+    def watch():
+        while True:
+            if not alive(args.parent_pid) or os.getppid() == 1:
+                stop()
+                return
+            time.sleep(2)
+
+    threading.Thread(target=watch, daemon=True).start()
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        registry.unregister(args.block, args.parent_pid)
+        try:
+            os.unlink(args.listen)
+        except FileNotFoundError:
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

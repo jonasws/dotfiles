@@ -191,6 +191,44 @@ else
   unset HC_SOCKET HC_TERMINAL_SOCKET
 fi
 
+# Rex through a gate of this session's own (nono/rex-gate) when this runs in a
+# Rex terminal: Rex sets REX_BLOCK there, read here on the host before nono.
+# The gate runs the real rex for the agent's `rex` (the shim, first on PATH),
+# in this block's session only, and records this block as sandboxed with this
+# pid, which stays its foreground process through the execs below. If it does
+# not come up, `rex` inside says there is no gate; it never falls back.
+unset REX_GATE_SOCKET
+case "${REX_BLOCK:-}" in
+  block:*)
+    rex_gates="$HOME/.local/state/nono-rex-gate"
+    rex_registry="$HOME/.local/state/nono-rex-gate-registry"
+    mkdir -p -m 700 "$rex_gates" "$rex_registry"
+    sweep_gates "$rex_gates"
+    real_rex="${REX_BIN_DIR:-/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS}/rex"
+    session="$rex_gates/$$-$(od -An -N4 -tx4 /dev/urandom | tr -d ' ')"
+    sock="$session/rex.sock"
+    gate=
+    if [ -x "$real_rex" ] && mkdir -m 700 "$session"; then
+      "$nono_dir/rex-gate/rex-gate" --listen "$sock" --rex "$real_rex" --block "$REX_BLOCK" \
+        --parent-pid $$ --registry "$rex_registry" --sandbox "$nono_dir/agent-sandbox" \
+        --cwd "$(pwd -P)" --roots "$nono_dir/sandboxed-roots" --harness "${AGENT_HARNESS:-claude}" \
+        </dev/null >/dev/null 2>"$session/gate.log" &
+      gate=$!
+      for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+        [ -S "$sock" ] && break
+        sleep 0.1
+      done
+    fi
+    if [ -S "$sock" ]; then
+      export REX_GATE_SOCKET="$sock"
+    else
+      [ -n "$gate" ] && kill "$gate" 2>/dev/null
+      echo "agent-sandbox: the Rex gate did not start ($session/gate.log); no rex in this session" >&2
+    fi
+    export PATH="$nono_dir/rex-gate/shim:$PATH"
+    ;;
+esac
+
 # --allow-cwd: the folder it starts in is read-only unless a workspace
 # root already grants more (workdir.access in the profile). Without it nono
 # would stop to ask, which it cannot do in a pane.

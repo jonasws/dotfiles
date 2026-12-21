@@ -95,7 +95,8 @@
     ],
     "unix_socket_subtree": [
       "~/.local/state/nono-tuios-gate",
-      "~/.local/state/nono-hc-gate"
+      "~/.local/state/nono-hc-gate",
+      "~/.local/state/nono-rex-gate"
     ],
     "unix_socket": [
       "~/.local/share/atuin/atuin.sock",
@@ -119,6 +120,7 @@
       "~/Library/Caches/twg",
       "~/.config/herdr/herdr.sock",
       "~/.local/state/herdr-core",
+      "~/.local/state/nono-rex-gate-registry",
       "/private/tmp/tuios-$UID",
       "~/work-config",
       "~/Library/Keychains/host-secrets.keychain-db",
