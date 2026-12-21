@@ -15,9 +15,10 @@ rpi/
 ├── lib/op-token.sh        # mise on PATH, service account token for fnox alone
 ├── mcp.json               # MCP servers: Context7, Exa, AWS Knowledge (hosted), atuin (stdio)
 ├── anthropic-auth-check   # asks the Anthropic API (curl) whether the key works
+├── gitconfig              # git: name, email, no signing (~/.config/git/config)
 ├── starship.toml          # starship's Pure preset: plain text, ❯ on its own line
 ├── bashrc                 # sourced by ~/.bashrc: mise, atuin, starship, fnox warmed at sign-in, pi()
-├── install.sh             # links pi's files into ~/.pi/agent, the mise, atuin and starship configs
+├── install.sh             # links pi's files into ~/.pi/agent, the mise, atuin, git and starship configs
 ├── phone-setup            # herdr service, Collie, Tailscale operator and linger
 ├── herdr.toml             # herdr on the Pi: Mocha, no onboarding
 ├── collie.toml            # Collie: mirror herdr, no telemetry

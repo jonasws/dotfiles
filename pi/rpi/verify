@@ -185,5 +185,12 @@ else
   fi
 fi
 
+# 9. git commits unsigned (pi/rpi/gitconfig)
+for key in commit.gpgsign tag.gpgsign; do
+  [ "$(git config --global --type=bool --get "$key" 2>/dev/null || echo false)" = false ] \
+    && ok "git $key off" \
+    || fail "git $key on: $(git config --global --show-origin --get "$key") (rerun install.sh)"
+done
+
 [ "$failed" = 0 ] && echo "all checks passed" || echo "some checks failed"
 [ "$failed" = 0 ]

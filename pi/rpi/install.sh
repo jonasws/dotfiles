@@ -25,6 +25,10 @@ link "$repo/mise-global/config.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/mise/con
 # (mise.toml's atuin group). Its daemon socket goes in ~/.local/share/atuin.
 link "$repo/atuin/config.toml" "$HOME/.atuin/config.toml"
 mkdir -p "$HOME/.local/share/atuin"
+# git: unsigned commits (gitconfig says why it is not the Mac's git/config).
+# A ~/.gitconfig would win over it, so one is reported.
+link "$here/gitconfig" "${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
+[ -e "$HOME/.gitconfig" ] && echo "WARN ~/.gitconfig overrides pi/rpi/gitconfig: check its gpgsign"
 # starship: the Pure preset.
 link "$here/starship.toml" "${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml"
 # fnox's sandbox skips writable paths that don't exist when pi starts.

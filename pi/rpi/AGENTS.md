@@ -94,7 +94,7 @@ and rewrite any hit.
 ## Commit messages
 
 Indent the body with 2 spaces (from line 2 and below). Commits made here are
-unsigned; I sign them before pushing.
+unsigned.
 
 ## Response style
 

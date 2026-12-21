@@ -1,0 +1,13 @@
+# git on the Pi (install.sh links it to ~/.config/git/config). Not the Mac's
+# git/config: that signs with 1Password's op-ssh-sign, pages through delta and
+# refuses unsigned pushes, none of which exist here. Commits made on the Pi
+# are unsigned.
+[user]
+	name = Jonas Strømsodd
+	email = 2318955+jonasws@users.noreply.github.com
+[commit]
+	gpgsign = false
+[tag]
+	gpgsign = false
+[push]
+	gpgSign = false
