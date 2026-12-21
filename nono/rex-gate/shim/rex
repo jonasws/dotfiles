@@ -9,6 +9,27 @@ import socket
 import sys
 
 
+# Options of send and ask that take a separate value.
+VALUED = {"-b", "--block", "-s", "--session", "-w", "--window", "--lines",
+          "--ready-timeout", "--stall-timeout", "--timeout"}
+
+
+def wants_stdin(args):
+    """send and ask read the text from stdin only when none is given and stdin
+    is not a terminal: an agent's shell may hand over a pipe nobody closes."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return False
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("-h", "--help") or not a.startswith("-") or a == "-":
+            return False
+        if a == "--":
+            return i + 1 == len(args)
+        i += 2 if a in VALUED else 1
+    return True
+
+
 def main():
     path = os.environ.get("REX_GATE_SOCKET", "")
     if not path:
@@ -16,7 +37,7 @@ def main():
         return 4
     argv = sys.argv[1:]
     stdin = None
-    if argv[:1] == ["send"] and not sys.stdin.isatty():
+    if argv[:1] in (["send"], ["ask"]) and wants_stdin(argv[1:]):
         stdin = sys.stdin.read()
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:

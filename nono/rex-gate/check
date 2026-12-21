@@ -6,7 +6,9 @@
 The gate builds rex command lines and reads two JSON replies whose shape the
 docs do not pin down. This confirms each flag it sends is in `rex help` for
 its command, that `rex block ls --json` lists blocks with a block_id and a
-label, that the terminal `process` method names a foreground pid, and lists
+label, that the terminal `process` method names a foreground pid, that the
+`program_status` method's reply has a root record the gate can read (run it
+from a block where an agent reports its status to see one), and lists
 the Unix sockets Rex listens on, which liflig-base must not grant."""
 
 import importlib.machinery
@@ -37,6 +39,7 @@ SENT = {
     "split": ["--session", "--block", "--split", "--ratio", "--cwd", "--shell", "--env", "--label", "--focus", "--json"],
     "run": ["--session", "--cwd", "--shell", "--env", "--label", "--focus", "--json"],
     "wait": ["--session", "--for", "--json"],
+    "events": ["--session", "--json"],
     "api list": ["--json"],
     "api describe": ["--json"],
 }
@@ -68,6 +71,13 @@ def main():
         if not rg.foreground_pid(proc):
             bad += 1
             print(f"rex block call process: no foreground.pid in {json.dumps(proc)[:300]}")
+        status = json.loads(subprocess.run([rex, "block", "call", "-s", me, "-b", me, "program_status"],
+                                           capture_output=True, text=True).stdout)
+        state = rg.root_state(status)
+        print(f"program_status: root state {state!r} from {json.dumps(status)[:300]}")
+        if state is None and "state" in json.dumps(status):
+            bad += 1
+            print("program_status: has a state, but rex-gate finds no root record in it")
     except ValueError as e:
         bad += 1
         print(f"a rex reply was not JSON: {e}")

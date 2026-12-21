@@ -29,10 +29,10 @@ SANDBOX = "/opt/dotfiles/nono/agent-sandbox"
 
 # A fake rex: logs its argv and stdin, answers from tables.
 FAKE = r'''#!/usr/bin/env python3
-import json, os, sys
+import json, os, sys, time
 a = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a") as f:
-    f.write(json.dumps({"argv": a, "stdin": sys.stdin.read()}) + "\n")
+    f.write(json.dumps({"argv": a, "stdin": "" if a[:1] == ["events"] else sys.stdin.read()}) + "\n")
 fg = json.loads(os.environ["FAKE_FG"])
 if a[:2] == ["block", "ls"]:
     print(json.dumps({"blocks": [
@@ -42,13 +42,28 @@ if a[:2] == ["block", "ls"]:
         {"block_id": "%s", "label": "Worker2"},
         {"block_id": "%s", "label": "new"},
     ]}))
+elif a[:2] == ["block", "call"] and a[-1] == "program_status":
+    state = json.loads(os.environ.get("FAKE_STATUS", "{}")).get(a[a.index("-b") + 1])
+    print(json.dumps({"records": [{"id": "", "state": state}] if state else []}))
 elif a[:2] == ["block", "call"]:
     print(json.dumps({"foreground": {"pid": fg[a[a.index("-b") + 1]], "name": "x"}}))
 elif a[:1] in (["split"], ["run"]):
     print(json.dumps({"block_ids": ["%s"], "window_id": "window:1"}))
+elif a[:1] == ["capture"]:
+    print("one\ntwo\nthree")
+elif a[:1] == ["events"]:
+    # After the question is sent, the worker reports each state in FAKE_TURN.
+    while '"send"' not in open(os.environ["FAKE_LOG"]).read():
+        time.sleep(0.02)
+    for state in json.loads(os.environ.get("FAKE_TURN", "[]")):
+        ev = {"type": "block_event", "payload": {"block_id": "%s", "creator_name": "com.superlogical.terminal",
+              "name": "program_status_changed", "payload": {"id": "", "record": {"state": state}, "reason": "report"}}}
+        print(json.dumps({"type": "session_event", "payload": {"session_id": "session:1", "event": ev}}), flush=True)
+        time.sleep(0.05)
+    time.sleep(60)
 else:
     print("ok")
-''' % (ME, SHELL, WORKER, STALE, NEW, NEW)
+''' % (ME, SHELL, WORKER, STALE, NEW, NEW, WORKER)
 
 
 class GateTest(unittest.TestCase):
@@ -64,6 +79,8 @@ class GateTest(unittest.TestCase):
         (self.root / "repo").mkdir(parents=True)
         os.environ["FAKE_LOG"] = str(self.log)
         os.environ["FAKE_FG"] = json.dumps({ME: 1000, SHELL: 900, WORKER: 501, STALE: 700})
+        os.environ["FAKE_STATUS"] = json.dumps({WORKER: "idle"})
+        os.environ["FAKE_TURN"] = json.dumps(["working", "idle"])
         self.registry = rg.Registry(str(t / "registry"))
         # Both registered with a live pid (this one). WORKER's foreground 501
         # descends from it; STALE's foreground 700 does not: its agent exited
@@ -93,7 +110,8 @@ class GateTest(unittest.TestCase):
     def test_unknown_commands_are_refused(self):
         for argv in (["do", "-e", "x"], ["api", "call", "session.view"], ["kill", ME], ["block", "call", "write"],
                      ["-S", "studio", "ls"], ["--timeout", "1s", "ls"], ["forward", "ls"], ["cp", "a", "b"],
-                     ["session", "new"], ["block", "new", "x"], ["events"], ["open", "x"]):
+                     ["session", "new"], ["block", "new", "x"], ["events"], ["open", "x"],
+                     ["block", "call", "-b", "worker", "program_status"]):
             self.refused(*argv)
         self.assertEqual(self.calls(), [])
 
@@ -160,6 +178,58 @@ class GateTest(unittest.TestCase):
         self.refused("block", "ls", "-A")
         self.gate.handle(["wait", "worker", "--for=10m"], None)
         self.assertEqual(self.last()["argv"], ["wait", "-s", ME, WORKER, "--for=10m"])
+
+    def ask(self, *argv, stdin=None):
+        code, out, err = self.gate.handle(["ask", "-b", "worker", "--json", *argv], stdin)
+        return code, json.loads(out), err.decode()
+
+    def test_ask_waits_for_the_turn_and_answers_with_the_screen(self):
+        code, out, err = self.ask("--lines", "2", stdin="what broke?\n")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, {"block": WORKER, "waited_for": "idle", "state": "idle", "reply": "two\nthree\n"})
+        sent = [c for c in self.calls() if c["argv"][:1] == ["send"]]
+        self.assertEqual(sent, [{"argv": ["send", "-s", ME, "-b", WORKER, "--submit"], "stdin": "what broke?"}])
+        self.assertIn(["events", "-s", ME, "--json"], [c["argv"] for c in self.calls()])
+
+    def test_ask_refuses_a_blocked_agent_without_typing(self):
+        os.environ["FAKE_STATUS"] = json.dumps({WORKER: "blocked"})
+        code, out, err = self.ask("hi")
+        self.assertEqual((code, out["error"]), (3, "agent_blocked"))
+        self.assertFalse([c for c in self.calls() if c["argv"][:1] == ["send"]])
+
+    def test_ask_gives_up_on_a_busy_agent(self):
+        os.environ["FAKE_STATUS"] = json.dumps({WORKER: "working"})
+        code, out, _ = self.ask("--ready-timeout=300ms", "hi")
+        self.assertEqual((code, out["error"]), (5, "not_ready"))
+        self.assertFalse([c for c in self.calls() if c["argv"][:1] == ["send"]])
+
+    def test_ask_reports_a_question_nobody_took(self):
+        os.environ["FAKE_TURN"] = "[]"
+        code, out, _ = self.ask("--stall-timeout=300ms", "hi")
+        self.assertEqual((code, out["error"]), (4, "prompt_stalled"))
+
+    def test_ask_stops_when_the_agent_asks_its_user(self):
+        os.environ["FAKE_TURN"] = json.dumps(["working", "blocked"])
+        code, out, _ = self.ask("hi")
+        self.assertEqual((code, out["error"], out["reply"]), (3, "agent_blocked", "one\ntwo\nthree\n"))
+
+    def test_ask_times_out(self):
+        os.environ["FAKE_TURN"] = json.dumps(["working"])
+        code, out, _ = self.ask("--timeout=500ms", "hi")
+        self.assertEqual((code, out["error"]), (6, "timeout"))
+
+    def test_ask_refusals(self):
+        for argv in (["ask", "hi"], ["ask", "-b", "shell", "hi"], ["ask", "-b", "agent", "hi"], ["ask", "-b", "worker2", "hi"],
+                     ["ask", "-b", "worker"], ["ask", "-b", "worker", "--timeout=5x", "hi"], ["ask", "-b", "worker", "--lines=0", "hi"],
+                     ["ask", "-b", "worker", "-s", "other", "hi"], ["ask", "-b", "worker", "--force", "hi"]):
+            self.refused(*argv)
+
+    def test_asks_of_one_agent_take_turns(self):
+        with open(self.registry.ask_lock(WORKER), "a") as held:
+            import fcntl
+            fcntl.flock(held, fcntl.LOCK_EX)
+            code, out, _ = self.ask("--timeout=300ms", "hi")
+        self.assertEqual((code, out["error"]), (5, "not_ready"))
 
     def test_descends(self):
         tree = {5: 4, 4: 3, 3: 1}

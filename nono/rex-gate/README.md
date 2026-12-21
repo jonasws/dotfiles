@@ -68,6 +68,7 @@ community tool for Rex found so far wraps the CLI the same way.
 | `split [--split] [--ratio] [-c] [--label] [--focus] [--json] [-- CMD...]` | beside its own block | `split -s -b <own> --shell=none -- <agent-sandbox> CMD` |
 | `run [-c] [--label] [--focus] [--json] [-- CMD...]` | a new window in its session | `run -s --shell=none -- <agent-sandbox> CMD` |
 | `wait BLOCK [--for] [--json]` | blocks in its session | `wait -s` |
+| `ask -b B [TEXT] [--json] [--lines] [--ready-timeout] [--stall-timeout] [--timeout]` | other sandboxed blocks | composed by the gate, below |
 | `block close BLOCK...`, `block rename [BLOCK] LABEL` | blocks this gate started | `block close -s`, `block rename -s --` |
 | `api list`, `api describe METHOD`, `help` | documentation only | as given |
 
@@ -76,11 +77,40 @@ Everything else is refused:
 - `do`, so no Lua;
 - `api call` and `block call`, so no raw methods;
 - `kill`, `session …`, `window …` and `block new`;
-- `forward`, `cp`, `open`, `app`, `events` and `server`;
+- `forward`, `cp`, `open`, `app`, `events` and `server` (`ask` streams events
+  inside the gate);
 - layout commands;
 - `--host`, `--server`, `--keep-open`, `--interactive`, `--env` and `--wait`.
 
 Wait for a child with `rex wait`.
+
+## Asking another agent
+
+Rex has no ask verb, and an agent behind the gate may not stream events, so
+`rex ask` is the one command the gate composes itself, after tuios's
+`ask-agent`. Rex's program status (OSC 7501, or its own detection for coding
+agents) tells it where the other agent is:
+
+1. **Take a turn.** One ask of a block at a time, across every agent's gate,
+   through a lock file beside the block's registry entry.
+2. **Listen first.** It starts `rex events -s <session> --json` before typing,
+   so a short turn is not missed.
+3. **Wait until ready.** The root status record is `idle`, `done`, `error` or
+   absent. `blocked` refuses with `agent_blocked` and types nothing, since the
+   text would answer the agent's prompt.
+4. **Type.** `send -s -b --submit`, the text on stdin.
+5. **Check it took it.** Within the stall timeout the status must turn
+   `working`, `blocked`, `done` or `error`; otherwise `prompt_stalled`.
+6. **Wait for the turn.** Until the status is at rest again (answer), turns
+   `blocked` (`agent_blocked`, with the screen), the agent exits (`exited`) or
+   the timeout passes (`timeout`, with the screen).
+7. **Answer.** The last `--lines` lines of `capture --trim`, or JSON with
+   `--json`.
+
+Limits: the reply is the screen, not the agent's transcript, so a long answer
+may have scrolled away. Agents that move work to a background shell report
+`idle` early. Who asked is not on the text: the other agent sees typed input,
+as from its user (Rex has no sender tag yet).
 
 ## Checks
 
@@ -88,6 +118,6 @@ Wait for a child with `rex wait`.
   tests against a fake `rex`.
 - `mise run nono:rex-gate-check`, from a Rex terminal on the Mac, after each
   Rex update. It confirms that `rex help` lists each flag the gate sends and
-  that `rex block ls --json` and the `process` method have the fields the gate
-  reads. It also lists the Unix sockets Rex listens on, which liflig-base must
+  that `rex block ls --json`, the `process` method and the `program_status`
+  method have the fields the gate reads. It also lists the Unix sockets Rex listens on, which liflig-base must
   not grant.
