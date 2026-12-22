@@ -265,13 +265,19 @@ real fault or a misreading. Treat it as the second until you have checked.
 
 ## Code review
 
-Two review tools; tuicr is no longer part of the setup.
+Three review tools; tuicr is no longer part of the setup.
 
 - **A tuios agent's worktree** → `tuios review` (the `tasks` skill). I read it in
   the review overlay and send notes back to that agent from there.
 - **Any other diff you walk me through or annotate** → Hunk (`hunk-review` skill,
   `cdk-reviewer`). You drive the open session with `hunk session`: navigate,
   reload, add notes, reply to mine. That works inside nono too.
+- **My questions about your changes, answered in the diff** → Lumiere, which I open
+  myself: `lumiere diff [<ref>]` in a host pane of the same repo. My comments reach
+  you as a prompt naming thread IDs. Answer each with the `lumiere thread reply`
+  command it gives, not in chat, and edit code only once I approve in that thread.
+  You cannot start a thread or steer the viewer, so your own notes still go to Hunk.
+  Don't open Lumiere in a pane: from the sandbox it cannot reach your pane.
 
 Getting a Hunk session, first match wins:
 

@@ -62,6 +62,8 @@ mkdir -p -m 700 "$HOME/.cache/claude/tmp" "$HOME/.cache/claude/tmp/claude-$(id -
 # Collie's phone uploads; it keeps its state folder owner-only.
 mkdir -p -m 700 "$HOME/.local/state/collie" "$HOME/.local/state/collie/uploads"
 mkdir -p "$HOME/.cache/claude" "$HOME/.local/state/claude/locks"
+# Lumiere's review threads, which agents answer with `lumiere thread reply`.
+mkdir -p -m 700 "$HOME/Library/Application Support/lumiere"
 # Claude Code's config home in the sandbox (CLAUDE_CONFIG_DIR in liflig-claude):
 # a .claude.json of its own, so nothing a sandboxed session writes reaches the
 # host's ~/.claude.json, whose MCP servers and folder trust unsandboxed sessions

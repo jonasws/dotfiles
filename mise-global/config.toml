@@ -108,6 +108,9 @@ herdr = "latest"
 "github:yazeed/proc-cli" = "latest"
 "github:agavra/tuicr" = "latest"
 hunk = "latest"
+# Two-way review threads with a running agent (agents/AGENTS.md "Code review").
+# Left under minimum_release_age: young, and it releases several times a day.
+"github:aduverger/lumiere" = "latest"
 bun = "latest"
 "github:huseyinbabal/taws" = "latest"
 "github:fioncat/otree" = "latest"

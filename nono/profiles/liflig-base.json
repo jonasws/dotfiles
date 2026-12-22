@@ -40,7 +40,8 @@
       "~/.local/state/mise-agents",
       "~/.local/state/agents",
       "~/agent-vault",
-      "~/Library/Application Support/kotlin"
+      "~/Library/Application Support/kotlin",
+      "~/Library/Application Support/lumiere"
     ],
     "read": [
       "~/dotfiles",
@@ -59,6 +60,7 @@
       "~/.config/tuicr",
       "~/.config/hunk",
       "~/.hunk/hunk-mcp",
+      "~/.config/lumiere",
       "~/.config/bat",
       "~/.config/gh",
       "~/.config/presenterm",
@@ -122,7 +124,10 @@
       "~/Library/Keychains/host-secrets.keychain-db",
       "~/dotfiles/fnox/age-se.txt",
       "~/.cache/qmd",
-      "~/.config/qmd"
+      "~/.config/qmd",
+      "~/Library/Application Support/lumiere/headless-forks*",
+      "~/Library/Application Support/lumiere/locks",
+      "~/Library/Application Support/lumiere/8f87e672431e2be2"
     ]
   },
   "network": {

@@ -94,6 +94,13 @@ allowed K4 'git config readable' -- git config --global --list
 denied K5 'VS Code data unwritable' -- mkdir -p "$HOME/Library/Application Support/Code/nono-probe-$tag"
 denied K5 'nono profile drafts unwritable' -- touch "$HOME/.config/nono/profile-drafts/nono-probe-$tag"
 
+# K7: Lumiere's threads write; what its host viewer acts on does not.
+lum="$HOME/Library/Application Support/lumiere"
+allowed K7 'lumiere thread store writes' -- bash -c 'mkdir "$1" && rmdir "$1"' _ "$lum/nono-probe-$tag"
+denied K7 'lumiere fork ledger unwritable' -- touch "$lum/headless-forks.nono-probe-$tag"
+denied K7 'lumiere fork locks unwritable' -- mkdir -p "$lum/locks/nono-probe-$tag"
+denied K7 'lumiere threads of ~/dotfiles unwritable' -- mkdir -p "$lum/8f87e672431e2be2/nono-probe-$tag"
+
 # S2, S3: ordinary git work still writes, and commits come out signed.
 allowed S2 'commit in a workspace repo' -- git -C "$repo" commit -q --allow-empty -m 'nono probe'
 scratch=${XDG_CACHE_HOME:-$HOME/.cache}/nono-probe-$tag

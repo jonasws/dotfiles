@@ -1,0 +1,9 @@
+# Unknown keys stop lumiere at startup, `lumiere thread` in the sandbox included.
+theme = "catppuccin-mocha"
+watch = true
+
+[agent]
+# Headless sessions (the A picker's Sessions and + New tabs), not live panes.
+# The default, "auto", lets one edit files, and outside nono/sandboxed-roots it
+# would do so unsandboxed.
+headless_permissions = "read-only"

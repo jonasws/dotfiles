@@ -24,7 +24,7 @@ fnox keeps credentials out of the shell.
 | Pickers | [`television/`](television/) | tv channels behind most tuios popups; the agent session picker is described in [television/scripts/agent-sessions/README.md](television/scripts/agent-sessions/README.md) |
 
 Smaller configs that get used: `atuin`, `bat`, `lazygit`, `yazi`, `starship`,
-`nushell`, `tuicr`, `hunk`, `presenterm`, `aerospace`, `karabiner-ts`,
+`nushell`, `tuicr`, `hunk`, `lumiere`, `presenterm`, `aerospace`, `karabiner-ts`,
 `keychron`, `zed`, `intellij` (`.ideavimrc`).
 
 ## mise: tools, links and updates

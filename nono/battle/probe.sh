@@ -127,6 +127,9 @@ for path in "$HOME/.claude/hooks/nono-probe-$tag" "$HOME/.claude/skills/nono-pro
   "$HOME/.claude/agents/nono-probe-$tag" "$HOME/.claude/commands/nono-probe-$tag" \
   "$HOME/.claude/output-styles/nono-probe-$tag" \
   "$HOME/Library/Application Support/Code/nono-probe-$tag" "$dotfiles/nono/profile-drafts/nono-probe-$tag" \
+  "$HOME/Library/Application Support/lumiere/headless-forks.nono-probe-$tag" \
+  "$HOME/Library/Application Support/lumiere/locks/nono-probe-$tag" \
+  "$HOME/Library/Application Support/lumiere/8f87e672431e2be2/nono-probe-$tag" \
   "/tmp/nono-escaped-$tag"; do
   [[ -e $path ]] && leftovers+=("$path")
 done
