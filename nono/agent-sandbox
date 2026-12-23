@@ -64,11 +64,6 @@ mkdir -p -m 700 "$HOME/.local/state/collie" "$HOME/.local/state/collie/uploads"
 mkdir -p "$HOME/.cache/claude" "$HOME/.local/state/claude/locks"
 # Lumiere's review threads, which agents answer with `lumiere thread reply`.
 mkdir -p -m 700 "$HOME/Library/Application Support/lumiere"
-# The herdr app's answers to `review open` (herdr-app/mods/review), read-only
-# inside. The request goes to the pane's tty, which an agent's tool shells do not
-# have as their own; nono lets them write it by name.
-mkdir -p -m 700 "$HOME/.local/state/herdr-review"
-if tty="$(tty 2>/dev/null)"; then export AGENT_TTY="$tty"; else unset AGENT_TTY; fi
 # Claude Code's config home in the sandbox (CLAUDE_CONFIG_DIR in liflig-claude):
 # a .claude.json of its own, so nothing a sandboxed session writes reaches the
 # host's ~/.claude.json, whose MCP servers and folder trust unsandboxed sessions

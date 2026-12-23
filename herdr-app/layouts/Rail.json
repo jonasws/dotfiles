@@ -195,14 +195,6 @@
       },
       "edge": "bottom",
       "align": "end"
-    },
-    {
-      "id": "review-host",
-      "content": {
-        "mod": "review"
-      },
-      "edge": "bottom",
-      "align": "end"
     }
   ]
 }

@@ -110,16 +110,9 @@ else
   emit SKIP K8 'hunk session list' 'no Hunk keys yet: open hunk once on the host'
 fi
 
-# K9: `review open` can ask the herdr app and read its answer, and herdr-core
-# itself stays out of reach. OSC7577_TOKEN would let an agent register a command
-# that herdr-core or Rex runs outside the sandbox when it restores the pane.
-if [[ -n ${AGENT_TTY:-} ]]; then
-  allowed K9 'own terminal is writable by name' -- bash -c ': >"$1"' _ "$AGENT_TTY"
-else
-  emit SKIP K9 'own terminal is writable by name' 'started without a terminal'
-fi
-allowed K9 'review answers readable' -- ls "$HOME/.local/state/herdr-review"
-denied K9 'review answers unwritable' -- touch "$HOME/.local/state/herdr-review/nono-probe-$tag"
+# K9: herdr-core stays out of reach, and so does OSC7577_TOKEN, with which an
+# agent could register a command that herdr-core or Rex runs outside the sandbox
+# when it restores the pane.
 denied K9 'herdr-core socket refused' -- python3 -c 'import socket, sys
 socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "${HC_TERMINAL_SOCKET:-$HOME/.local/state/herdr-core/default/default.sock}"
 allowed K9 'no resume token in the environment' -- test -z "${OSC7577_TOKEN:-}"

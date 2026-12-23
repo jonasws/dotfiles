@@ -276,14 +276,10 @@ Three review tools; tuicr is no longer part of the setup.
   in a host pane of the same repo: `lumiere diff [<ref>]`. My comments reach
   you as a prompt naming thread IDs. Answer each with the `lumiere thread reply`
   command it gives, not in chat, and edit code only once I approve in that thread.
-  When I ask for that review, open it with `~/dotfiles/herdr-app/scripts/review open [<ref>]`
-  (`main...-` is the branch with uncommitted work). In the herdr app the viewer
-  opens beside you; in tuios I get a button. If it fails, print the command it
-  gives. Never start Lumiere with `tuios split-window`, which puts it in the
-  sandbox, where it cannot reach your pane.
-  To raise something yourself, start a thread:
-  `~/dotfiles/herdr-app/scripts/review comment --ref <same ref> <file>:<line>[-<line>] "<text>"`.
-  You cannot scroll or steer the viewer; for a guided walk, use Hunk.
+  You cannot start a thread or steer the viewer, so your own notes still go to Hunk.
+  When I ask for it inside tuios, run `~/dotfiles/tuios/scripts/open-review.sh [<ref>]`:
+  it shows me a button that opens the viewer. Never start it with `tuios split-window`,
+  which puts it in the sandbox, where it cannot reach your pane.
 
 Getting a Hunk session, first match wins:
 
