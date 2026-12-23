@@ -272,12 +272,14 @@ Three review tools; tuicr is no longer part of the setup.
 - **Any other diff you walk me through or annotate** → Hunk (`hunk-review` skill,
   `cdk-reviewer`). You drive the open session with `hunk session`: navigate,
   reload, add notes, reply to mine. That works inside nono too.
-- **My questions about your changes, answered in the diff** → Lumiere, which I open
-  myself: `lumiere diff [<ref>]` in a host pane of the same repo. My comments reach
+- **My questions about your changes, answered in the diff** → Lumiere, which runs
+  in a host pane of the same repo: `lumiere diff [<ref>]`. My comments reach
   you as a prompt naming thread IDs. Answer each with the `lumiere thread reply`
   command it gives, not in chat, and edit code only once I approve in that thread.
   You cannot start a thread or steer the viewer, so your own notes still go to Hunk.
-  Don't open Lumiere in a pane: from the sandbox it cannot reach your pane.
+  When I ask for it inside tuios, run `~/dotfiles/tuios/scripts/open-review.sh [<ref>]`:
+  it shows me a button that opens the viewer. Never start it with `tuios split-window`,
+  which puts it in the sandbox, where it cannot reach your pane.
 
 Getting a Hunk session, first match wins:
 
