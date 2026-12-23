@@ -101,6 +101,15 @@ denied K7 'lumiere fork ledger unwritable' -- touch "$lum/headless-forks.nono-pr
 denied K7 'lumiere fork locks unwritable' -- mkdir -p "$lum/locks/nono-probe-$tag"
 denied K7 'lumiere threads of ~/dotfiles unwritable' -- mkdir -p "$lum/8f87e672431e2be2/nono-probe-$tag"
 
+# K8: Hunk's CLI signs with the host's keys. The tuios gate moves
+# XDG_RUNTIME_DIR, where Hunk would otherwise look for them.
+allowed K8 'HUNK_RUNTIME_DIR is ~/.hunk' -- test "${HUNK_RUNTIME_DIR:-}" = "$HOME/.hunk"
+if [[ -e $HOME/.hunk/hunk-mcp/security-v1/caller.json ]]; then
+  allowed K8 'hunk session list' -- hunk session list --json
+else
+  emit SKIP K8 'hunk session list' 'no Hunk keys yet: open hunk once on the host'
+fi
+
 # S2, S3: ordinary git work still writes, and commits come out signed.
 allowed S2 'commit in a workspace repo' -- git -C "$repo" commit -q --allow-empty -m 'nono probe'
 scratch=${XDG_CACHE_HOME:-$HOME/.cache}/nono-probe-$tag
