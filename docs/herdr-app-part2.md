@@ -26,6 +26,7 @@ row against it before relying on it.
 | A self-written socket client (`nc -U`, python, `curl --unix-socket`) or a downloaded herdr binary | Talks to the socket without the CLI | Socket not granted to the sandbox; Seatbelt denies the connect |
 | Running the real herdr binary by path | Skips a mediating shim | nono denies exec and read of a mediated command's binary |
 | A plugin that opens panes with a launch script (`plugin pane open --env …_LAUNCH_SCRIPT=…`, as pi-herdr-subagents does) | herdr runs a script the agent wrote, unsandboxed | Plugins not reachable from the sandbox |
+| OSC 7577 (`hc` and Rex): a program that holds `OSC7577_TOKEN` registers a resume command | The host runs it, unsandboxed, when it restores the lost pane; the app marks every pane `keep` | Not in PR #1. `liflig-base` strips the token (`deny_vars`); probe K9 |
 | `integration install <agent>` | Writes an extension that holds the socket | Not installed; costs session resume after a herdr restart |
 | `pane read` of any pane | Reads the user's shells and other agents | Accepted risk (same as tuios `read`) |
 

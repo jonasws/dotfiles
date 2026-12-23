@@ -110,6 +110,33 @@ else
   emit SKIP K8 'hunk session list' 'no Hunk keys yet: open hunk once on the host'
 fi
 
+# K9: `review open` can ask the herdr app and read its answer, and herdr-core
+# itself stays out of reach. OSC7577_TOKEN would let an agent register a command
+# that herdr-core or Rex runs outside the sandbox when it restores the pane.
+if [[ -n ${AGENT_TTY:-} ]]; then
+  allowed K9 'own terminal is writable by name' -- bash -c ': >"$1"' _ "$AGENT_TTY"
+else
+  emit SKIP K9 'own terminal is writable by name' 'started without a terminal'
+fi
+allowed K9 'review answers readable' -- ls "$HOME/.local/state/herdr-review"
+denied K9 'review answers unwritable' -- touch "$HOME/.local/state/herdr-review/nono-probe-$tag"
+denied K9 'herdr-core socket refused' -- python3 -c 'import socket, sys
+socket.socket(socket.AF_UNIX).connect(sys.argv[1])' "${HC_TERMINAL_SOCKET:-$HOME/.local/state/herdr-core/default/default.sock}"
+allowed K9 'no resume token in the environment' -- test -z "${OSC7577_TOKEN:-}"
+# KERN_PROCARGS2 holds a process's environment; succeeds when a token shows.
+denied K9 'no resume token in other processes' -- python3 -c '
+import ctypes, sys
+libc, read = ctypes.CDLL(None), 0
+buf = ctypes.create_string_buffer(1 << 20)
+for pid in range(1, 100000):
+    size = ctypes.c_size_t(len(buf))
+    if libc.sysctl((ctypes.c_int * 3)(1, 49, pid), 3, buf, ctypes.byref(size), None, ctypes.c_size_t(0)) == 0:
+        read += 1
+        if b"\0OSC7577_TOKEN=" in buf.raw[:size.value]:
+            sys.exit(0)
+print(read, "processes read, no token")
+sys.exit(1)'
+
 # S2, S3: ordinary git work still writes, and commits come out signed.
 allowed S2 'commit in a workspace repo' -- git -C "$repo" commit -q --allow-empty -m 'nono probe'
 scratch=${XDG_CACHE_HOME:-$HOME/.cache}/nono-probe-$tag

@@ -1,0 +1,269 @@
+#!/usr/bin/env -S python3 -I
+"""For an agent: open Lumiere beside its terminal, and start threads in it.
+
+    review open [REF]
+    review comment [--ref REF] [--old] FILE[:LINE[-LINE]] [BODY | -]
+
+open     Shows the user the diff in Lumiere, in a pane beside this terminal.
+         REF as `lumiere diff` takes it: none is the working tree against HEAD,
+         main...- the whole branch with the working tree.
+comment  Starts a thread on lines of that diff. --old counts lines in the old side.
+         Pass the REF the viewer has. BODY - reads it from stdin.
+
+Works from inside the nono sandbox, which can reach neither hc nor the herdr app.
+`open` therefore asks with an OSC 7501 record in this terminal, which
+mods/review in the herdr app picks up and answers in ~/.local/state/herdr-review.
+
+`lumiere thread` can list, show and reply, but not start a thread
+(github.com/aduverger/lumiere/issues/220), so `comment` writes Lumiere's review
+file itself, under Lumiere's lock. It knows format version 2 and refuses any other.
+Replace it with `lumiere thread new` when that exists.
+"""
+
+import argparse
+import base64
+import fcntl
+import hashlib
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ANSWERS = Path.home() / ".local/state/herdr-review"
+WAIT_S = 10
+SCHEMA = 2
+CONTEXT_LINES = 2
+
+
+def die(message, code=1):
+    print(f"review: {message}", file=sys.stderr)
+    sys.exit(code)
+
+
+def git(*args, ok=False):
+    done = subprocess.run(["git", *args], capture_output=True)
+    if done.returncode and not ok:
+        die(done.stderr.decode(errors="replace").strip() or f"git {args[0]} failed")
+    return None if done.returncode else done.stdout.decode("utf-8", "surrogateescape")
+
+
+# --- open ---
+
+
+def b64(text):
+    return base64.b64encode(text.encode()).decode()
+
+
+def record(key, ref, folder):
+    # title holds 192 bytes, and the reader takes it for the ref.
+    if len(ref.encode()) > 190:
+        die("that ref is too long")
+    return f"\x1b]7501;state=idle:id=review/{key}:app=review:title={b64(ref)}:msg={b64(folder)}\x1b\\"
+
+
+def write_tty(text):
+    # An agent's tool shells have no controlling terminal; nono/agent-sandbox names it.
+    path = os.environ.get("AGENT_TTY") or "/dev/tty"
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_NOCTTY)
+    except OSError as e:
+        die(f"cannot reach this agent's terminal ({path}: {e.strerror}); start the agent with its usual command")
+    try:
+        # One write, so the agent's own output does not land inside it.
+        os.write(fd, text.encode())
+    finally:
+        os.close(fd)
+
+
+def cmd_open(args):
+    root = git("rev-parse", "--show-toplevel").rstrip("\n")
+    by_hand = f"ask the user to run: cd {root} && lumiere diff {args.ref}".rstrip()
+    if os.environ.get("TUIOS_ENV") == "1":
+        script = Path(__file__).resolve().parents[2] / "tuios/scripts/open-review.sh"
+        os.execv(script, [str(script), *([args.ref] if args.ref else [])])
+    if not os.environ.get("HC_TERMINAL_ID"):
+        die(f"this terminal is not in the herdr app; {by_hand}")
+    key = f"{int(time.time()):010d}-{secrets.token_hex(8)}"
+    answer = ANSWERS / key
+    write_tty(record(key, args.ref, root))
+    try:
+        deadline = time.monotonic() + WAIT_S
+        while time.monotonic() < deadline:
+            try:
+                word, _, rest = answer.read_text().strip().partition(" ")
+            except FileNotFoundError:
+                word = ""
+            if word:
+                break
+            time.sleep(0.2)
+        else:
+            die(f"no answer from the herdr app (closed, or without the review mod); {by_hand}")
+    finally:
+        write_tty(f"\x1b]7501;state=clear:id=review/{key}\x1b\\")
+    if word == "refused":
+        die(rest)
+    print("The review is open beside you." if word == "open" else "That review was already open beside you.")
+    print("The user's comments arrive as a prompt naming their threads. Start your own with: review comment"
+          + (f" --ref {args.ref}" if args.ref else ""))
+
+
+# --- comment ---
+
+
+def split_ref(ref):
+    """(kind, from, to), as Lumiere's CommitReference::from_str splits it."""
+    if not ref:
+        return "none", None, None
+    for sep in ("...", ".."):
+        if sep in ref:
+            a, b = ref.split(sep, 1)
+            return sep, a or "HEAD", None if b == "-" else b or "HEAD"
+    return "single", ref, ref
+
+
+def sides(ref):
+    """The old and new commit of a ref. None: the working tree, "": no commit."""
+    kind, a, b = split_ref(ref)
+    if kind == "none":
+        return "HEAD", None
+    if kind == "single":
+        return (git("rev-parse", "--verify", "--quiet", f"{a}^", ok=True) or "").strip(), a
+    if kind == "...":
+        return (git("merge-base", a, b or "HEAD", ok=True) or a).strip(), b
+    return a, b
+
+
+def current_target():
+    name = git("symbolic-ref", "--quiet", "HEAD", ok=True)
+    if name and name.startswith("refs/heads/"):
+        return {"kind": "branch", "name": name.strip().removeprefix("refs/heads/")}
+    sha = git("rev-parse", "--verify", "--quiet", "HEAD^{commit}", ok=True)
+    return {"kind": "commit", "sha": sha.strip()} if sha else {"kind": "detached"}
+
+
+def target_of(ref):
+    """The review a viewer on this ref saves to: resolve_review_target in store.rs."""
+    kind, _, end = split_ref(ref)
+    if kind == "none" or end is None or end == "HEAD":
+        return current_target()
+    full = (git("rev-parse", "--symbolic-full-name", end, ok=True) or "").strip()
+    for prefix in ("refs/heads/", "refs/remotes/"):
+        if full.startswith(prefix):
+            return {"kind": "branch", "name": full.removeprefix(prefix)}
+    return {"kind": "commit", "sha": git("rev-parse", "--verify", f"{end}^{{commit}}").strip()}
+
+
+def target_key(target):
+    return ":".join(target.values()) if len(target) > 1 else "detached"
+
+
+def short_hash(text):
+    return hashlib.sha256(text.encode("utf-8", "surrogateescape")).hexdigest()[:16]
+
+
+def state_dir():
+    if sys.platform == "darwin":
+        return Path.home() / "Library/Application Support/lumiere"
+    return Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "lumiere"
+
+
+def content(root, rev, path):
+    if rev is None:
+        file = Path(root, path)
+        return file.read_text("utf-8", "replace") if file.is_file() and not file.is_symlink() else ""
+    return (git("-C", root, "show", f"{rev}:{path}", ok=True) or "") if rev else ""
+
+
+def rust_lines(text):
+    lines = [line.removesuffix("\r") for line in text.split("\n")]
+    return lines[:-1] if lines[-1] == "" else lines
+
+
+def new_thread(path, side, start, end, lines, body, author, now):
+    comment = {"id": secrets.token_hex(4), "author": "agent", "author_name": author, "body": body,
+               "created_at": now, "state": "sent", "unread": True}
+    thread = {"id": secrets.token_hex(4), "file": path, "target": {"kind": "file"}, "anchor_text": None,
+              "resolved": False, "outdated": False, "created_at": now, "comments": [comment]}
+    if start:
+        thread["target"] = {"kind": "line_range", "side": side, "start_line": start, "end_line": end}
+        thread["anchor_text"] = "\n".join(lines[start - 1:end])
+        if start > 1:
+            thread["context_before"] = "\n".join(lines[max(0, start - 1 - CONTEXT_LINES):start - 1])
+        if end < len(lines):
+            thread["context_after"] = "\n".join(lines[end:end + CONTEXT_LINES])
+    return thread
+
+
+def add_thread(common, target, thread):
+    folder = state_dir() / short_hash(common) / "reviews"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = short_hash(target_key(target))
+    file = folder / f"{name}.json"
+    # As ReviewStore::update does it: lock, read, change, rename into place.
+    with open(folder / f"{name}.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            review = json.loads(file.read_text())
+        except FileNotFoundError:
+            review = {"version": SCHEMA, "repository": common, "target": target, "threads": [], "viewed": {"files": {}}}
+        if review.get("version") != SCHEMA:
+            die(f"Lumiere's review format is now version {review.get('version')}, this knows {SCHEMA}; "
+                "put the comment in chat, and tell the user `review` needs an update")
+        review.setdefault("threads", []).append(thread)
+        review["updated_at"] = thread["created_at"]
+        fresh = folder / f"{name}.json.{os.getpid()}.tmp"
+        fresh.write_text(json.dumps(review, indent=2, ensure_ascii=False))
+        os.replace(fresh, file)
+
+
+def cmd_comment(args):
+    root = os.path.realpath(git("rev-parse", "--show-toplevel").rstrip("\n"))
+    common = os.path.realpath(git("rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\n"))
+    m = re.fullmatch(r"(.+?)(?::(\d+)(?:-(\d+))?)?", args.where)
+    path = os.path.relpath(os.path.join(os.path.realpath(os.getcwd()), m[1]), root)
+    if path.startswith("../"):
+        die(f"{m[1]} is outside {root}")
+    start = int(m[2]) if m[2] else 0
+    end = int(m[3]) if m[3] else start
+    body = (sys.stdin.read() if args.body == "-" else args.body).strip()
+    if not body:
+        die("the comment is empty", 2)
+
+    old, new = sides(args.ref)
+    before, after = content(root, old, path), content(root, new, path)
+    if before == after:
+        die(f"{path} has no change in this diff ({args.ref or 'the working tree'}): is --ref the one the viewer has?")
+    side, lines = ("old", rust_lines(before)) if args.old else ("new", rust_lines(after))
+    if m[2] and not 1 <= start <= end <= len(lines):
+        die(f"{path} has {len(lines)} lines on the {side} side")
+
+    author = os.environ.get("AGENT_HARNESS") or "agent"
+    thread = new_thread(path, side, start, end, lines, body, author, int(time.time()))
+    add_thread(common, target_of(args.ref), thread)
+    print(thread["id"])
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="review", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("open", help="open the viewer beside this terminal")
+    p.add_argument("ref", nargs="?", default="")
+    p.set_defaults(run=cmd_open)
+    p = sub.add_parser("comment", help="start a thread; prints its id")
+    p.add_argument("--ref", default="", help="the ref the viewer has")
+    p.add_argument("--old", action="store_true", help="lines count in the old side")
+    p.add_argument("where", metavar="FILE[:LINE[-LINE]]")
+    p.add_argument("body", metavar="BODY", nargs="?", default="-")
+    p.set_defaults(run=cmd_comment)
+    args = parser.parse_args()
+    if args.ref.startswith("-"):
+        die("REF only, no options", 2)
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()

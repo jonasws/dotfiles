@@ -283,6 +283,10 @@ run = "nono run --silent --profile liflig-base -- bash {{config_root}}/nono/batt
 description = "List tuios verbs that nono/tuios-gate/policy.toml leaves unclassified or names but tuios dropped"
 run = "{{config_root}}/nono/tuios-gate/check-policy"
 
+[tasks."herdr-app:review-check"]
+description = "Test the review mod and its scripts, with stand-ins for hc, Lumiere and the app"
+run = "python3 -B -m unittest discover -s {{config_root}}/herdr-app/tests && node --test {{config_root}}/herdr-app/tests/request.test.mjs"
+
 [tasks."nono:probe"]
 description = "Run the sandbox and docs probes that need no human; PASS/FAIL per probe ID"
 run = "bash {{config_root}}/nono/battle/probe.sh"
@@ -622,12 +626,13 @@ exclude = ["automatic-rename"]
 [dotfile_groups.herdr-app]
 root = "herdr-app"
 target = "~/.config/herdr-app"
-exclude = ["README.md", ".gitignore"]
+exclude = ["README.md", ".gitignore", "tests"]
 
 # Herdr resolves a mod's imports from where its files really are, so a linked
 # mod file fails to load: mods are copied. Rerun `mise dot apply` after an edit.
 [dotfile_groups.herdr-app.entries]
 "~/.config/herdr-app/mods/leader" = { mode = "copy" }
+"~/.config/herdr-app/mods/review" = { mode = "copy" }
 "~/.config/herdr-app/mods/worktree-beside" = { mode = "copy" }
 
 [dotfile_groups.homebrew]

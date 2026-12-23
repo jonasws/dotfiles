@@ -88,6 +88,22 @@ start terminals. Nothing below has run in a live window. Run
 - [ ] Tabs follow their agent's title, so `claude/hooks/tuios-workspace-topic.py`
   can stay tuios-only.
 
+## Review (Lumiere)
+
+- [ ] `herdr-app check ~/.config/herdr-app/mods/review` passes.
+- [ ] The `review-host` copy draws no empty framed blob, like `leader-host`.
+- [ ] `mise run nono:probe` from a herdr pane: every K9 line passes.
+- [ ] A sandboxed agent under `~/dev` runs `~/dotfiles/herdr-app/scripts/review open main...-`:
+  Lumiere opens in its tab, the keyboard stays where it was, the command says so.
+- [ ] Running it again reports the open one; another ref is refused until you quit Lumiere.
+- [ ] A comment sent in Lumiere arrives in that agent's prompt. This needs Lumiere to
+  accept the pane behind nono: `hc get --json <agent>` should show the harness as
+  `foreground.argv[0]`.
+- [ ] Its `lumiere thread reply` shows in the viewer without a reload.
+- [ ] `review comment --ref main...- FILE:LINE "text"` shows as an unread agent thread.
+- [ ] From an agent in a folder outside `nono/sandboxed-roots` the request is refused.
+- [ ] Quitting Lumiere closes the pane.
+
 ## Waiting on a live window
 
 - Argus: `install.sh` builds its layout from `~/.config/herdr-app/layouts/main.json`,

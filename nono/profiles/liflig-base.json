@@ -61,6 +61,7 @@
       "~/.config/hunk",
       "~/.hunk/hunk-mcp",
       "~/.config/lumiere",
+      "~/.local/state/herdr-review",
       "~/.config/bat",
       "~/.config/gh",
       "~/.config/presenterm",
@@ -119,6 +120,7 @@
       "~/.config/twg/tenant-contexts",
       "~/Library/Caches/twg",
       "~/.config/herdr/herdr.sock",
+      "~/.local/state/herdr-core",
       "/private/tmp/tuios-$UID",
       "~/work-config",
       "~/Library/Keychains/host-secrets.keychain-db",
@@ -442,7 +444,8 @@
       "FNOX_*",
       "GITHUB_TOKEN",
       "MISE_GITHUB_TOKEN",
-      "DOCKER_CONTEXT"
+      "DOCKER_CONTEXT",
+      "OSC7577_TOKEN"
     ],
     "set_vars": {
       "MISE_DATA_DIR": "$HOME/.local/share/mise-agents",
