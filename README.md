@@ -191,6 +191,14 @@ work tree live in `~/work-config`, a local repository that is not published
   Agents search that index through a daemon outside the sandbox
   (`mise -C ~/dotfiles run sync:nono-qmd-docs`, then `docs-search.sh` from
   find-docs), since the index itself is denied to them.
+  `mise -C ~/dotfiles run forge:funes-index`, on trial, exports atuin's agent
+  threads, already redacted by atuin, and indexes them with
+  [funes](https://github.com/huggingface/funes) for `funes recall "<question>"`
+  ([`forge/atuin-funes.py`](forge/atuin-funes.py)). funes is installed by hand,
+  without `funes add` (it indexes the raw transcripts) or `funes bind` (it
+  publishes). Sandboxed agents cannot read the index. funes only appends, so
+  after deleting threads in atuin, rebuild: `rip ~/.funes/memory
+  ~/.funes/state.json`, then run the task again.
   `mise -C ~/dotfiles run nono:probe` runs the sandbox checks that need no
   human; the manual ones are in an untracked `docs/unverified-probes.md`.
   nono reads the brokered tokens (service `nono`) from the `host-secrets`

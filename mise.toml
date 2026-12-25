@@ -273,6 +273,10 @@ run = "python3 -I {{config_root}}/forge/docs-harvest.py"
 description = "Fetch the most-used public doc URLs from the docs-harvest manifest into the docs library: [-n N] [--max-age DAYS]"
 run = "bash {{config_root}}/forge/docs-fetch.sh"
 
+[tasks."forge:funes-index"]
+description = "Index atuin's agent threads with funes for semantic recall: [--multilingual] [--limit N] [--since YYYY-MM-DD] [--no-tool-output]"
+run = "bash {{config_root}}/forge/funes-index.sh"
+
 [tasks."nono:battle-aws"]
 description = "Battle test AWS inside the agent sandbox: [PROFILE] [BUCKET] [--interactive]"
 # Read-only: writes are aimed at resources that do not exist. Extra arguments
